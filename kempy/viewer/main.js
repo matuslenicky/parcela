@@ -378,8 +378,10 @@ function mount(host, api) {
     const u = byId[id], raw = CAMP.parcels.find((p) => p.id === id); if (!u || !raw || !ready || u.unit === 'cabin') return;
     if (mode === 'walk') setMode('map');
     api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
-    /* na parcele sa kamerou nehýbe: pohľad stojí, dlhšia strana parcely leží pozdĺž dlhšej strany voľného obrazu a prstom sa posúvajú len veci */
-    controls.enabled = false; controls.zoomToCursor = false; controls.minDistance = 4; controls.maxPolarAngle = 1.2;
+    /* na parcele: ťahaním mimo vecí sa pohľad otáča okolo parcely, kolieskom alebo dvoma prstami približuje; posúvať sa nedá, parcela ostáva
+       v strede. Na začiatku leží dlhšia strana parcely pozdĺž dlhšej strany voľného obrazu. */
+    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    controls.zoomToCursor = false; controls.minDistance = 4; controls.maxPolarAngle = 1.2;
     const P = room.enter(u, raw), f = room.free(), a = (raw.ang || 0) * Math.PI / 180, fromX = (P.h > P.w) === (f.w > f.h), ax = fromX ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)];
     const tan = Math.tan(camera.fov * Math.PI / 360), across = (fromX ? P.h : P.w) + 2.4, along = (fromX ? P.w : P.h) + 2.4;   // +2,4 m na kóty okolo parcely
     const d = clamp(Math.max(along * 1.12 * f.full / (2 * tan * Math.max(120, f.h)), across * 1.08 * f.full / (2 * tan * Math.max(120, f.w))), 8, 140); controls.maxDistance = d * 2.2;
@@ -391,7 +393,8 @@ function mount(host, api) {
     const id = roomId; if (mode !== 'room') return;
     if (api.kit) api.kit(room.summary());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
-    controls.enabled = true; controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR;
+    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR;
     size(); update();
     if (done) api.book(id); else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
   }

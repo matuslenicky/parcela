@@ -220,7 +220,7 @@ export function createRoom(o) {
   /* ---------------- rozhranie */
   let noteT = 0;
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte.') : 'Vyberte, s čím prídete.'; }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom. Ťahaním vedľa nej otočíte pohľad.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : (touch ? 'Vyberte, s čím prídete. Ťahaním prsta otočíte pohľad.' : 'Vyberte, s čím prídete. Ťahaním myši otočíte pohľad.'); }
   function select(it) { sel = it || null; refresh(); }
   function refresh() {
     if (!P) return;
