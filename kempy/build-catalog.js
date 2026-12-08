@@ -1,6 +1,6 @@
 // Katalóg modelov pre „izbu parcely“ v 3D prehliadke: node kempy/build-catalog.js [--skip-blender] [--only id,id]
-//   1. Blender postaví chýbajúce modely do kempy/models/out (autá car.py, karavany a obytné autá camper.py, vybavenie gear.py)
-//   2. náhľady (kempy/katalog/t/<id>.webp) a skutočné obrysy modelov vykreslí kempy/models/preview.js
+//   1. Blender postaví chýbajúce modely do kempy/models/out (autá car.py, karavany a obytné autá camper.py, vybavenie gear.py; tvar konkrétnych vozidiel je v looks.py)
+//   2. náhľady (kempy/katalog/t/<id>.webp) a skutočné obrysy modelov vykreslí kempy/models/preview.js; vozidlá z boku a v rovnakej mierke v rámci podkategórie
 //   3. každý model sa zbalí (meshopt) do kempy/katalog/m/<id>.js; prehliadka ho načíta až keď si ho hosť vyberie.
 //      Je to skript, nie .glb, aby sa dal načítať aj zo stránky otvorenej z disku (file://).
 //   4. kempy/viewer/catalog.json = zoznam pre prehliadku (názov, rozmery, obrys, kam sa dá pripojiť)
@@ -29,8 +29,14 @@ const NAME = { caddy: 'VW Caddy Cargo', transporter: 'VW Transporter T6.1', spri
   intex305: 'Intex Easy Set 3,05 m', lounger: 'Ležadlo', loungers2: 'Dve ležadlá so stolíkom', hammock: 'Hojdacia sieť so stojanom', tarp3: 'Plachta 3 × 3 m', tarp4: 'Plachta 4 × 3 m' };
 // prístrešky nebránia nábytku pod sebou; nízke veci (stôl, gril, ležadlo) môžu stáť pod prístreškom
 const CLS = { awning: 'cover', gazebo: 'cover', tarp: 'cover', awningtent: 'cover', tableset: 'low', grill: 'low', bike: 'low', relax: 'low' };
-const all = [].concat(cars.map((c) => Object.assign({ gen: 'car' }, c)), campers.map((c) => Object.assign({ gen: 'camper' }, c)), gear.map((c) => Object.assign({ gen: 'gear' }, c)))
-  .filter((c) => TAB[c.cat] && (!ONLY || ONLY.includes(c.id)));
+// výber vozidiel: v každej podkategórii 3 až 5 navzájom odlišných modelov (ich tvar je v models/looks.py). Zdrojové dáta v cars.json a campers.json ostávajú celé.
+const KEEP = { 'Malé': ['fiat500', 'fabia', 'swift'], Hatchback: ['golf', 'ceed', 'mazda3'], Sedan: ['superb', 'model3', 'bmw3'], Kombi: ['octaviacombi', 'passat', 'v60'],
+  SUV: ['duster', 'troc', 'kodiaq', 'x5'], MPV: ['touran', 'jogger', 'sharan', 'caddylife'], 'Pick-up': ['hilux', 'gladiator', 'ram1500'], 'Dodávka': ['caddy', 'transporter', 'sprinter', 'transitbus'],
+  'Obytná dodávka': ['california', 'summit600', 'boxstar630'], 'Obytné auto': ['sunlightt58', 'caradoa464', 'hymerbml890'], Karavan: ['troll530', 'hobby495', 'hobby720'] };
+const KEEPID = new Set(Object.values(KEEP).flat());
+const offered = [].concat(cars.map((c) => Object.assign({ gen: 'car' }, c)), campers.map((c) => Object.assign({ gen: 'camper' }, c)), gear.map((c) => Object.assign({ gen: 'gear' }, c)))
+  .filter((c) => TAB[c.cat] && (c.gen === 'gear' || KEEPID.has(c.id)));
+const all = offered.filter((c) => !ONLY || ONLY.includes(c.id));
 
 /* 1. Blender */
 if (!argv.includes('--skip-blender')) {
@@ -39,9 +45,11 @@ if (!argv.includes('--skip-blender')) {
     if (!miss.length) continue;
     console.log(gen + ': staviam ' + miss.length + ' modelov');
     const spec = path.join(M, gen === 'car' ? 'cars.json' : gen === 'camper' ? 'campers.json' : 'gear.json');
-    const r = cp.spawnSync(BLENDER, ['-b', '--factory-startup', '-P', path.join(M, gen + '.py'), '--', spec, OUT, '--only', miss.join(',')].concat(gen === 'gear' ? ['--bare'] : []), { encoding: 'utf8', maxBuffer: 1 << 28 });
-    const bad = (r.stdout + r.stderr).split('\n').filter((l) => /Error|Traceback|File "/.test(l));
-    if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+    for (let i = 0; i < miss.length; i += 6) {                          // po malých dávkach, vždy len jeden Blender (pamäť)
+      const r = cp.spawnSync(BLENDER, ['-b', '--factory-startup', '-P', path.join(M, gen + '.py'), '--', spec, OUT, '--only', miss.slice(i, i + 6).join(',')].concat(gen === 'gear' ? ['--bare'] : []), { encoding: 'utf8', maxBuffer: 1 << 28 });
+      const bad = (r.stdout + r.stderr).split('\n').filter((l) => /Error|Traceback|File "/.test(l));
+      if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+    }
   }
 }
 const missing = all.filter((c) => !fs.existsSync(path.join(OUT, c.id + '.glb'))).map((c) => c.id);
@@ -49,14 +57,22 @@ if (missing.length) { console.error('chýbajú modely: ' + missing.join(', ')); 
 
 /* 2. náhľady a obrysy (po dávkach, softvérové WebGL má málo pamäte) */
 const TW = 320, TH = 220, boxes = {}, tmp = path.join(OUT, '_kat'); fs.mkdirSync(tmp, { recursive: true });
-for (let i = 0; i < all.length; i += 20) {
-  const part = all.slice(i, i + 20), sheet = path.join(tmp, 'sheet' + i + '.png'), js = path.join(tmp, 'box' + i + '.json');
-  cp.execFileSync(process.execPath, [path.join(M, 'preview.js'), sheet].concat(part.map((c) => path.join(OUT, c.id + '.glb')), ['--views=hi34', '--cols=1', '--tile=' + TW + 'x' + TH, '--bg=#e9eeea', '--ground=#e9eeea', '--nolabel', '--json=' + js]), { stdio: ['ignore', 'ignore', 'inherit'] });
+const glbOf = (c) => path.join(OUT, c.id + '.glb'), thumbOf = (c) => path.join(KAT, 't', c.id + '.webp');
+const thumbs = (key, part, views, keep) => {                            // keep(c) = či sa má náhľad zapísať; rozmery sa čítajú vždy
+  const sheet = path.join(tmp, 'sheet' + key + '.png'), js = path.join(tmp, 'box' + key + '.json');
+  cp.execFileSync(process.execPath, [path.join(M, 'preview.js'), sheet].concat(part.map(glbOf), views, ['--cols=1', '--tile=' + TW + 'x' + TH, '--bg=#e9eeea', '--ground=#e9eeea', '--nolabel', '--json=' + js]), { stdio: ['ignore', 'ignore', 'inherit'] });
   JSON.parse(fs.readFileSync(js, 'utf8')).forEach((s) => { boxes[s.name] = s; });
-  cp.execFileSync('python', ['-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nfor k, n in enumerate(sys.argv[4:]):\n    im.crop((0, k * int(sys.argv[3]), int(sys.argv[2]), (k + 1) * int(sys.argv[3]))).save(n, "WEBP", quality=82, method=6)',
-    sheet, String(TW), String(TH)].concat(part.map((c) => path.join(KAT, 't', c.id + '.webp'))));
-  console.log('náhľady ' + Math.min(i + 20, all.length) + ' / ' + all.length);
-}
+  cp.execFileSync('python', ['-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nfor k, n in enumerate(sys.argv[4:]):\n    if n != "-": im.crop((0, k * int(sys.argv[3]), int(sys.argv[2]), (k + 1) * int(sys.argv[3]))).save(n, "WEBP", quality=82, method=6)',
+    sheet, String(TW), String(TH)].concat(part.map((c) => (keep(c) ? thumbOf(c) : '-'))));
+};
+// vozidlá: po podkategóriách v spoločnej mierke a z pohľadu, kde vidno profil (celá podkategória, aj pri --only, aby mierka sedela)
+Object.keys(KEEP).forEach((sub, i) => {
+  const part = offered.filter((c) => c.gen !== 'gear' && TAB[c.cat][1] === sub && fs.existsSync(glbOf(c)));
+  if (part.some((c) => all.includes(c))) thumbs('v' + i, part, ['--views=62:10:22', '--fit'], (c) => all.includes(c));
+});
+// vybavenie: pôvodný pohľad, náhľad sa prepíše len keď je starší než model
+const gearAll = all.filter((c) => c.gen === 'gear'), stale = (c) => !fs.existsSync(thumbOf(c)) || fs.statSync(thumbOf(c)).mtimeMs < fs.statSync(glbOf(c)).mtimeMs;
+for (let i = 0; i < gearAll.length; i += 20) { thumbs('g' + i, gearAll.slice(i, i + 20), ['--views=hi34'], stale); console.log('náhľady vybavenia ' + Math.min(i + 20, gearAll.length) + ' / ' + gearAll.length); }
 
 /* 3. zbalené modely */
 const cli = path.join(here, '..', 'node_modules', '@gltf-transform', 'cli', 'bin', 'cli.js'); let bytes = 0;

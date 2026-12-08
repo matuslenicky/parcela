@@ -1,5 +1,6 @@
 // Rýchly náhľad modelov (.glb) v three.js s rovnakým svetlom ako 3D prehliadka: hárok pohľadov do PNG za pár sekúnd.
-//   node kempy/models/preview.js <out.png> <model.glb> [ďalšie.glb …] [--views=front34,side,rear34,front,rear,top] [--cols=3] [--tile=640x420] [--ground=#8f948c] [--bg=#dfe9ee] [--nolabel] [--json=rozmery.json]
+//   node kempy/models/preview.js <out.png> <model.glb> [ďalšie.glb …] [--views=front34,side,rear34,front,rear,top] [--cols=3] [--tile=640x420] [--ground=#8f948c] [--bg=#dfe9ee] [--nolabel] [--json=rozmery.json] [--neutral=#b9bcbe] [--fit] [--sil]
+//   --fit = všetky modely v spoločnej mierke a na spoločnej zemi, najväčší vyplní dlaždicu (vidno skutočný rozdiel veľkosti); --neutral = karoséria v jednej farbe; --sil = čierna silueta na bielom
 // Jeden model = hárok všetkých pohľadov; viac modelov = riadok na model. Spúšťa si vlastný headless Chromium (softvérové WebGL) a sám ho zatvorí.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -20,7 +21,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeEnv } from '/kempy/viewer/env.js';
-const C = ${JSON.stringify({ n: glbs.length, names: glbs.map((g) => path.basename(g, '.glb')), views, cols, rows, tw, th, ground: flag('ground', '#8f948c'), bg: flag('bg', '#dfe9ee'), nolabel: argv.includes('--nolabel') })};
+const C = ${JSON.stringify({ n: glbs.length, names: glbs.map((g) => path.basename(g, '.glb')), views, cols, rows, tw, th, ground: flag('ground', '#8f948c'), bg: flag('bg', '#dfe9ee'), nolabel: argv.includes('--nolabel'), fit: argv.includes('--fit'), neutral: flag('neutral', ''), sil: argv.includes('--sil') })};
 const VIEW = { front34: [38, 13, 30], rear34: [142, 13, 30], side: [90, 3, 22], front: [0, 5, 24], rear: [180, 5, 24], top: [90, 89.5, 24], hi34: [42, 32, 30], low34: [28, 5, 32], back34: [215, 16, 30] };
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(C.cols * C.tw, C.rows * C.th);
@@ -41,11 +42,24 @@ const stats = [];
 models.forEach((g, i) => {
   let tris = 0, meshes = 0;
   g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+  if (C.neutral) g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (/^(lak |karoseria |strecha )/.test(m.name)) { m.color.set(C.neutral); m.metalness = 0.05; m.roughness = 0.55; } });
+  if (C.sil) { const black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }); g.scene.traverse((o) => { if (o.isMesh) { o.material = black; o.castShadow = false; } }); }
   g.scene.visible = false; scene.add(g.scene);
   const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
   stats.push({ name: C.names[i], tris: Math.round(tris), meshes, size: [s.x, s.y, s.z].map((v) => +v.toFixed(3)), box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => +v.toFixed(3)) });
 });
+if (C.sil) { scene.background = new THREE.Color(0xffffff); ground.visible = false; }
 renderer.setScissorTest(true);
+const viewOf = (v) => (/^-?[0-9.]+:/.test(v) ? v.split(':').map(Number) : (VIEW[v] || VIEW.front34));
+const boxes = models.map((m) => new THREE.Box3().setFromObject(m.scene)), groupH = Math.max(...boxes.map((b) => b.max.y));
+function needDist(b, v) {                                    // vzdialenosť, z ktorej sa celý model zmestí do dlaždice (s okrajom 8 %)
+  const [az, el, fov] = viewOf(v), a = az * Math.PI / 180, e = el * Math.PI / 180, f = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+  const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f).normalize(), u = new THREE.Vector3().crossVectors(f, r), ty = Math.tan(fov * Math.PI / 360) * 0.92, tx = ty * C.tw / C.th;
+  const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x - cx, y - groupH / 2, z - cz); d = Math.max(d, p.dot(f) + Math.abs(p.dot(r)) / tx, p.dot(f) + Math.abs(p.dot(u)) / ty); }
+  return d;
+}
+const fitDist = {}; if (C.fit) for (const v of C.views) fitDist[v] = Math.max(...boxes.map((b) => needDist(b, v)));
 let t = 0;
 for (let i = 0; i < C.n; i++) {
   const g = models[i].scene; g.visible = true;
@@ -55,7 +69,8 @@ for (let i = 0; i < C.n; i++) {
   for (const v of C.views) {
     const [az, el, fov] = /^-?[0-9.]+:/.test(v) ? v.split(":").map(Number) : (VIEW[v] || VIEW.front34), a = az * Math.PI / 180, e = el * Math.PI / 180;
     const cam = new THREE.PerspectiveCamera(fov, C.tw / C.th, 0.05, 500), dist = sph.radius / Math.sin(fov * Math.PI / 360) * (v === "top" ? 0.74 : 0.6);
-    cam.position.set(ctr.x + Math.cos(a) * Math.cos(e) * dist, ctr.y + Math.sin(e) * dist, ctr.z + Math.sin(a) * Math.cos(e) * dist); cam.lookAt(ctr);
+    const aim = C.fit ? new THREE.Vector3(ctr.x, groupH / 2, ctr.z) : ctr, dd = C.fit ? fitDist[v] : dist;
+    cam.position.set(aim.x + Math.cos(a) * Math.cos(e) * dd, aim.y + Math.sin(e) * dd, aim.z + Math.sin(a) * Math.cos(e) * dd); cam.lookAt(aim);
     const cx = (t % C.cols) * C.tw, cy = (C.rows - 1 - Math.floor(t / C.cols)) * C.th;
     renderer.setViewport(cx, cy, C.tw, C.th); renderer.setScissor(cx, cy, C.tw, C.th); renderer.render(scene, cam);
     if (!C.nolabel && (v === C.views[0] || C.n === 1)) { const l = document.createElement('div'); l.className = 'l'; l.textContent = (C.n > 1 || v === C.views[0] ? C.names[i] + ' · ' : '') + v; l.style.left = (t % C.cols) * C.tw + 8 + 'px'; l.style.top = Math.floor(t / C.cols) * C.th + 8 + 'px'; document.body.appendChild(l); }

@@ -73,40 +73,48 @@ def finish(c, body, D, wheels, shift=0.0, dims=None):
 
 # ---------------------------------------------------------------- karavan
 def build_caravan(c):
+    LK = c.get('look', {})                                            # tvar konkrétneho modelu (looks.py), bez neho základný tvar
     Lt, Lbody, W, H = c['Ltotal'] / 1000, c['Lbody'] / 1000, c['W'] / 1000, c['H'] / 1000
     Lb = Lbody - .012; c2 = W / 2 - .01                               # skriňa o hrúbku svetiel a lemov menšia, celkové rozmery sedia
     axles = c.get('axles', 1); R, rim_r, tw = tyre_dims(c.get('tyre', '195/70 R14'))
-    Hb = H - .05; zf = R + .13; zm = zf + (Hb - zf) * .30            # spodok skrine, najvystupujúcejšie miesto čela
+    Hb = H - LK.get('roofh', .05); zf = R + .13; zm = zf + (Hb - zf) * LK.get('zmk', .30)   # spodok skrine, najvystupujúcejšie miesto čela
     low = Hb < 2.4                                                   # nízky karavan (Eriba Touring): oblejšie čelo
-    Dt = .75 if low else .55; Dp = .30 if low else .22; Db = .18; Dtr = .45 if low else .16; Dpr = .2 if low else .12
-    top = lambda x: zm + (Hb - zm) * sup(x / Dt, 2.0) * sup((Lb - x) / Dtr, 2.2 if low else 2.6)
+    Dt = LK.get('Dt', .75 if low else .55); Dp = LK.get('Dp', .30 if low else .22); Db = .18; Dtr = LK.get('Dtr', .45 if low else .16); Dpr = LK.get('Dpr', .2 if low else .12)
+    nF_ = LK.get('nF', 2.0); nR_ = LK.get('nR', 2.2 if low else 2.6)
+    top = lambda x: zm + (Hb - zm) * sup(x / Dt, nF_) * sup((Lb - x) / Dtr, nR_)
     bot = lambda x: zm - (zm - zf) * sup(x / Db, 2.2) * sup((Lb - x) / .12, 2.6)
     wf = lambda x: c2 * sup(x / Dp, 3.2) * sup((Lb - x) / Dpr, 3.4)
     ctrl = box_ctrl(wf, top, bot, lambda x: 0.0, lambda x: Hb)
     sh = Shell(Lb, ctrl, NC, NS)
-    PAINT = body_paint(c.get('color', WHITE))
+    PAINT = body_paint(LK.get('color', c.get('color', WHITE)))
     def face_mat(h, x): return (1 if .16 < x < Lb - .1 else 0) if h < ROWS[1] + 2 else (2 if h < ROWS[2] + NC + 1 and .25 < x < Lb - .15 else 0)
     body = sh.build(c['id'], stations(Lb, [(Dt, True), (Dp, True), (Dtr, False), (Dpr, False)]), [M(PAINT), M('plast'), M('sokel')], face_mat)
-    xa = Lb * .55; ax = [xa - .4, xa + .4] if axles > 1 else [xa]
+    xa = Lb * LK.get('axle', .55); ax = [xa - .4, xa + .4] if axles > 1 else [xa]
     cut_cylinders(body, [(Lb / 2 - x, s * (c2 + .06 - (tw + .16) / 2), R, R + .06, tw + .16) for x in ax for s in (-1, 1)], M('podbeh'))
     shade(body.data, 40)
     D = Detail(sh)
-    zw0 = zf + (.72 if low else .86); zw1 = min(zw0 + .56, Hb - .32)
+    zw0 = zf + LK.get('zw0', .72 if low else .86); zw1 = min(zw0 + LK.get('wh', .56), Hb - LK.get('wtop', .32))
     # čelo: veľké okno, veko skrinky na plyn, obrysové svetlá
-    fz0 = max(zw0, zm + .22); fz1 = min(fz0 + .62, Hb - .42)
-    window(D, 'front', -(c2 - .34), fz0, c2 - .34, fz1, r=.07)
+    fz0 = max(zw0, zm + .22) + LK.get('fdz', 0); fz1 = min(fz0 + LK.get('fh', .62), Hb - LK.get('ftop', .42)); fm = LK.get('fm', .34)
+    window(D, 'front', -(c2 - fm), fz0, c2 - fm, fz1, r=LK.get('fr', .07))
     D.strip('front', rect(-(c2 - .3), zf + .1, c2 - .3, zm + .08, .05), .008, .003, 'skara', closed=True)
     D.patch('front', rect(c2 - .2, zm + .02, c2 - .1, zm + .06, .01), .006, 'svetlo sklo', mirror=True, step=.05)
     # boky: okná, dvere vpravo, pásy
-    for s, wins in ((1, [(.07, .25), (.36, .58), (.70, .92)]), (-1, [(.07, .25), (.33, .50), (.80, .93)])):
-        for a, b in wins: window(D, 'side', Lb * a, zw0, Lb * b, zw1, s=s)
-    dx0 = Lb * .615; dx1 = dx0 + .60; dz1 = min(zf + 1.80, Hb - .22)
+    for s, wins in LK.get('wins', ((1, [(.07, .25), (.36, .58), (.70, .92)]), (-1, [(.07, .25), (.33, .50), (.80, .93)]))):
+        for a, b in wins: window(D, 'side', Lb * a, zw0, Lb * b, zw1, s=s, r=LK.get('wr', .05))
+    dx0 = Lb * LK.get('door', .615); dx1 = dx0 + .60; dz1 = min(zf + 1.80, Hb - .22)
     D.strip('side', rect(dx0, zf + .04, dx1, dz1, .05), .008, .003, 'skara', s=-1, closed=True)
     window(D, 'side', dx0 + .11, zw0 + .08, dx1 - .11, zw1 - .02, s=-1, r=.04)
     D.patch('side', rect(dx0 + .05, zf + .95, dx0 + .085, zf + 1.09, .012), .01, 'lesk cierny', s=-1, skirt=.009, step=.05)
-    zg = zf + (.42 if low else .52)
-    D.strip('side', [(x, zg + .10 * sstep(Lb * .12, Lb * .5, x)) for x in lin(.32, Lb - .2, 24)], .05, .004, 'grafika', mirror=True)
-    D.strip('side', [(x, zg + .075 + .10 * sstep(Lb * .12, Lb * .5, x)) for x in lin(.32, Lb - .2, 24)], .014, .004, 'grafika 2', mirror=True)
+    zg = zf + (.42 if low else .52); stripe = LK.get('stripe', 'wave')
+    if stripe == 'wave':
+        D.strip('side', [(x, zg + .10 * sstep(Lb * .12, Lb * .5, x)) for x in lin(.32, Lb - .2, 24)], .05, .004, 'grafika', mirror=True)
+        D.strip('side', [(x, zg + .075 + .10 * sstep(Lb * .12, Lb * .5, x)) for x in lin(.32, Lb - .2, 24)], .014, .004, 'grafika 2', mirror=True)
+    elif stripe == 'band':                                            # široký vodorovný pás cez spodok
+        D.patch('side', rect(.30, zf + .05, Lb - .18, zf + .36, .03), .004, 'grafika', mirror=True, step=.2)
+    elif stripe == 'ribs':                                            # rebrovaný hliníkový plášť
+        for k in range(LK.get('nribs', 7)):
+            z = zf + .12 + k * .13; D.strip('side', [(x, z) for x in lin(.42, Lb - .34, 12)], .012, .003, 'grafika 2', mirror=True)
     D.strip('side', [(x, top(x) - .17) for x in lin(Dt * .9, Lb - Dtr - .05, 16)], .022, .006, 'hlinik', mirror=True)       # lišta na predstan
     for x in ax:
         ro = R + .11; ri = R + .054; a0 = math.asin(clamp((zf + .03 - R) / ro, -1, 1))
@@ -120,9 +128,12 @@ def build_caravan(c):
     plate(D, 'rear', zf + .34)
     D.strip('rear', [(-.16, Hb - .2), (.16, Hb - .2)], .025, .008, 'led cervena')
     # strecha: dve strešné okná (ich vrch je celková výška)
-    for x in (Lb * .32, Lb * .68):
-        D.box((Lb / 2 - x, 0, Hb + .005), (.52, .52, .09), 'plast biely', bevel=.03)
-        D.box((Lb / 2 - x, 0, Hb + .035), (.4, .4, .03), 'sklo svetle', bevel=.01)
+    if LK.get('lid'):                                                 # zdvíhacia strecha: nízky oblý kryt, jeho vrch je celková výška
+        a, b = LK['lid']; D.blob((Lb / 2 - Lb * (a + b) / 2, 0, Hb - .03), (Lb * (b - a) / 2, c2 * .74, LK.get('roofh', .05) + .03), 'plast biely', e=3.4, seg=26, rings=10)
+    else:
+        for x in [Lb * q for q in LK.get('hatches', (.32, .68))]:
+            D.box((Lb / 2 - x, 0, Hb + .005), (.52, .52, .09), 'plast biely', bevel=.03)
+            D.box((Lb / 2 - x, 0, Hb + .035), (.4, .4, .03), 'sklo svetle', bevel=.01)
     # podvozok: oje, kĺb, oporné koliesko, nápravy, opery
     X0 = Lb / 2; tip = X0 + (Lt - Lbody); zc_ = zf - .06
     for s in (-1, 1): beam(D, (X0 - .5, s * .62, zc_), (tip - .22, s * .05, zc_), .06, .09, 'ram')
@@ -135,9 +146,48 @@ def build_caravan(c):
     for x in ax: D.box((Lb / 2 - x, 0, R), (.09, W - 2 * tw - .2, .09), 'ram')
     for dx in (.3, Lb - .3):
         for s in (-1, 1): D.box((Lb / 2 - dx, s * (c2 - .22), (zf - .03) / 2), (.045, .045, zf - .03), 'ram'); D.box((Lb / 2 - dx, s * (c2 - .22), .012), (.13, .13, .024), 'ram')
-    wm = wheel_mesh('koleso karavan %d' % round(R * 1000), R, rim_r, tw, 6, False)
+    wst = LK.get('wheel'); wm = wheel_mesh('koleso karavan %d' % round(R * 1000) + (' ' + wst if wst else ''), R, rim_r, tw, 6, False, wst)
     wheels = [(wm, Lb / 2 - x, s * (c2 - tw / 2 - .035), R) for x in ax for s in (-1, 1)]
     return finish(c, body, D, wheels, shift=-(Lt - Lbody - .012) / 2, dims='%.3f x %.3f x %.3f' % (Lt, W, H))
+
+
+def van_face(D, vf, W, wc, lz0, lz1, bz1, zuf, yedge):
+    """Predok dodávky podľa modelu, bez značiek: maska (slim, wide, big, trap), svetlomety (slim, tall, wedge, block), nárazník (black, body, silver)."""
+    gw = vf.get('gw', .40) * wc * 2 * .5; g_, l_, b_ = vf.get('g', 'wide'), vf.get('l', 'slim'), vf.get('b', 'black')
+    if g_ == 'slim': pts = [(-gw, lz1 - .02), (gw, lz1 - .02), (gw, lz1 - .095), (-gw, lz1 - .095)]; nb = 1
+    elif g_ == 'big': pts = [(-gw, lz1 - .008), (gw, lz1 - .008), (gw * .86, bz1 + .025), (-gw * .86, bz1 + .025)]; nb = 5
+    elif g_ == 'trap': pts = [(-gw * .70, lz1 - .02), (gw * .70, lz1 - .02), (gw, bz1 + .03), (-gw, bz1 + .03)]; nb = 4
+    else: pts = [(-gw, lz1 - .02), (gw, lz1 - .02), (gw * .97, lz0 + .03), (-gw * .97, lz0 + .03)]; nb = 3
+    z0_ = min(q[1] for q in pts); z1_ = max(q[1] for q in pts); poly = round_poly(pts, .028)
+    D.patch('front', poly, .005, 'plast', step=.07)
+    D.strip('front', poly, .018, .010, vf.get('frame', 'lesk cierny'), closed=True)
+    for k in range(1, nb + 1):
+        z = lerp(z0_, z1_, k / (nb + 1)); sp = hspan(pts, z)
+        if sp: D.strip('front', [(sp[0] + .025, z), (sp[1] - .025, z)], .014, .009, 'plast svetly')
+    ly0 = gw * (.74 if g_ == 'trap' else 1.0) + .035; ly1 = yedge((lz0 + lz1) / 2) - .035
+    if l_ == 'tall':                                                   # vysoké svetlo v rohu
+        zb_ = max(bz1 + .02, lz0 - .10); ly0 = max(ly0, ly1 - .24); poly = round_poly([(ly0, lz1 + .004), (ly1, lz1 + .012), (ly1, zb_), (ly0 + .05, zb_)], .03)
+        D.patch('front', poly, .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
+        D.strip('front', [((ly0 + ly1) / 2, lz1 - .03), ((ly0 + ly1) / 2 + .01, zb_ + .035)], .022, .0125, 'led biela', mirror=True)
+        D.patch('front', circle(ly1 - .055, zb_ + .05, .022, 12), .0125, 'led oranzova', mirror=True, step=.03)
+    elif l_ == 'wedge':                                                # úzky klin
+        poly = round_poly([(ly0, lz1 - .055), (ly1, lz1 + .014), (ly1, lz1 - .05), (ly0 + .09, lz1 - .115)], .018)
+        D.patch('front', poly, .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
+        D.strip('front', [(ly0 + .035, lz1 - .066), (ly1 - .03, lz1 - .012)], .015, .0125, 'led biela', mirror=True)
+    elif l_ == 'block':                                                # veľké hranaté svetlo s dvoma komorami
+        zb_ = lz0 - .02; D.patch('front', rect(ly0, zb_, ly1, lz1 + .006, .022), .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
+        for q in (.3, .72): D.patch('front', circle(lerp(ly0, ly1, q), (zb_ + lz1) / 2, min(.052, (lz1 - zb_) * .34), 16), .0125, 'svetlo sklo' if q < .5 else 'led biela', mirror=True, step=.03)
+    else:                                                              # nízke široké
+        poly = round_poly([(ly0, lz1 - .02), (ly1, lz1 + .008), (ly1, lz1 - .09), (ly0 + .02, lz1 - .115)], .024)
+        D.patch('front', poly, .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
+        D.strip('front', [(ly0 + .03, lz1 - .045), (ly1 - .03, lz1 - .026)], .016, .0125, 'led biela', mirror=True)
+    by = yedge(zuf + .2) - .065; by0 = min(by, yedge(zuf + .10) - .085)
+    if b_ == 'body':                                                   # nárazník vo farbe, čierny len spodný otvor
+        D.patch('front', round_poly([(-.32 * W, zuf + .25), (.32 * W, zuf + .25), (.36 * W, zuf + .09), (-.36 * W, zuf + .09)], .035), .005, 'plast', step=.09)
+    else:
+        D.patch('front', round_poly([(-by, bz1), (by, bz1), (by, zuf + .2), (by0, zuf + .07), (-by0, zuf + .07), (-by, zuf + .2)], .04), .005, 'plast', step=.09)
+        if b_ == 'silver': D.patch('front', rect(-.30 * W, zuf + .085, .30 * W, zuf + .15, .025), .009, 'hlinik', step=.09)
+    plate(D, 'front', (zuf + .22 + bz1) / 2 + .01)
 
 
 # ---------------------------------------------------------------- dodávka, obytná dodávka, obytné auto
@@ -145,24 +195,26 @@ CLASS = {  # trieda podvozku: výška hrany kapoty, spodku čelného skla, pneum
     'S': dict(zn=.92, zc=1.10, tyre='205/60 R16', gc=.16), 'M': dict(zn=1.03, zc=1.24, tyre='215/65 R16', gc=.18), 'L': dict(zn=1.20, zc=1.46, tyre='225/75 R16', gc=.19)}
 
 def build_van(c):
+    LK = c.get('look', {})                                            # tvar konkrétneho modelu (looks.py), bez neho základný tvar
     cat = c['cat']; lay = c.get('layout', ''); feat = c.get('feat', []); moto = cat == 'motorhome'; integ = moto and lay.startswith('int'); alcove = moto and lay.startswith('alc')
     Lreal, W, H = c['L'] / 1000, c['W'] / 1000, c['H'] / 1000; c2 = W / 2
     L = Lreal - .018; fo = c['fo'] / 1000 - .009; xra = fo + c['wb'] / 1000   # skriňa o hrúbku značiek a svetiel kratšia, celková dĺžka sedí
-    K = CLASS['L' if moto else 'S' if L < 4.6 else 'M' if W < 1.95 else 'L']; zn, zc, gc = K['zn'], K['zc'], K['gc']
+    KC = 'L' if moto else 'S' if L < 4.6 else 'M' if W < 1.95 else 'L'; K = CLASS[KC]
+    zn, zc, gc = LK.get('zn', K['zn']), LK.get('zc', K['zc']), LK.get('gc', K['gc'])
     R, rim_r, tw = tyre_dims(c.get('tyre', K['tyre']))
     wc = min(c2, 1.025) if moto and not integ else c2                 # polovičná šírka kabíny
-    Hb = H - (.06 if moto else .013 if 'pop-top' in feat else 0)                                     # obytné auto: do výšky sa rátajú strešné okná
-    xc = fo + (-.12 if K is CLASS['L'] else 0.0); xw = xc + .72; zw = min(Hb - .04, zc + .80)
-    PAINT = body_paint(c.get('color', WHITE))
+    Hb = H - LK.get('roofh', .06 if moto else .013 if 'pop-top' in feat else 0)                      # obytné auto: do výšky sa rátajú strešné okná
+    xc = fo + LK.get('nose', -.12 if KC == 'L' else 0.0); xw = xc + LK.get('ws', .72); zw = min(Hb - .04, zc + LK.get('wh', .80))
+    PAINT = body_paint(LK.get('color', c.get('color', WHITE)))
     if integ:
-        prof = Curve([(0, Hb), (L, Hb)]); Dt = 1.15; nT = 1.75; zmf = .92; xc = .25; xw = 1.1
+        prof = Curve([(0, Hb), (L, Hb)]); Dt = LK.get('Dt', 1.15); nT = LK.get('nT', 1.75); zmf = .92; xc = .25; xw = 1.1
     else:
         pts = [(0, zn), (xc * .5, lerp(zn, zc, .5) + .02, .3), (xc, zc, .03), (xw, zw, .14)]
         rise = Hb - zw
-        pts += [(xw + .5, Hb, .4), (L, Hb - .015)] if rise <= .08 else [(xw + .12, zw + .015, .08), (xw + .12 + max(.55, rise * (1.5 if alcove else 2.2)), Hb, .35), (L, Hb)]
+        pts += [(xw + .5, Hb, .4), (L, Hb - .015)] if rise <= .08 else [(xw + .12, zw + .015, .08), (xw + .12 + max(.55, rise * LK.get('ramp', 1.5 if alcove else 2.2)), Hb, .35), (L, Hb)]
         prof = profile(pts); lift = Hb - max(prof.y); prof.y = [z + lift * sstep(xw, xw + .6, x) for x, z in zip(prof.x, prof.y)]
         Dt = .10; nT = 2.2; zmf = zn * .56
-    Dp = .34; Db = .2; Dtr = .10; Dpr = .13; zmr = Hb * .42
+    Dp = LK.get('Dp', .34); Db = .2; Dtr = LK.get('Dtr', .10); Dpr = LK.get('Dpr', .13); zmr = Hb * .42
     zmid = lambda x: lerp(zmf, zmr, sstep(L * .3, L * .7, x))
     top = lambda x: zmid(x) + (prof(x) - zmid(x)) * sup(x / Dt, nT) * sup((L - x) / Dtr, 3.2)
     und = lambda x: gc + .02 + .05 * sstep(xra + R, L - .1, x)
@@ -194,7 +246,7 @@ def build_van(c):
 
     # ---- kabína: čelné sklo, bočné okno, dvere, zrkadlá
     if integ:
-        wz0 = 1.32; wz1 = min(Hb - .42, 2.42)
+        wz0 = LK.get('wz0', 1.32); wz1 = min(Hb - LK.get('wtop', .42), 2.42)
         D.patch('front', rect(-(c2 - .16), wz0 - .03, c2 - .16, wz1 + .03, .12), .004, 'lesk cierny', step=.1)
         D.patch('front', rect(-(c2 - .19), wz0, c2 - .19, wz1, .10), .009, 'sklo', step=.1)
         for a, b in ((-.5, -.04), (.04, .5)): D.strip('front', [(a * W * .8, wz0 + .05), (b * W * .8, wz0 + .09)], .02, .018, 'lesk cierny')
@@ -229,22 +281,25 @@ def build_van(c):
     if integ:
         lz1 = 1.12; lz0 = .92; bz1 = .80
     else:
-        lz1 = zn - .035; lz0 = zn - .20; bz1 = zn * .60
-    gw = .26 * W if integ else .42 * wc
-    D.patch('front', rect(-gw, lz0 + .02, gw, lz1 - .03, .03), .005, 'plast', step=.07)
-    for k in (1, 2): D.strip('front', [(-gw + .02, lerp(lz0 + .02, lz1 - .03, k / 3)), (gw - .02, lerp(lz0 + .02, lz1 - .03, k / 3))], .012, .009, 'lesk cierny')
-    D.patch('front', circle(0, (lz0 + lz1) / 2, .05, 20), .016, 'chrom', skirt=.012, step=.03)
-    ly0 = gw + .04; ly1 = yedge((lz0 + lz1) / 2) - .03
-    D.patch('front', round_poly([(ly0, lz1 - .02), (ly1, lz1 + .01), (ly1, lz0 + .05), (ly0 + .02, lz0)], .03), .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
-    D.strip('front', [(ly0 + .03, lz1 - .04), (ly1 - .03, lz1 - .02)], .016, .0125, 'led biela', mirror=True)
-    D.patch('front', circle(ly0 + .08, lz0 + .07, .034, 16), .0125, 'svetlo sklo', mirror=True, step=.03)
-    D.strip('front', [(ly1 - .11, lz0 + .07), (ly1 - .03, lz0 + .09)], .014, .0125, 'led oranzova', mirror=True)
-    by = yedge(zuf + .2) - .03; by0 = min(by, yedge(zuf + .09) - .05)
-    D.patch('front', round_poly([(-by, bz1), (by, bz1), (by, zuf + .2), (by0, zuf + .07), (-by0, zuf + .07), (-by, zuf + .2)], .04), .005, 'plast', step=.09)
-    D.patch('front', rect(-.38 * W, zuf + .09, .38 * W, zuf + .2, .03), .008, 'skara', step=.09)
-    for k in (1, 2): D.strip('front', [(-.36 * W, zuf + .09 + k * .037), (.36 * W, zuf + .09 + k * .037)], .012, .011, 'plast svetly')
-    plate(D, 'front', (zuf + .2 + bz1) / 2 + .02)
-    D.patch('front', circle(.38 * W + .09, zuf + .145, .035, 14), .012, 'svetlo sklo', mirror=True, step=.03)
+        lz1 = zn - .035; lz0 = zn - LK.get('lamph', .20); bz1 = zn * .60
+    vf = LK.get('vface')                                               # tvár konkrétneho modelu: g = maska, l = svetlomety, b = nárazník
+    if vf: van_face(D, vf, W, wc, lz0, lz1, bz1, zuf, yedge)
+    else:
+        gw = (.26 * W if integ else .42 * wc) * LK.get('gwk', 1)
+        D.patch('front', rect(-gw, lz0 + .02, gw, lz1 - .03, .03), .005, 'plast', step=.07)
+        for k in (1, 2): D.strip('front', [(-gw + .02, lerp(lz0 + .02, lz1 - .03, k / 3)), (gw - .02, lerp(lz0 + .02, lz1 - .03, k / 3))], .012, .009, 'lesk cierny')
+        D.patch('front', circle(0, (lz0 + lz1) / 2, .05, 20), .016, 'chrom', skirt=.012, step=.03)
+        ly0 = gw + .04; ly1 = yedge((lz0 + lz1) / 2) - .03
+        D.patch('front', round_poly([(ly0, lz1 - .02), (ly1, lz1 + .01), (ly1, lz0 + .05), (ly0 + .02, lz0)], .03), .009, 'svetlo puzdro', mirror=True, skirt=.009, step=.05)
+        D.strip('front', [(ly0 + .03, lz1 - .04), (ly1 - .03, lz1 - .02)], .016, .0125, 'led biela', mirror=True)
+        D.patch('front', circle(ly0 + .08, lz0 + .07, .034, 16), .0125, 'svetlo sklo', mirror=True, step=.03)
+        D.strip('front', [(ly1 - .11, lz0 + .07), (ly1 - .03, lz0 + .09)], .014, .0125, 'led oranzova', mirror=True)
+        by = yedge(zuf + .2) - .03; by0 = min(by, yedge(zuf + .09) - .05)
+        D.patch('front', round_poly([(-by, bz1), (by, bz1), (by, zuf + .2), (by0, zuf + .07), (-by0, zuf + .07), (-by, zuf + .2)], .04), .005, 'plast', step=.09)
+        D.patch('front', rect(-.38 * W, zuf + .09, .38 * W, zuf + .2, .03), .008, 'skara', step=.09)
+        for k in (1, 2): D.strip('front', [(-.36 * W, zuf + .09 + k * .037), (.36 * W, zuf + .09 + k * .037)], .012, .011, 'plast svetly')
+        plate(D, 'front', (zuf + .2 + bz1) / 2 + .02)
+        D.patch('front', circle(.38 * W + .09, zuf + .145, .035, 14), .012, 'svetlo sklo', mirror=True, step=.03)
 
     # ---- zadok
     tz1 = min(zc + .25, Hb - .4) if not moto else 1.05; tz0 = tz1 - (.42 if not moto else .16); ty1 = yedge_r((tz0 + tz1) / 2) - .025
@@ -291,16 +346,21 @@ def build_van(c):
         for x in (lerp(x_st, x_end, .25), lerp(x_st, x_end, .75)):
             D.box((L / 2 - x, 0, Hb + .01), (.56, .56, .1), 'plast biely', bevel=.03); D.box((L / 2 - x, 0, Hb + .045), (.42, .42, .03), 'sklo svetle', bevel=.01)
         if alcove:                                                                              # alkovňa nad kabínou
-            az0 = zw - .02; azc = (az0 + Hb) / 2; ax_ = (xc * .6 + xw + .9) / 2; al = (xw + .9 - xc * .6) / 2
-            D.blob((L / 2 - ax_, 0, azc), (al, c2 - .005, (Hb - az0) / 2), PAINT, e=4.5, seg=28, rings=14)
-            for s in (-1, 1): D.box((L / 2 - ax_ + .1, s * (c2 - .0), azc + .03), (.7, .02, .3), 'okno ram', bevel=.006); D.box((L / 2 - ax_ + .1, s * (c2 + .004), azc + .03), (.62, .02, .23), 'sklo', bevel=.004)
+            az0 = zw - LK.get('alcz', .02); azc = (az0 + Hb) / 2; a0_ = xc * LK.get('alcf', .6); a1_ = xw + LK.get('alcb', .9); ax_ = (a0_ + a1_) / 2; al = (a1_ - a0_) / 2
+            D.blob((L / 2 - ax_, 0, azc), (al, c2 - .005, (Hb - az0) / 2), PAINT, e=LK.get('alce', 4.5), seg=28, rings=14)
+            xaw = (xc * .6 + xw + .9) / 2 - .1                         # bočné okienko alkovne
+            for s in (-1, 1): D.box((L / 2 - xaw, s * (c2 - .0), azc + .03), (.7, .02, .3), 'okno ram', bevel=.006); D.box((L / 2 - xaw, s * (c2 + .004), azc + .03), (.62, .02, .23), 'sklo', bevel=.004)
     else:
-        xs0 = xB + .09; sl = .72 if K is CLASS['S'] else 1.02 if K is CLASS['M'] else 1.28; ztop_ = lambda x: zre(x) - .09
+        xs0 = xB + .09; sl = .72 if KC == 'S' else 1.02 if KC == 'M' else 1.28; ztop_ = lambda x: zre(x) - .09
         if 'sliding-door-right' in feat:
             D.strip('side', [(xs0, zs(xs0)), (xs0 + sl, zs(xs0 + sl)), (xs0 + sl, ztop_(xs0 + sl)), (xs0, ztop_(xs0))], SW, SO, 'skara', s=-1)
             D.strip('side', [(xs0 + sl, belt(xs0) - .06), (min(xs0 + sl * 1.95, L - .4), belt(xs0) - .06)], .02, .004, 'skara', s=-1)
             D.patch('side', rect(xs0 + .06, gb(xs0) - .13, xs0 + .24, gb(xs0) - .085, .013), .022, 'lesk cierny', s=-1, skirt=.02, step=.06)
-        if cat in ('campervan', 'minibus'):
+        if LK.get('cwin'):                                             # samostatné obytné okná v rámoch
+            cz0 = gb(xs0) + LK.get('cz0', .10); cz1 = min(cz0 + LK.get('cwh', .52), Hb - LK.get('cwt', .40))
+            for s, wins in LK['cwin']:
+                for a, b in wins: window(D, 'side', lerp(xs0, L - .3, a), cz0, lerp(xs0, L - .3, b), cz1, s=s, r=.05)
+        elif cat in ('campervan', 'minibus'):
             wz0 = gb(xs0) + .01; wz1 = lambda x: gtop(x) - .015; xr_ = L - .32
             nwin = max(2, int(round((xr_ - xs0) / 1.15))) if cat == 'minibus' else 2
             edges_ = [xs0 + .08, xs0 + sl - .06, xr_] if nwin == 2 else lin(xs0 + .08, xr_, nwin + 1)
@@ -309,15 +369,25 @@ def build_van(c):
                 for s in (-1, 1):
                     D.patch('side', rect(a - .02, wz0 - .02, b + .02, wz1(a) + .02, .06), .004, 'lesk cierny', s=s, step=.12)
                     D.patch('side', rect(a, wz0, b, wz1(a), .05), .009, 'sklo', s=s, step=.12)
-        if 'pop-top' in feat:
+        if LK.get('lid'):                                              # zdvíhacia strecha: oblý kryt, jeho vrch je celková výška
+            a, b = xw + LK['lid'][0], L - LK['lid'][1]; D.blob((L / 2 - (a + b) / 2, 0, Hb - .03), ((b - a) / 2, c2 * .80, LK.get('roofh', .05) + .03), 'plast biely', e=4.0, seg=28, rings=10)
+        elif 'pop-top' in feat:
             D.patch('top', band(xw + .1, L - .45, lambda x: -(hwg(x) - .1), lambda x: hwg(x) - .1, r=.2), .012, 'plast biely', skirt=.012, step=.15)
         if 'awning' in feat:
             D.box((L / 2 - (xb + L - .5) / 2, -(ctrl(xb + 1)[6][0] + .03), Hb - .06), (L - .5 - xb, .09, .08), 'lesk cierny', bevel=.02)
         zf_ = R + R + .32; xf_ = fo + .75
         D.strip('side', rect(xf_ - .08, zf_ - .08, xf_ + .08, zf_ + .08, .03), .006, SO, 'skara', s=1, closed=True)
 
-    spk = (6, False)
-    wmf = wheel_mesh('koleso dodavka %d' % round(R * 1000), R, rim_r, tw, *spk)
+    for x, kind in LK.get('roofkit', ()):                              # výbava na streche; vrch je celková výška (roofh)
+        rh = LK.get('roofh', .06); X = L / 2 - x * L
+        if kind == 'ac': D.box((X, 0, Hb + rh / 2 - .005), (.82, .68, rh + .01), 'plast biely', bevel=.035)
+        elif kind == 'solar':
+            for sy in (-.40, .40): D.box((X, sy, Hb + .016), (1.36, .66, .03), 'sklo svetle', bevel=.006)
+        elif kind == 'vent': D.box((X, 0, Hb + min(rh, .07) / 2), (.46, .46, min(rh, .07)), 'plast biely', bevel=.018)
+        elif kind == 'rails':
+            for sy in (-1, 1): D.box((L / 2 - (xw + L - .3) / 2, sy * (c2 - .22), Hb + .018), (L - .3 - xw - .3, .04, .036), 'hlinik', bevel=.008)
+    spk = (6, False); wst = LK.get('wheel')
+    wmf = wheel_mesh('koleso dodavka %d' % round(R * 1000) + (' ' + wst if wst else ''), R, rim_r, tw, *spk, wst)
     wheels = [(wmf, L / 2 - fo, s * yF, R) for s in (-1, 1)]
     for x in rear_ax:
         wheels += [(wmf, L / 2 - x, s * yR, R) for s in (-1, 1)]
@@ -333,8 +403,10 @@ if __name__ == '__main__':
     ONLY = argv[argv.index('--only') + 1].split(',') if '--only' in argv else None
     SPEC = SPEC if isinstance(SPEC, list) else list(SPEC.values())
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    from looks import van_look                                         # tvary konkrétnych modelov platia pre katalóg; scéna kempu ostáva bez zmeny
     for c in SPEC:
         if ONLY and c['id'] not in ONLY: continue
+        c = van_look(c)
         root, parts = build(c)
         bpy.ops.object.select_all(action='DESELECT')
         for p in parts: p.select_set(True)

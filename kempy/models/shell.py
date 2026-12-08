@@ -232,6 +232,19 @@ def cut_cylinders(ob, cuts, mat):
         bpy.data.objects.remove(co); bpy.data.meshes.remove(cm)
 
 
+def cut_boxes(ob, boxes, mat):
+    """Vyreže do karosérie kvádre [(X, y, z, dĺžka, šírka, výška)] (korba pick-upu)."""
+    bpy.context.view_layer.objects.active = ob
+    for X, y, z, sx, sy, sz in boxes:
+        cm = bpy.data.meshes.new('rez'); cb = bmesh.new()
+        bmesh.ops.create_cube(cb, size=1.0, matrix=Matrix.Translation((X, y, z)) @ Matrix.Diagonal((sx, sy, sz, 1)))
+        cb.to_mesh(cm); cb.free(); cm.materials.append(mat)
+        co = bpy.data.objects.new('rez', cm); bpy.context.scene.collection.objects.link(co)
+        md = ob.modifiers.new('korba', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = co; md.solver = 'EXACT'; md.material_mode = 'TRANSFER'
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        bpy.data.objects.remove(co); bpy.data.meshes.remove(cm)
+
+
 def shade(me, angle=40):
     for p in me.polygons: p.use_smooth = True
     try: me.set_sharp_from_angle(angle=math.radians(angle))
@@ -391,8 +404,9 @@ class Detail:
 
 
 # ---------------------------------------------------------------- koleso
-def wheel_mesh(name, R, rim_r, tw, spokes=5, twin=True):
-    """Koleso s osou y, vonkajšia strana v smere +y, stred v počiatku."""
+def wheel_mesh(name, R, rim_r, tw, spokes=5, twin=True, style=None):
+    """Koleso s osou y, vonkajšia strana v smere +y, stred v počiatku.
+    style = vzor disku: steel (plechový), cap (plastový kryt), aero (plochý), dots (s kruhovými otvormi), multi (veľa tenkých lúčov), y (lúče do Y), off (terénny); None = pôvodné lúče."""
     old = bpy.data.meshes.get(name)
     if old: return old
     bm = bmesh.new(); st = max(24, int(48 * SET['q'])); h = tw / 2; sw = R - rim_r; k = min(1.0, sw / 0.12)
@@ -413,16 +427,47 @@ def wheel_mesh(name, R, rim_r, tw, spokes=5, twin=True):
     ab = h - .095
     revolve([(rim_r * .66, ab - .02), (rim_r * .66, ab), (rim_r * .30, ab)], 3, False)                # brzdový kotúč
     revolve([(.075, ab), (.075, h - .046), (.058, h - .036), (0.0001, h - .036)], 1)                  # náboj
-    ang = []
-    for q in range(spokes):
-        base = 2 * math.pi * q / spokes + math.pi / 2
-        ang += [base - .2, base + .2] if twin else [base]
-    for a0 in ang:                                                                                    # lúče
-        r0, r1 = .06, rim_r - .014; w0, w1 = (.027, .021) if twin else (.04, .03); af0, af1 = h - .05, h - .024; th = .03
+    def spoke(a0, r0, r1, w0, w1, mi=1, af0=None, af1=None, th=.03):
+        af0 = h - .05 if af0 is None else af0; af1 = h - .024 if af1 is None else af1
         def Q(r, wdt, a): c, s = math.cos(a0), math.sin(a0); return (r * c - wdt * s, a, r * s + wdt * c)
         v = [bm.verts.new(Q(*t)) for t in [(r0, -w0, af0), (r0, w0, af0), (r1, w1, af1), (r1, -w1, af1), (r0, -w0, af0 - th), (r0, w0, af0 - th), (r1, w1, af1 - th), (r1, -w1, af1 - th)]]
         for idx in [(0, 1, 2, 3), (1, 5, 6, 2), (4, 0, 3, 7), (5, 4, 7, 6)]:
-            f = bm.faces.new([v[i] for i in idx]); f.material_index = 1
+            f = bm.faces.new([v[i] for i in idx]); f.material_index = mi
+    def hole(a0, r, rad, n=10, off=.018):                                                             # tmavý otvor na ploche disku
+        c = (r * math.cos(a0), h - off, r * math.sin(a0))
+        v = [bm.verts.new((c[0] + rad * math.cos(2 * math.pi * k / n), c[1], c[2] + rad * math.sin(2 * math.pi * k / n))) for k in range(n)]
+        f = bm.faces.new(v); f.material_index = 0
+    R1 = rim_r - .014; base = lambda q, n: 2 * math.pi * q / n + math.pi / 2
+    if style == 'steel':                                                                              # plechový disk s otvormi a stredovou krytkou
+        revolve([(rim_r - .02, h - .03), (rim_r * .80, h - .022), (rim_r * .62, h - .05), (rim_r * .34, h - .03), (.0001, h - .03)], 2)
+        for q in range(8): hole(base(q, 8), rim_r * .71, rim_r * .085, 8)
+        revolve([(rim_r * .30, h - .029), (rim_r * .27, h - .016), (.0001, h - .014)], 1)
+    elif style == 'cap':                                                                              # plastový kryt kolesa
+        revolve([(rim_r - .018, h - .028), (rim_r * .82, h - .012), (rim_r * .3, h - .018), (.0001, h - .02)], 1)
+        for q in range(10): hole(base(q, 10), rim_r * .66, rim_r * .10, 6, .008)
+    elif style == 'aero':                                                                             # plochý aerodynamický disk
+        revolve([(rim_r - .018, h - .03), (rim_r * .9, h - .014), (rim_r * .22, h - .012), (.0001, h - .012)], 1)
+        for q in range(5):
+            for k in (-.17, 0, .17): hole(base(q, 5) + k, rim_r * .72, rim_r * .075, 7, .008)
+    elif style == 'dots':                                                                             # retro disk s kruhovými otvormi
+        revolve([(rim_r - .018, h - .03), (rim_r * .86, h - .016), (rim_r * .24, h - .016), (.0001, h - .014)], 1)
+        for q in range(7): hole(base(q, 7), rim_r * .58, rim_r * .19, 12, .010)
+    elif style == 'multi':                                                                            # veľa tenkých lúčov
+        for q in range(10): spoke(base(q, 10), .055, R1, .017, .012)
+    elif style == 'y':                                                                                # päť lúčov rozdvojených do Y
+        for q in range(5):
+            b = base(q, 5); spoke(b, .05, rim_r * .52, .026, .02)
+            for k in (-.27, .27): spoke(b + k * .62, rim_r * .47, R1, .016, .014)
+    elif style == 'off':                                                                              # terénny disk: šesť širokých tmavých lúčov a hrubý lem
+        revolve([(rim_r - .018, h - .03), (rim_r * .86, h - .012), (rim_r * .80, h - .04)], 2)
+        for q in range(6): spoke(base(q, 6), .06, rim_r * .84, .05, .043, mi=2, th=.04)
+    else:
+        ang = []
+        for q in range(spokes):
+            b = 2 * math.pi * q / spokes + math.pi / 2
+            ang += [b - .2, b + .2] if twin else [b]
+        for a0 in ang:                                                                                # lúče
+            w0, w1 = (.027, .021) if twin else (.04, .03); spoke(a0, .06, rim_r - .014, w0, w1)
     bm.normal_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for n in mats: me.materials.append(M(n))

@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import CAT from './catalog.json';
+import RAW from './catalog.json';
 
-const TABS = [['kit', 'Na parcele'], ['auto', 'Autá'], ['obytne', 'Karavany a obytné autá'], ['stan', 'Stany'], ['pristresok', 'Prístrešky'], ['vybava', 'Vybavenie']];
-const PAINT = ['#e9e9e6', '#8d9399', '#1d1f22', '#27384f', '#3f5f7a', '#7b1f24', '#2f4a3c', '#c4601f', '#b9b29f'];
+/* jednoduché ovládanie: štyri druhy vecí a zoznam toho, čo už na parcele je */
+const CAT = RAW.map((e) => (e.tab === 'pristresok' || e.tab === 'vybava' ? Object.assign({}, e, { tab: 'doplnky' }) : e));
+const TABS = [['auto', 'Autá'], ['obytne', 'Obytné'], ['stan', 'Stany'], ['doplnky', 'Doplnky'], ['kit', 'Na parcele']];
 const byCat = Object.fromEntries(CAT.map((e) => [e.id, e]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (n) => (Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, '').replace('.', ',');
@@ -93,8 +94,8 @@ export function createRoom(o) {
     '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>Späť do kempu</span></button>'
     + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">Hotovo</button></div>'
     + '<div class="c3r-tool" hidden role="group" aria-label="Vybraná vec"><div class="c3r-th"><strong></strong><span class="chip"></span></div><p class="c3r-why"></p>'
-    + '<div class="c3r-acts"><button type="button" data-a="rotl" aria-label="Otočiť doľava">' + ico('rotl') + '</button><button type="button" data-a="rotr" aria-label="Otočiť doprava">' + ico('rotr') + '</button>'
-    + '<button type="button" data-a="flip" aria-label="Dať na druhú stranu">' + ico('flip') + '</button><button type="button" data-a="paint" aria-label="Zmeniť farbu">' + ico('paint') + '</button>'
+    + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="Otočiť o 90 stupňov">' + ico('rotr') + '</button>'
+    + '<button type="button" data-a="flip" aria-label="Dať na druhú stranu">' + ico('flip') + '</button>'
     + '<button type="button" data-a="bin" aria-label="Odstrániť z parcely">' + ico('bin') + '</button></div></div>'
     + '<div class="c3r-panel"><div class="c3r-tabs" role="group" aria-label="Čo chcete pridať"></div><div class="c3r-subs" role="group" aria-label="Druh"></div><div class="c3r-cards"></div></div>'
     + '<p class="c3r-hint"></p><p class="sr c3r-say" role="status"></p>';
@@ -219,7 +220,7 @@ export function createRoom(o) {
   /* ---------------- rozhranie */
   let noteT = 0;
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom. Ťahaním mimo vecí otáčate pohľad, dvoma prstami približujete.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním mimo vecí otáčate pohľad.') : 'Vyberte, s čím prídete. Každá vec má skutočné rozmery.'; }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte.') : 'Vyberte, s čím prídete.'; }
   function select(it) { sel = it || null; refresh(); }
   function refresh() {
     if (!P) return;
@@ -234,8 +235,8 @@ export function createRoom(o) {
       tool.querySelector('strong').textContent = sel.e.n;
       const chip = tool.querySelector('.chip'); chip.textContent = sel.bad ? 'Nezmestí sa' : 'Zmestí sa'; chip.className = 'chip ' + (sel.bad ? 'no' : 'ok');
       tool.querySelector('.c3r-why').textContent = sel.bad || num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · pripojené: ' + sel.host.e.n : '');
-      tool.querySelector('[data-a="flip"]').hidden = !sel.host; tool.querySelector('[data-a="paint"]').hidden = !sel.e.paint;
-      tool.querySelector('[data-a="rotl"]').hidden = tool.querySelector('[data-a="rotr"]').hidden = !!sel.host;
+      tool.querySelector('[data-a="flip"]').hidden = !sel.host;
+      tool.querySelector('[data-a="rotr"]').hidden = !!sel.host;
     }
     tabsEl.querySelector('[data-t="kit"]').textContent = 'Na parcele' + (items.length ? ' (' + items.length + ')' : '');
     if (tab === 'kit') renderCards();
@@ -268,9 +269,8 @@ export function createRoom(o) {
   });
   function act(a) {
     if (!sel) return;
-    if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 12; seat(sel); }
+    if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; seat(sel); }
     else if (a === 'flip') { sel.side = -sel.side; seat(sel); }
-    else if (a === 'paint') { const i = PAINT.indexOf(sel.color); sel.color = PAINT[(i + 1) % PAINT.length]; if (sel.paintMat) sel.paintMat.color.set(sel.color); }
     else if (a === 'bin') { const n = sel.e.n; removeItem(sel); say(n + ' odstránené.'); }
     changed();
   }
