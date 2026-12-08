@@ -1,5 +1,6 @@
 // Builds the sales demo page for one camp: node kempy/build-demo.js <slug>
-// Reads kempy/<slug>/camp.json and render_3d.jpg, writes kempy/<slug>/index.html (one file, system font, works offline).
+// Reads kempy/<slug>/camp.json and render_3d.jpg, writes kempy/<slug>/index.html (system font; the 3D viewer and the optional
+// hero.webp / hero-m.webp next to it are separate files).
 const fs = require('fs');
 const path = require('path');
 
@@ -7,15 +8,20 @@ const slug = process.argv[2];
 if (!slug) { console.error('usage: node kempy/build-demo.js <slug>'); process.exit(1); }
 const dir = path.join(__dirname, slug);
 const camp = JSON.parse(fs.readFileSync(path.join(dir, 'camp.json'), 'utf8'));
-const tpl = fs.readFileSync(path.join(__dirname, 'demo-template.html'), 'utf8');
-const SITE = 'https://matuslenicky.github.io/parcela/';
+// 3D prehliadka: ak je pri kempe camp3d.js (node kempy/build-viewer.js <slug>), stránka dostane tlačidlo a dialóg
+const HAS3D = fs.existsSync(path.join(dir, 'camp3d.js'));
+// flow: '3d' = parcela sa vyberá priamo v 3D prehliadke (najprv veľkosť, potom pohľad zhora); ostatné kempy majú zoznam a plán
+const FLOW3D = camp.flow === '3d' && HAS3D;
+const tpl = fs.readFileSync(path.join(__dirname, FLOW3D ? 'demo-template-3d.html' : 'demo-template.html'), 'utf8');
+const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026 ponúka kempy ML&T Marketing
 
 // only what the page needs goes into the page
-const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit'];
+const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
+  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule'];
 // texty stránky: kemp s chatkami alebo bez parciel si ich nastaví v camp.json, inak platia tieto
 const TEXT = {
-  H1: camp.headline || 'Takto by si hosť vybral parcelu vo vašom kempe',
-  LEAD: camp.lead || 'Mapu som prekreslil z plánu areálu na vašom webe. Vyskúšajte si ju ako hosť: vyberte, s čím prídete, a kliknite na parcelu.',
+  H1: camp.headline || 'Vyberte si miesto, na ktorom budete stáť',
+  LEAD: camp.lead || 'Zvoľte termín, pozrite si voľné miesta a pošlite žiadosť o rezerváciu. Kemp vám ju potvrdí e-mailom.',
   NOTE: camp.note || 'Rozloženie parciel je podľa plánu na vašom webe. Obsadenosť a ceny sú len na ukážku, v ostrej verzii by boli vaše.',
   LEAD3D: camp.lead3d || 'Z toho istého plánu som v Blenderi postavil model celého areálu. Hosť si ho môže pozrieť skôr, než príde, a vidí, kde jeho parcela leží.',
   ALT3D: camp.alt3d || `3D model areálu ${camp.name}: farebné parcely podľa veľkosti, cesty, budovy a stromy`,
@@ -23,7 +29,8 @@ const TEXT = {
 // kemp s chatkami (bez očíslovaných parciel) hovorí o chatkách a miestach, nie o parcelách
 const CABINS = Object.values(camp.types || {}).some((t) => t.unit === 'cabin');
 Object.assign(TEXT, {
-  NOTICE: camp.notice || `Ukážka návrhu pre ${camp.name}. Nie je to oficiálna stránka kempu: obsadenosť a ceny sú vymyslené a rezervácia sa nikam neodosiela.`,
+  NOTICE: camp.notice || `Ukážka návrhu pre ${camp.name} od ML&T Marketing. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.`,
+  PAYSTEP: camp.payStep || 'Pobyt platíte priamo kempu pri príchode. Kto potrebuje, požiada o zálohovú faktúru.',
   MAPOF: CABINS ? 'chatiek a miest' : 'parciel',
   STEP1: CABINS ? 'Mapu doladím podľa skutočného rozloženia chatiek a plôch a vášho cenníka.' : 'Mapu doladím podľa skutočných rozmerov parciel a vášho cenníka.',
   PICK: CABINS ? 'chatku alebo miesto' : 'parcelu',
@@ -31,19 +38,35 @@ Object.assign(TEXT, {
 });
 // slovenská typografia: jednopísmenová predložka alebo spojka (v, k, s, z, a, i, o, u) neostane na konci riadku
 for (const k of Object.keys(TEXT)) TEXT[k] = String(TEXT[k]).replace(/(^|[\s(„])([vkszaiouVKSZAIOU]) /g, '$1$2 ');
-// 3D prehliadka: ak je pri kempe camp3d.js (node kempy/build-viewer.js <slug>), stránka dostane tlačidlo a dialóg
-const HAS3D = fs.existsSync(path.join(dir, 'camp3d.js'));
-const RAW = {
-  TOUR_BTN: HAS3D ? (camp.view === 'top' ? '<p class="tour-go"><button type="button" class="btn btn-sign" id="open3d">Pozrieť kemp v 3D</button><span>Kemp vidíte zhora, otočíte si ho a priblížite. Po výbere parcely sa pohľad priblíži k nej a môžete si ju zariadiť.</span></p>' : '<p class="tour-go"><button type="button" class="btn btn-sign" id="open3d">Prejsť sa po kempe v 3D</button><span>Kemp si otočíte, priblížite a prejdete vo výške očí. Výber miesta ostáva rovnaký ako na mape.</span></p>') : '',
+const CUBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/></svg>';
+const RAW = FLOW3D ? {
+  TOUR_BTN: '<button type="button" class="btn btn-glass" id="open3d">' + CUBE + 'Pozrieť kemp v 3D</button>',
+  TOUR_DLG: `<dialog class="tour" id="tour" aria-label="Výber parcely v 3D: ${esc0(camp.name)}"><div class="tour-bar"><strong>Vyberte si parcelu</strong><button type="button" class="tour-x" id="tourX">Zavrieť</button></div><div id="tourHost"></div></dialog>`,
+} : {
+  TOUR_BTN: HAS3D ? '<button type="button" class="btn btn-hero" id="open3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/></svg>' + (camp.view === 'top' ? 'Otvoriť kemp v 3D' : 'Prejsť sa po kempe v 3D') + '</button>' : '',
   TOUR_DLG: HAS3D ? `<dialog class="tour" id="tour" aria-label="3D prehliadka: ${esc0(camp.name)}"><div class="tour-bar"><strong>${esc0(camp.name)} v&nbsp;3D</strong><button type="button" class="tour-x" id="tourX">Zavrieť</button></div><div id="tourHost"></div></dialog>` : '',
 };
-TEXT.CAP3D = HAS3D ? 'Model z Blendera podľa plánu areálu. Tlačidlom nad obrázkom ho otvoríte ako prehliadku priamo v prehliadači.' : 'Model z Blendera podľa plánu areálu. V ostrej verzii sa dá otáčať a prechádzať priamo na webe.';
+// aplikácia pre majiteľa (Recepcia): len kemp, ktorý ju má pripravenú (camp.json: admin)
+const ADMIN = camp.admin || '';
+RAW.OWNER = ADMIN
+  ? `<aside class="owner" aria-labelledby="hown"><div><p class="eyebrow">Pre majiteľa kempu</p><h3 id="hown">Každá žiadosť príde do aplikácie Recepcia</h3><p>Dopyty zoradené a označené, kalendár obsadenosti, platby a odpoveď hosťovi zo šablóny na dve ťuknutia.</p></div><a class="btn" href="${esc0(ADMIN)}">Otvoriť Recepciu</a></aside>`
+  : `<aside class="owner" aria-labelledby="hown"><div><p class="eyebrow">Pre majiteľa kempu</p><h3 id="hown">Takto môže vyzerať rezervácia vo vašom kempe</h3><p>3D model areálu, výber miesta a žiadosti, ktoré vám chodia zoradené a označené.</p></div><a class="btn" href="${SITE}">Pozrieť ponuku</a></aside>`;
+RAW.DONE_ADMIN = ADMIN ? `<a class="btn btn-sign" href="${esc0(ADMIN)}#dopyty" target="_blank" rel="noopener">Pozrieť ju v aplikácii Recepcia</a>` : '';
+RAW.TOUR_BTN2 = HAS3D ? '<button type="button" class="btn btn-line btn-sm" id="open3d2">Otvoriť v 3D</button>' : '';
+// farba značky kempu nahradí modrú zo šablóny (camp.json: brand = { light: [farba, tmavšia, odkaz], dark: [farba, tmavšia, odkaz] })
+const B = camp.brand;
+const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[0]}`;
+RAW.BRAND_CSS = B ? `:root{${brandVars(B.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${brandVars(B.dark)}}}:root[data-theme="dark"]{${brandVars(B.dark)}}` : '';
+TEXT.CAP3D = HAS3D ? '3D model podľa plánu areálu. Tlačidlom nad obrázkom si ho otvoríte priamo v prehliadači.' : '3D model podľa plánu areálu. V ostrej verzii sa dá otáčať priamo na webe.';
 function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 const data = {};
 for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
 
 const jpg = path.join(dir, 'render_3d.jpg');
 const render = fs.existsSync(jpg) ? 'data:image/jpeg;base64,' + fs.readFileSync(jpg).toString('base64') : '';
+// úvodná plocha: záber zo živej 3D prehliadky (hero.webp, na telefón hero-m.webp), inak render z Blenderu
+const hero = fs.existsSync(path.join(dir, 'hero.webp')) ? 'hero.webp' : render;
+const heroM = fs.existsSync(path.join(dir, 'hero-m.webp')) ? 'hero-m.webp' : hero;
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 let html = tpl
@@ -51,9 +74,10 @@ let html = tpl
   .replace(/\{\{NAME\}\}/g, esc(camp.name))
   .replace(/\{\{PLACE\}\}/g, esc(camp.place || ''))
   .replace(/\{\{SITE\}\}/g, SITE)
-  .replace('{{RENDER}}', render)
-  .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT)\}\}/g, (m, k) => esc(TEXT[k]))
-  .replace(/\{\{(TOUR_BTN|TOUR_DLG)\}\}/g, (m, k) => RAW[k]);
-if (!render) html = html.replace(/<section class="sec" aria-labelledby="h3d">[\s\S]*?<\/section>/, '');
+  .replace(/<source media="[^"]*" srcset="\{\{HERO_M\}\}">/, (m) => (heroM && heroM !== hero ? m.replace('{{HERO_M}}', heroM) : ''))
+  .replace(/<picture class="hero-pic">[\s\S]*?<\/picture>/, (m) => (hero ? m.replace('{{HERO}}', () => hero) : ''))
+  .replace("fill='%230a5bab'", B ? "fill='%23" + B.light[0].replace('#', '') + "'" : "fill='%230a5bab'")
+  .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT|PAYSTEP)\}\}/g, (m, k) => esc(TEXT[k]))
+  .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|OWNER|DONE_ADMIN|BRAND_CSS)\}\}/g, (m, k) => RAW[k]);
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 console.log('wrote', path.join(dir, 'index.html'), Math.round(html.length / 1024) + ' kB');

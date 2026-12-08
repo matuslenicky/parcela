@@ -14,3 +14,5 @@ kempy/models/out/
 kempy/pullmann/*
 !kempy/pullmann/index.html
 !kempy/pullmann/camp3d.js
+!kempy/pullmann/hero.webp
+!kempy/pullmann/hero-m.webp
