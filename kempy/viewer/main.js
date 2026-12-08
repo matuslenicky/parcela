@@ -5,6 +5,12 @@
      api.info(id) -> {title, chip, ok, facts: [], total}   texty pre kartu (rovnaké ako v paneli stránky)
      api.select(id)   vyberie jednotku na stránke          api.book(id)   zavrie prehliadku a ukáže panel s cenou
      api.kit(names)   (nepovinné) zostava, ktorú si hosť poskladal v izbe parcely (room.js)
+   Nepovinné pre stránku s vlastným panelom miesta (kalendár v aplikácii Recepcia):
+     api.card === false          karta miesta sa v prehliadke neukazuje
+     units(): color, alpha, ring vlastná farba výplne a obrysu miesta (ring === false = bez obrysu)
+     api.layout(id) / api.saveLayout(id, d)   zostavu vecí na parcele drží stránka (pri rezervácii), nie úložisko prehliadača
+     api.catalogBase, api.roomText            cesta ku katalógu vecí a texty izby parcely
+     api.legend = [[text, farba, svetlá?]]    vlastná legenda stavov namiesto „Voľná, Obsadená, Váš výber“
    Jednotky: metre, x východ, z juh, y hore (Blender exportuje glTF s osou Y nahor). */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -62,7 +68,7 @@ function mount(host, api) {
   const unitWord = (u) => (u.unit === 'cabin' ? 'Chatka' : u.unit === 'zone' ? 'Plocha' : 'Parcela');
   /* rezervácia po kategóriách (api.cats): hore prepínač veľkosti parcely, pohľad vždy zhora, zvýraznené sú len miesta zvolenej
      kategórie (voľné žlté, obsadené červené), karta miesta má doplnky a cenu pobytu. Stránka bez api.cats má pôvodné správanie. */
-  const CATS = typeof api.cats === 'function';
+  const CATS = typeof api.cats === 'function', NOCARD = api.card === false;
   host.classList.add('c3'); host.classList.toggle('c3-book-mode', CATS);
   host.innerHTML =
     '<div class="c3-stage"></div>'
@@ -254,7 +260,9 @@ function mount(host, api) {
   let mode = 'map', running = false, anim = null, cardId = null, roomId = null;
   const walk = { x: CENTER.x, z: CENTER.z, yaw: 0, pitch: -0.06, keys: {}, go: null };
   function setHint() {
-    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.innerHTML = '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>'; return; }
+    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.innerHTML = Array.isArray(api.legend)
+        ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(l[0]) + '</span>').join('')
+        : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>'; return; }
     hint.classList.remove('c3-legend');
     hint.textContent = mode === 'walk'
       ? (touch ? 'Ťahaním sa rozhliadnete. Ťuknutím na zem tam prejdete.' : 'Ťahaním sa rozhliadnete, kliknutím na zem tam prejdete. Šípky alebo W A S D: chôdza.')
@@ -269,6 +277,7 @@ function mount(host, api) {
       if (CATS) {                          // len zvolená kategória: voľné výrazne žlté, obsadené červené, ostatné miesta bez farby
         if (s.sel) { m.color.set(0x0a5bab); m.opacity = mode === 'room' ? 0.14 : 0.72; r.color.set(0x0a5bab); u.ring.visible = true; }
         else if (!s.on || mode === 'room') { m.opacity = 0; u.ring.visible = false; }
+        else if (s.color != null) { m.color.set(s.color); m.opacity = s.alpha != null ? s.alpha : 0.8; u.ring.visible = s.ring !== false; if (u.ring.visible) r.color.set(s.ring != null ? s.ring : 0xffffff); }
         else if (s.taken) { m.color.set(0xd93025); m.opacity = 0.66; r.color.set(0x7d130b); u.ring.visible = true; }
         else { m.color.set(0xffd60a); m.opacity = 0.84; r.color.set(0xffffff); u.ring.visible = true; }
         return;
@@ -310,6 +319,7 @@ function mount(host, api) {
   }
   /* telefón: karta parcely zakryje spodnú polovicu obrazu, vybraná parcela sa preto posunie do voľného pásu nad ňou (priblíženie ostáva) */
   function panTo(u) {
+    if (NOCARD) return;
     const d = camera.position.distanceTo(controls.target), tan = Math.tan(camera.fov * Math.PI / 360);
     const dn = new THREE.Vector3(0, -1, 0).applyQuaternion(camera.quaternion); dn.y = 0;
     if (dn.lengthSq() < 1e-6) dn.set(0, 0, 1); dn.normalize();
@@ -321,6 +331,7 @@ function mount(host, api) {
   function showCard(id) {
     const i = api.info(id); if (!i) { card.hidden = true; cardId = null; return; }
     cardId = id;
+    if (NOCARD) { card.hidden = true; return; }
     card.querySelector('.c3-tip').innerHTML = '<div class="c3-h"><strong>' + esc(i.title) + '</strong><span class="chip ' + (i.ok ? 'ok' : 'no') + '">' + esc(i.chip) + '</span></div>'
       + '<p class="c3-f">' + i.facts.map((f) => '<span>' + esc(f) + '</span>').join('') + '</p>' + (CATS ? (i.note ? '<p class="c3-note">' + esc(i.note) + '</p>' : '') : i.total ? '<p class="c3-sum">' + esc(i.total) + '</p>' : '');
     if (CATS) {                            // doplnky: zaškrtávacie polia ostávajú na mieste (fokus sa pri prepočte ceny nestratí), mení sa len stav a suma
@@ -396,7 +407,7 @@ function mount(host, api) {
     controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
     controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR;
     size(); update();
-    if (done) api.book(id); else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
+    if (done) { api.book(id); if (NOCARD) focusCat(false); } else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
   }
 
   /* ---------------- ukazovateľ: klik na miesto, v prechádzke rozhliadanie a chôdza */

@@ -1123,11 +1123,13 @@ var CAMP = {"name":"Camping Pullmann","place":"Piešťany","pxPerM":10,"extent":
     if (!okVeh) { rVeh.focus(); return; }
     var pay = (reqForm.querySelector('input[name="pay"]:checked') || {}).value === 'faktura' ? 'faktura' : 'miesto';
     var vehicle = kit ? kit.join(', ') : NEEDS[veh].name + (len && (veh === 'obytne' || veh === 'karavan') ? ', ' + len + (/[a-z]/i.test(len) ? '' : ' m') : '');
+    var layout = null;   // rozloženie vecí z 3D izby parcely: recepcia si ho pozrie na tej istej parcele
+    if (kit) { try { var z = JSON.parse(localStorage.getItem('parcela-zostava:' + CAMP.name)); if (z && z.parcel === p.id && Array.isArray(z.items) && z.items.length) layout = { parcel: z.parcel, items: z.items.slice(0, 24), names: kit.slice(0, 24) }; } catch (er2) { layout = null; } }
     if (CAMP.admin) {   // ukážka aplikácie pre majiteľa si žiadosť prečíta z úložiska prehliadača (rovnaká doména), nikam sa neposiela
       try {
         var list = JSON.parse(localStorage.getItem('mlt-kemp-dopyty')) || [];
         list.push({ key: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, email: mail, phone: rTel.value.trim(), lang: 'sk', from: state.from, to: state.to, unit: p.id,
-          adults: state.guests, kids: state.kids, pet: state.pet, elec: state.elec, vehicle: vehicle, pay: pay, note: rNote.value.trim() });
+          adults: state.guests, kids: state.kids, pet: state.pet, elec: state.elec, vehicle: vehicle, pay: pay, note: rNote.value.trim(), layout: layout });
         localStorage.setItem('mlt-kemp-dopyty', JSON.stringify(list.slice(-20)));
       } catch (er) { /* súkromné okno bez úložiska: ukážka pokračuje aj tak */ }
     }

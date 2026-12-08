@@ -88,7 +88,9 @@ function textPlane(txt) {             // kóta na zemi
 
 export function createRoom(o) {
   const { host, stage, scene, camera, renderer, controls, CAMP, api, touch } = o;
-  const BASE = CAMP.catalogBase || '../katalog/', KEY = 'parcela-zostava:' + CAMP.name;
+  const BASE = (api && api.catalogBase) || CAMP.catalogBase || '../katalog/', KEY = 'parcela-zostava:' + CAMP.name;
+  const EXT = !!(api && typeof api.layout === 'function');   // zostavu drží stránka (Recepcia: pri rezervácii), nie úložisko prehliadača
+  const TX = Object.assign({ pick: 'Vyberte, s čím prídete.', none: 'Pokračovať bez zostavy', fits: 'Hotovo, zmestím sa' }, (api && api.roomText) || {});
   const ui = document.createElement('div'); ui.className = 'c3r'; ui.hidden = true;
   ui.innerHTML =
     '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>Späť do kempu</span></button>'
@@ -203,10 +205,13 @@ export function createRoom(o) {
 
   /* ---------------- uloženie zostavy (prenáša sa medzi parcelami) */
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color })) })); } catch (e) { /* súkromný režim */ }
+    const d = { parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color })) };
+    if (EXT) { if (api.saveLayout) api.saveLayout(P.id, d); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* súkromný režim */ }
   }
   function load() {
-    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+    let d = null;
+    if (EXT) d = api.layout(P.id) || null; else try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
     if (!d || !Array.isArray(d.items)) return;
     const same = d.parcel === P.id, made = [];
     d.items.forEach((s) => { const e = byCat[s.id]; made.push(e && s.host < 0 ? make(e, { x: s.x, z: s.z, rot: s.rot, color: s.color || e.paint || null }) : null); });
@@ -220,7 +225,7 @@ export function createRoom(o) {
   /* ---------------- rozhranie */
   let noteT = 0;
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom. Ťahaním vedľa nej otočíte pohľad.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : (touch ? 'Vyberte, s čím prídete. Ťahaním prsta otočíte pohľad.' : 'Vyberte, s čím prídete. Ťahaním myši otočíte pohľad.'); }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom. Ťahaním vedľa nej otočíte pohľad.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? ' Ťahaním prsta otočíte pohľad.' : ' Ťahaním myši otočíte pohľad.'); }
   function select(it) { sel = it || null; refresh(); }
   function refresh() {
     if (!P) return;
@@ -228,7 +233,7 @@ export function createRoom(o) {
     items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; it.fill.visible = !!it.bad; });
     $('.c3r-title strong').textContent = P.word + ' ' + P.id;
     $('.c3r-title span').textContent = num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · zabraté ' + Math.round(used) + ' z ' + Math.round(P.w * P.h) + ' m²' : '');
-    const done = $('.c3r-done'); done.textContent = !items.length ? 'Pokračovať bez zostavy' : ok ? 'Hotovo, zmestím sa' : bad === 1 ? '1 vec sa nezmestí' : bad + ' veci sa nezmestia';
+    const done = $('.c3r-done'); done.textContent = !items.length ? TX.none : ok ? TX.fits : bad === 1 ? '1 vec sa nezmestí' : bad + ' veci sa nezmestia';
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
     tool.hidden = !sel;
     if (sel) {
@@ -354,8 +359,8 @@ export function createRoom(o) {
     return { w: wide ? w - r.width : w, h: (wide ? h : h - r.height) - bar, full: h };
   }
   function enter(u, raw) {
-    if (P && P.id !== u.id) { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; }
-    const ang = (raw.ang || 0) * Math.PI / 180, fresh = !P || P.id !== u.id;
+    if (P && (P.id !== u.id || EXT)) { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; }   // EXT: na tej istej parcele môže byť v iný deň iná rezervácia
+    const ang = (raw.ang || 0) * Math.PI / 180, fresh = !P || P.id !== u.id || EXT;
     P = { id: u.id, w: raw.w / CAMP.pxPerM, h: raw.h / CAMP.pxPerM, word: u.unit === 'zone' ? 'Plocha' : 'Parcela', r: u.r };
     G.position.set(u.c[0], u.top + 0.004, u.c[1]); G.rotation.set(0, -ang, 0); G.updateMatrixWorld(true);
     // stromy, ktoré na parcele naozaj stoja (camp.json: trees a mladé stromčeky v shrubs): kmeň je prekážka
