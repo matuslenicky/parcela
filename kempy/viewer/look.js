@@ -220,9 +220,10 @@ export function buildTrees(CAMP) {
 }
 
 /* ---------------- budovy s fasádou: steny s oknami, dverami a soklom nakreslené do textúry, strecha s presahom.
-   camp.json: buildings[].style = { wall, plinth, roof, type: gable|mono|flat, open: true (len strecha na stĺpoch), clad: 'larch', win: { every, w, h, sill, frame }, door } */
+   camp.json: buildings[].style = { wall, plinth, roof, type: gable|mono|flat, open: true (len strecha na stĺpoch), clad: 'larch', win: { every, w, h, sill, frame }, door,
+   entry: { toward: [x px, y px] } = hlavný vchod: dvojkrídlové presklené dvere v strede steny, ktorá je k bodu toward najbližšie (aj užšej) } */
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-function facade(L, Hh, st, long, seed) {
+function facade(L, Hh, st, long, seed, entry) {
   const PX = Math.max(COARSE ? 28 : 40, Math.min(COARSE ? 64 : 112, (COARSE ? 1024 : 1792) / Math.max(L, Hh))), c = document.createElement('canvas'); c.width = Math.max(64, Math.round(L * PX)); c.height = Math.max(64, Math.round(Hh * PX)); const g = c.getContext('2d'), r = rng(seed), W = c.width, Hc = c.height;
   g.fillStyle = st.wall; g.fillRect(0, 0, W, Hc);
   if (st.clad === 'larch') { for (let y = 0; y < Hc; y += PX * 0.14) { g.fillStyle = 'rgba(' + (r() > 0.5 ? '255,235,200' : '70,40,10') + ',' + (0.05 + r() * 0.12) + ')'; g.fillRect(0, y, W, PX * 0.14 - 1); g.fillStyle = 'rgba(40,22,8,0.45)'; g.fillRect(0, y + PX * 0.14 - 1.5, W, 1.5); } }
@@ -235,6 +236,7 @@ function facade(L, Hh, st, long, seed) {
     const n = Math.max(long ? 2 : 1, Math.round(L / st.win.every * (long ? 1 : 0.7))), mid = long && st.door ? Math.floor(n / 2) : -1;
     for (let i = 0; i < n; i++) {
       const cx = W * (i + 0.5) / n;
+      if (entry && Math.abs(cx - W / 2) < (1.3 + st.win.w / 2) * PX) continue;   // okno by zasahovalo do hlavného vchodu
       if (i === mid) { const dw = 1.0 * PX, dh = 2.08 * PX; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(cx - dw / 2 - 3, y(0) - dh - 3, dw + 6, dh + 3); g.fillStyle = st.door; g.fillRect(cx - dw / 2, y(0) - dh, dw, dh); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(cx - dw / 2 + 5, y(0) - dh + 6, dw - 10, dh * 0.42); continue; }
       const ww = st.win.w * PX, wh = st.win.h * PX, x0 = cx - ww / 2, y0 = y(st.win.sill + st.win.h), f = 0.07 * PX;
       g.fillStyle = st.win.frame; g.fillRect(x0 - f, y0 - f, ww + 2 * f, wh + 2 * f);
@@ -246,6 +248,15 @@ function facade(L, Hh, st, long, seed) {
       g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x0 - f * 1.6, y0 + wh + f * 1.8, ww + 3.2 * f, f * 0.7);
     }
   } else if (long && st.door) { const cx = W * 0.3, dw = 1.0 * PX, dh = 2.08 * PX; g.fillStyle = st.door; g.fillRect(cx - dw / 2, y(0) - dh, dw, dh); g.fillRect(W - cx - dw / 2, y(0) - dh, dw, dh); }
+  if (entry) {                         // hlavný vchod: tmavý rám, dve presklené krídla, svetlý prah
+    const dw = 1.9 * PX, dh = Math.min(2.25, Hh - 0.5) * PX, x0 = W / 2 - dw / 2, y0 = y(0) - dh, f = 0.09 * PX, col = st.door || '#3a3d40';
+    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x0 - f - 4, y0 - f - 4, dw + 2 * f + 8, dh + f + 4);
+    g.fillStyle = col; g.fillRect(x0 - f, y0 - f, dw + 2 * f, dh + f);
+    for (const k of [0, 1]) { const gx = x0 + k * dw / 2 + f * 0.6, gw = dw / 2 - f * 1.2, gy = y0 + f * 0.6, gh = dh * 0.86; const gr = g.createLinearGradient(0, gy, 0, gy + gh); gr.addColorStop(0, '#7d95a3'); gr.addColorStop(0.6, '#3a4b56'); gr.addColorStop(1, '#27343d'); g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+      g.fillStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.moveTo(gx + gw * 0.12, gy + gh); g.lineTo(gx + gw * 0.5, gy); g.lineTo(gx + gw * 0.72, gy); g.lineTo(gx + gw * 0.34, gy + gh); g.fill();
+      g.fillStyle = '#c9ccce'; g.fillRect(k ? gx + f * 0.5 : gx + gw - f * 0.9, gy + gh * 0.42, f * 0.4, gh * 0.2); }   // madlá pri strede
+    g.fillStyle = '#b9b6ad'; g.fillRect(x0 - f * 3, y(0) - 0.07 * PX, dw + f * 6, 0.07 * PX);
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 let plaster = null;
@@ -279,9 +290,11 @@ export function buildBuildings(CAMP) {
         const q = P(-w / 2 + 0.1 + (w - 0.2) * ix / nx, dz), m = new THREE.Mesh(new THREE.BoxGeometry(0.14, ph, 0.14), pm); m.position.set(q[0], ph / 2, q[1]); m.rotation.y = -a; m.castShadow = true; grp.add(m);
       }
     }
+    let ei = -1;                         // stena s hlavným vchodom (style.entry.toward): tá, ktorej stred je k bodu najbližšie
+    if (st.entry && st.entry.toward) { const tw = [(st.entry.toward[0] - OX) / S, (st.entry.toward[1] - OY) / S]; let ed = 1e9; for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4], dd = Math.hypot((p[0] + q[0]) / 2 - tw[0], (p[1] + q[1]) / 2 - tw[1]); if (dd < ed) { ed = dd; ei = i; } } }
     for (let i = 0; i < 4 && !st.open; i++) {
       const p = C[i], q = C[(i + 1) % 4], h0 = hi[i], h1 = hi[(i + 1) % 4], Hw = Math.max(h0, h1);
-      const mat = new THREE.MeshStandardMaterial({ map: facade(LEN[i], Hw, st, LEN[i] >= longMin, bi * 7 + i + 1), roughness: 0.88, side: THREE.DoubleSide }); if (st.clad !== 'larch') { mat.bumpMap = plasterBump(LEN[i], Hw); mat.bumpScale = 0.7; }
+      const mat = new THREE.MeshStandardMaterial({ map: facade(LEN[i], Hw, st, LEN[i] >= longMin, bi * 7 + i + 1, i === ei), roughness: 0.88, side: THREE.DoubleSide }); if (st.clad !== 'larch') { mat.bumpMap = plasterBump(LEN[i], Hw); mat.bumpScale = 0.7; }
       add(quadGeo([[q[0], 0, q[1]], [p[0], 0, p[1]], [p[0], h0, p[1]], [q[0], h1, q[1]]], [0, 0, 1, 0, 1, h0 / Hw, 0, h1 / Hw]), mat);
     }
     const ov = st.over === undefined ? 0.45 : st.over, rt = roofTex(st.roof), rmat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide });

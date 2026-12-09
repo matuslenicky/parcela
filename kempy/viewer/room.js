@@ -3,16 +3,10 @@
    Parcela má vlastnú sústavu: počiatok v strede, x pozdĺž šírky, z pozdĺž dĺžky, jednotky metre. Vec = { e: položka katalógu, x, z, rot, host, slide, side, color }.
    Pripojené veci (markíza a predstan na boku karavanu, strešný stan na aute) sú deti hostiteľa a posúvajú sa len pozdĺž neho. */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import RAW from './catalog.json';
+import { CAT, byCat, fetchModel, corners, seat, polyOf as poly, cls, clash, validate as check, autoPlace as placeOne, arrange, trunksOf } from './kit.js';
+export { registerModel } from './kit.js';
 
-/* jednoduché ovládanie: štyri druhy vecí a zoznam toho, čo už na parcele je */
-const CAT = RAW.map((e) => (e.tab === 'pristresok' || e.tab === 'vybava' ? Object.assign({}, e, { tab: 'doplnky' }) : e));
 const TABS = [['auto', 'Autá'], ['obytne', 'Obytné'], ['stan', 'Stany'], ['doplnky', 'Doplnky'], ['kit', 'Na parcele']];
-const byCat = Object.fromEntries(CAT.map((e) => [e.id, e]));
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num = (n) => (Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, '').replace('.', ',');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON = {
@@ -22,51 +16,7 @@ const ICON = {
 };
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
-/* ---------------- modely: skript kempy/katalog/m/<id>.js zavolá Camp3D.model(id, base64) */
-const waiting = {}, cache = {};
-export function registerModel(id, b64) { if (waiting[id]) { waiting[id](b64); delete waiting[id]; } }
-function prepare(root) {              // desiatky malých sietí zlúčiť do jednej na materiál; rebrík strešného stanu ostáva samostatný (predlžuje sa podľa auta)
-  root.updateMatrixWorld(true);
-  const out = new THREE.Group(), byMat = new Map(), lad = root.getObjectByName('rebrik');
-  const flt = (a) => { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(f, 3); };
-  const under = (o, p) => { for (let q = o; q; q = q.parent) if (q === p) return true; return false; };
-  const geo = (o, m) => {
-    const s = o.geometry; if (!s.attributes.normal) s.computeVertexNormals();
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', flt(s.attributes.position)); g.setAttribute('normal', flt(s.attributes.normal));
-    g.setIndex(s.index ? Array.from(s.index.array) : Array.from({ length: s.attributes.position.count }, (_, i) => i)); g.applyMatrix4(m); return g;
-  };
-  const ladGeo = new Map(), inv = lad ? lad.matrixWorld.clone().invert() : null;
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    const mat = Array.isArray(o.material) ? o.material[0] : o.material; mat.side = THREE.DoubleSide;
-    const tgt = lad && under(o, lad) ? ladGeo : byMat, m = tgt === ladGeo ? inv.clone().multiply(o.matrixWorld) : o.matrixWorld;
-    if (!tgt.has(mat)) tgt.set(mat, []);
-    tgt.get(mat).push(geo(o, m));
-  });
-  const put = (map, parent) => map.forEach((list, mat) => { const g = mergeGeometries(list, false); list.forEach((x) => x.dispose()); if (!g) return; const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); });
-  put(byMat, out);
-  if (lad) { const L = new THREE.Group(); L.name = 'rebrik'; lad.matrixWorld.decompose(L.position, L.quaternion, L.scale); put(ladGeo, L); out.add(L); }
-  return out;
-}
-function fetchModel(id, base) {
-  if (!cache[id]) cache[id] = new Promise((res, rej) => {
-    waiting[id] = res; const s = document.createElement('script'); s.src = base + 'm/' + id + '.js'; s.onerror = () => { delete cache[id]; delete waiting[id]; rej(new Error('model ' + id)); }; document.head.appendChild(s);
-  }).then((b64) => { const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(u8.buffer, ''); })
-    .then((g) => prepare(g.scene));
-  return cache[id];
-}
-
 /* ---------------- geometria */
-function overlap(A, B) {              // dva konvexné štvoruholníky sa prekrývajú (oddeľovacia os)
-  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
-    const a = P[i], b = P[(i + 1) % P.length], nx = b[1] - a[1], nz = a[0] - b[0];
-    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-    for (const p of A) { const d = p[0] * nx + p[1] * nz; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
-    for (const p of B) { const d = p[0] * nx + p[1] * nz; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
-    if (a1 <= b0 + 0.02 || b1 <= a0 + 0.02) return false;   // dotyk a 2 cm sa nepočítajú
-  }
-  return true;
-}
 function stripGeo(pts, w) {           // obrys vo forme pásu na zemi
   const n = pts.length, pos = [], idx = [];
   for (let i = 0; i <= n; i++) {
@@ -112,24 +62,7 @@ export function createRoom(o) {
   const C_OK = new THREE.Color(0x0a5bab), C_BAD = new THREE.Color(0xd23b25), C_IDLE = new THREE.Color(0xffffff);
 
   /* ---------------- veci */
-  const corners = (e) => { const b = e.box; return [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; };
-  function poly(it) { it.obj.updateWorldMatrix(true, false); return corners(it.e).map(([x, z]) => { v3.set(x, 0, z); it.obj.localToWorld(v3); G.worldToLocal(v3); return [v3.x, v3.z]; }); }
-  function seat(it) {                    // poloha veci v sústave parcely alebo na hostiteľovi
-    const e = it.e, ob = it.obj;
-    if (!it.host) { ob.position.set(it.x, 0, it.z); ob.rotation.set(0, -it.rot, 0); ob.scale.set(1, 1, 1); return; }
-    const he = it.host.e;
-    if (e.att === 'side') {              // markíza a predstan: na boku obytnej časti, výška podľa vozidla
-      const len = he.Lb || he.L * 0.72, cx = he.Lb ? -(he.L - he.Lb) / 2 : -he.L * 0.1, half = Math.max(0, len / 2 - e.L / 2 - 0.1);
-      it.slide = clamp(it.slide || 0, -half, half);
-      ob.position.set(cx + it.slide * it.side, 0, it.side * he.W / 2); ob.rotation.set(0, it.side > 0 ? 0 : Math.PI, 0);
-      ob.scale.set(1, (he.H - (e.cat === 'awning' ? 0.28 : 0.2)) / e.z0, 1);
-    } else {                             // strešný stan: pevná polovica na streche, vyklopená s rebríkom nad bokom auta
-      const off = e.fx ? e.L / 4 : (e.cw > 1 ? e.W / 2 - e.cw / 2 : he.W / 2 - 0.3), half = Math.max(0, he.L * 0.18);
-      it.slide = clamp(it.slide || 0, -half, half);
-      ob.position.set(-he.L * 0.07 + it.slide, he.H + 0.04, it.side * off); ob.rotation.set(0, (e.fx ? -Math.PI / 2 : 0) + (it.side > 0 ? 0 : Math.PI), 0); ob.scale.set(1, 1, 1);
-      const lad = ob.getObjectByName('rebrik'); if (lad) lad.scale.setScalar((he.H + 0.11) / 1.82);
-    }
-  }
+  const K = () => ({ P, items, trunks });       // parcela, veci na nej a kmene stromov pre jadro rozloženia (kit.js)
   function make(e, st) {
     const it = Object.assign({ uid: uid++, e, x: 0, z: 0, rot: 0, host: null, slide: 0, side: 1, color: e.paint || null, bad: '' }, st || {});
     it.obj = new THREE.Group(); it.obj.userData.item = it;
@@ -156,35 +89,10 @@ export function createRoom(o) {
   function removeItem(it) {
     items.filter((c) => c.host === it).forEach(removeItem);
     it.obj.removeFromParent(); it.line.geometry.dispose(); it.fill.geometry.dispose(); if (it.paintMat) it.paintMat.dispose();
+    if (it.ghost) { it.ghost.geometry.dispose(); it.ghost = null; }   // vec odstránená skôr, než sa načítal model (Recepcia izbu po každom odchode vyprázdni)
     items = items.filter((x) => x !== it); if (sel === it) sel = null;
   }
-  const cls = (it) => it.e.cls || 'solid';
-  function clash(a, b) {
-    if (a === b || a.host === b || b.host === a) return false;
-    const A = cls(a), B = cls(b);
-    if ((A === 'low' && B === 'cover') || (A === 'cover' && B === 'low')) return false;   // stôl pod markízou je v poriadku
-    return overlap(a.poly, b.poly);
-  }
-  function validate() {
-    const hw = P.w / 2 + 0.03, hh = P.h / 2 + 0.03;
-    items.forEach((it) => { it.poly = poly(it); });
-    items.forEach((it) => {
-      const out = it.poly.some((p) => Math.abs(p[0]) > hw || Math.abs(p[1]) > hh), hit = items.find((b) => clash(it, b)), tree = !out && !hit && it.e.att !== 'roof' && trunks.some((t) => overlap(it.poly, t));
-      it.bad = out ? 'Prečnieva cez hranicu parcely.' : hit ? 'Prekrýva sa: ' + hit.e.n + '.' : tree ? 'Na tomto mieste stojí strom.' : '';
-    });
-    return items.every((it) => !it.bad);
-  }
-  function tryAt(it, x, z, rot) { it.x = x; it.z = z; it.rot = rot; seat(it); it.poly = poly(it); const hw = P.w / 2 + 0.03, hh = P.h / 2 + 0.03; return !it.poly.some((p) => Math.abs(p[0]) > hw || Math.abs(p[1]) > hh) && !items.some((b) => b !== it && (b.poly = b.poly || poly(b)) && clash(it, b)) && !trunks.some((t) => overlap(it.poly, t)); }
-  function autoPlace(it) {              // prvé voľné miesto od rohu parcely; vec leží pozdĺž dlhšej strany, pravým bokom (dvere, markíza) dovnútra
-    const long = P.h > P.w ? Math.PI / 2 : 0, cx = long ? P.w / 2 : -P.w / 2, cz = -P.h / 2; let best = null;
-    items.forEach((b) => { if (b !== it) b.poly = poly(b); });
-    for (const r of [long, long + Math.PI / 2]) for (let z = -P.h / 2 + 0.25; z <= P.h / 2 - 0.25; z += 0.25) for (let x = -P.w / 2 + 0.25; x <= P.w / 2 - 0.25; x += 0.25) {
-      const d = Math.hypot(x - cx, z - cz) + (r === long ? 0 : 2.5); if (best && d >= best.d) continue;
-      if (tryAt(it, x, z, r)) best = { x, z, r, d };
-    }
-    if (best) tryAt(it, best.x, best.z, best.r); else tryAt(it, 0, 0, long);
-    return !!best;
-  }
+  const validate = () => check(K()), autoPlace = (it) => placeOne(K(), it);
   function hostFor(e) {
     const ok = (h) => !h.host && (h.e.host === e.att || h.e.host === 'both') && !items.some((c) => c.host === h && c.e.att === e.att);
     return sel && ok(sel) ? sel : items.find(ok) || null;
@@ -216,10 +124,7 @@ export function createRoom(o) {
     const same = d.parcel === P.id, made = [];
     d.items.forEach((s) => { const e = byCat[s.id]; made.push(e && s.host < 0 ? make(e, { x: s.x, z: s.z, rot: s.rot, color: s.color || e.paint || null }) : null); });
     d.items.forEach((s, i) => { const e = byCat[s.id], h = s.host >= 0 ? made[s.host] : null; if (e && h) made[i] = make(e, { host: h, slide: s.slide, side: s.side || 1 }); });
-    if (!same) {                         // iná parcela: zostava sa skúsi poukladať nanovo v rovnakom poradí
-      const top = items.filter((it) => !it.host); top.forEach((it) => { it.x = 99; it.z = 99; seat(it); });
-      top.sort((a, b) => (b.e.box[2] - b.e.box[0]) * (b.e.box[3] - b.e.box[1]) - (a.e.box[2] - a.e.box[0]) * (a.e.box[3] - a.e.box[1])).forEach((it) => { it.x = 0; it.z = 0; autoPlace(it); });
-    }
+    if (!same) arrange(K());             // iná parcela: zostava sa poukladá nanovo, od najväčšej veci
   }
 
   /* ---------------- rozhranie */
@@ -364,18 +269,15 @@ export function createRoom(o) {
     P = { id: u.id, w: raw.w / CAMP.pxPerM, h: raw.h / CAMP.pxPerM, word: u.unit === 'zone' ? 'Plocha' : 'Parcela', r: u.r };
     G.position.set(u.c[0], u.top + 0.004, u.c[1]); G.rotation.set(0, -ang, 0); G.updateMatrixWorld(true);
     // stromy, ktoré na parcele naozaj stoja (camp.json: trees a mladé stromčeky v shrubs): kmeň je prekážka
-    trunks = [];
-    (CAMP.trees || []).concat((CAMP.shrubs || []).filter((s) => s[2] >= 6)).forEach((t) => {
-      v3.set((t[0] - CAMP.origin[0]) / CAMP.pxPerM, 0, (t[1] - CAMP.origin[1]) / CAMP.pxPerM); G.worldToLocal(v3);
-      const k = t.length > 3 ? 0.3 : 0.2; if (Math.abs(v3.x) < P.w / 2 - 0.1 && Math.abs(v3.z) < P.h / 2 - 0.1) trunks.push([[v3.x - k, v3.z - k], [v3.x + k, v3.z - k], [v3.x + k, v3.z + k], [v3.x - k, v3.z + k]]);
-    });
+    trunks = trunksOf(CAMP, u.c, ang, P);
     active = true; ui.hidden = false; deco.visible = true; decorate();
     if (fresh) { sel = null; load(); }
     tab = items.length ? 'kit' : 'auto'; renderTabs(); hint(); layout(); o.shadows();
     return P;
   }
   function exit() { active = false; ui.hidden = true; deco.visible = false; sel = null; drag = null; camera.clearViewOffset(); items.forEach((it) => { it.line.material.opacity = 0; it.fill.visible = false; }); if (P) save(); }
-  return { enter, exit, layout, free, add, act, select: (i) => select(items[i]), get active() { return active; },
+  function clear() { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; P = null; sel = null; }
+  return { enter, exit, clear, layout, free, add, act, select: (i) => select(items[i]), get active() { return active; },
     summary: () => items.map((it) => it.e.n),
     screenOf(i) { const it = items[i]; if (!it) return null; it.obj.updateWorldMatrix(true, false); const b = it.e.box, r = renderer.domElement.getBoundingClientRect();   // stred veci na obrazovke (skúšky)
       v3.set((b[0] + b[2]) / 2, 0.3, (b[1] + b[3]) / 2); it.obj.localToWorld(v3); v3.project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; },
