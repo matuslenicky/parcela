@@ -338,7 +338,7 @@ p { margin: 0; }
   .c3r-cards.kit { overflow-y: auto; max-height: 28dvh; }
   .c3r-tool { margin: 0 8px 8px; padding: 8px 8px 8px 14px; gap: 2px 10px; border-radius: 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }   /* na telefóne jeden nízky riadok, aby nezakrýval parcelu */
   .c3r-th { grid-column: 1; justify-content: flex-start; min-width: 0; }
-  .c3r-th strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; }
+  .c3r-th strong { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9375rem; line-height: 1.2; }   /* „Stredná obytná dodávka“ sa do jedného riadka nezmestí */
   .c3r-th .chip { flex: none; }
   .c3r-why { grid-column: 1; grid-row: 2; font-size: .8125rem; }
   .c3r-acts { grid-column: 2; grid-row: 1 / span 2; gap: 6px; }
@@ -1363,10 +1363,10 @@ var CAMP = /*CAMP_DATA*/null;
     var pay = (reqForm.querySelector('input[name="pay"]:checked') || {}).value === 'zaloha' ? 'zaloha' : 'miesto';
     if (CAMP.admin) {   // ukážka aplikácie pre majiteľa si žiadosť prečíta z úložiska prehliadača (rovnaká doména), nikam sa neposiela
       try {
-        var list = JSON.parse(localStorage.getItem('mlt-kemp-dopyty')) || [];
+        var list = JSON.parse(localStorage.getItem('mlt-kemp-dopyty-v2')) || [];
         list.push({ key: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, email: mail, phone: rTel.value.trim(), lang: 'sk', from: state.from, to: state.to, unit: p.id,
           adults: state.guests, kids: state.kids, pet: state.pet, elec: p.unit === 'cabin' ? false : state.elec, vehicle: NEEDS[state.v].name + (len ? ', ' + len + (/[a-z]/i.test(len) ? '' : ' m') : ''), pay: pay, note: rNote.value.trim() });
-        localStorage.setItem('mlt-kemp-dopyty', JSON.stringify(list.slice(-20)));
+        localStorage.setItem('mlt-kemp-dopyty-v2', JSON.stringify(list.slice(-20)));
       } catch (er) { /* súkromné okno bez úložiska: ukážka pokračuje aj tak */ }
     }
     state.booked = p.id; update();

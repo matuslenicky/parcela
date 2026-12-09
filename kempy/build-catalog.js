@@ -37,6 +37,8 @@ const KEEPID = new Set(Object.values(KEEP).flat());
 const offered = [].concat(cars.map((c) => Object.assign({ gen: 'car' }, c)), campers.map((c) => Object.assign({ gen: 'camper' }, c)), gear.map((c) => Object.assign({ gen: 'gear' }, c)))
   .filter((c) => TAB[c.cat] && (c.gen === 'gear' || KEEPID.has(c.id)));
 const all = offered.filter((c) => !ONLY || ONLY.includes(c.id));
+// v ponuke sú veci pomenované druhom a veľkosťou (menší hatchback, väčšie SUV), nie značkou a modelom; NAME vyššie ostáva ako záznam, podľa čoho bol tvar postavený
+const SIZE = require('./models/size-names.js').sizeNames(offered.map((c) => ({ id: c.id, cat: c.cat, L: (c.Ltotal || c.L) / 1000, W: c.W / 1000 })));
 
 /* 1. Blender */
 if (!argv.includes('--skip-blender')) {
@@ -90,7 +92,7 @@ all.forEach((c, k) => {
 const r2 = (v) => Math.round(v * 100) / 100;
 const cat = all.map((c) => {
   const b = boxes[c.id].box, [tab, sub] = TAB[c.cat], p = c.parts || {};
-  const e = { id: c.id, tab, sub, cat: c.cat, n: NAME[c.id] || c.name.replace(/\s*\(.*$/, '').replace(/\s+5-door$/, ''),
+  const e = { id: c.id, tab, sub, cat: c.cat, n: SIZE[c.id],
     L: r2((c.Ltotal || c.L) / 1000), W: r2(c.W / 1000), H: c.H ? r2(c.H / 1000) : r2(b[4]),
     box: [r2(b[0]), r2(b[2]), r2(b[3]), r2(b[5])] };                     // obrys modelu na zemi: min x, min z, max x, max z (x = dopredu, z = doprava)
   if (CLS[c.cat]) e.cls = CLS[c.cat];
@@ -101,5 +103,5 @@ const cat = all.map((c) => {
   if (c.cat === 'rooftent') { e.att = 'roof'; e.fx = (p.openL || 0) > (p.closedL || 1e9) * 1.3; e.cw = r2((p.closedW || c.W * .6) / 1000); e.box = [r2(-c.L / 2000), r2(-c.W / 2000), r2(c.L / 2000), r2(c.W / 2000)]; }
   return e;
 });
-if (!ONLY) fs.writeFileSync(path.join(here, 'viewer', 'catalog.json'), JSON.stringify(cat));
+if (!ONLY) fs.writeFileSync(path.join(here, 'viewer', 'catalog.json'), JSON.stringify(require('./models/size-names.js').sortCatalog(cat)));   // v každom druhu od najmenšieho
 console.log('katalóg: ' + cat.length + ' položiek, modely spolu ' + (bytes / 1048576).toFixed(1) + ' MB' + (ONLY ? ' (čiastočný beh, catalog.json sa neprepísal)' : ''));

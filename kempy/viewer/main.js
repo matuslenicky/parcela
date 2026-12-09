@@ -39,7 +39,9 @@ const ICON = {
   walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M9.5 21l2.2-6.2L14 17v4M11.7 14.8l.8-5.3-3 1.6-1.3 3M12.5 9.5l2.6 2.7 2.9.8"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
   up: '<path d="M12 19V5M5 12l7-7 7 7"/>', play: '<path d="M7 5l12 7-12 7z"/>',
+  rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
 };
+const ROOM_TILT = 0.92, ROOM_LOW = 1.45;   // izba parcely: začiatočný sklon pohľadu od zvislice (asi 53°) a najnižší sklon, takmer pri zemi
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
 function rectPts(c, w, h, ang) {      // rohy obdĺžnika v px plánu (ang v stupňoch, v smere hodinových ručičiek ako na obrázku)
@@ -385,18 +387,56 @@ function mount(host, api) {
 
   /* ---------------- izba parcely (room.js): hosť si na parcele poskladá, s čím príde */
   const room = createRoom({ host, stage, scene, camera, renderer, controls, CAMP, api, touch, shadows: () => { renderer.shadowMap.needsUpdate = true; }, exit: (done) => leaveRoom(done) });
+  /* pohľad v izbe parcely sa dá otočiť aj tlačidlami: keď veci zaberú celú parcelu, ťahaním sa nedá chytiť prázdne miesto.
+     Vzhľad berú z .c3r-acts (okrúhle tlačidlá vybranej veci), umiestnenie je tu (nižšie v <style>), aby ho netrebalo držať v troch šablónach. */
+  const viewCtl = document.createElement('div');
+  viewCtl.className = 'c3r-acts c3r-view'; viewCtl.setAttribute('role', 'group'); viewCtl.setAttribute('aria-label', 'Pohľad na parcelu');
+  viewCtl.style.cssText = 'grid-area:tool;justify-self:end;gap:4px;padding:5px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--sh-2)';
+  /* Poloha ovládača a to, ako mu uhnú susedné vrstvy, závisí od veľkosti okna, preto je v <style> (stále jeden zdroj pre všetky šablóny).
+     Bežne stojí zvislo v strede pravého okraja. Nízky telefón na výšku (aj iPhone s lištami Safari): nápoveď mu nechá voľný pravý okraj
+     a ovládač sedí nad miestom pre kartu vybranej veci. Veľmi nízke okno v telefónnom rozložení: ovládač leží vodorovne hore.
+     Telefón na šírku (rozloženie s panelom vľavo): nápoveď aj karta vybranej veci sa držia vľavo. */
+  if (!document.getElementById('c3r-view-css')) {
+    const st = document.createElement('style'); st.id = 'c3r-view-css';
+    st.textContent = '.c3r .c3r-view{align-self:center;flex-direction:column;margin:10px}'
+      + '@media (max-width:760px) and (max-height:780px){.c3r .c3r-hint{margin-right:74px}}'
+      + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
+      + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}}'
+      + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}';
+    document.head.appendChild(st);
+  }
+  viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button>'
+    + '<button type="button" data-v="top" aria-pressed="false" aria-label="Pohľad kolmo zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button>';
+  host.querySelector('.c3r').appendChild(viewCtl);
+  const topBtn = viewCtl.querySelector('[data-v="top"]');
+  function syncView(top) { topBtn.setAttribute('aria-pressed', top ? 'true' : 'false'); topBtn.textContent = top ? '3D' : '2D'; }   // nápis hovorí, kam tlačidlo prepne
+  function orbitBy(dAz, pol) {            // otočenie okolo parcely o uhol, prípadne na daný sklon
+    const t = controls.target, sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t)), a0 = sph.theta, p0 = sph.phi, p1 = pol == null ? p0 : pol;
+    const step = (k) => { sph.theta = a0 + dAz * k; sph.phi = Math.max(0.02, p0 + (p1 - p0) * k); camera.position.setFromSpherical(sph).add(t); };
+    if (still) { anim = null; step(1); controls.update(); } else anim = { t0: performance.now(), dur: 380, step };
+  }
+  viewCtl.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || mode !== 'room') return;
+    if (b.dataset.v === 'top') { const top = controls.getPolarAngle() > 0.12; orbitBy(0, top ? 0.02 : ROOM_TILT); syncView(top); }   // podľa skutočného sklonu, nie podľa nápisu
+    else orbitBy(b.dataset.v === 'l' ? -Math.PI / 4 : Math.PI / 4);
+  });
+  controls.addEventListener('change', () => { if (mode === 'room' && !anim) { const top = controls.getPolarAngle() < 0.12; if (top !== (topBtn.textContent === '3D')) syncView(top); } });   // po ručnom naklonení (aj počas dobehu) nápis sedí so skutočným pohľadom
   function enterRoom(id) {
     const u = byId[id], raw = CAMP.parcels.find((p) => p.id === id); if (!u || !raw || !ready || u.unit === 'cabin') return;
     if (mode === 'walk') setMode('map');
     api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
-    /* na parcele: ťahaním mimo vecí sa pohľad otáča okolo parcely, kolieskom alebo dvoma prstami približuje; posúvať sa nedá, parcela ostáva
-       v strede. Na začiatku leží dlhšia strana parcely pozdĺž dlhšej strany voľného obrazu. */
+    /* na parcele: pohľad je šikmý (nie kolmo zhora) a ťahaním mimo vecí sa otáča okolo parcely, od pohľadu zhora až takmer k zemi; kolieskom
+       alebo dvoma prstami sa približuje. Posúvať sa nedá, parcela ostáva v strede. Keď veci zaberú celú parcelu, pohľad otočia tlačidlá
+       vpravo (viewCtl). Na začiatku leží dlhšia strana parcely pozdĺž dlhšej strany voľného obrazu. */
     controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = false; controls.minDistance = 4; controls.maxPolarAngle = 1.2;
+    controls.zoomToCursor = false; controls.minDistance = 3; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
     const P = room.enter(u, raw), f = room.free(), a = (raw.ang || 0) * Math.PI / 180, fromX = (P.h > P.w) === (f.w > f.h), ax = fromX ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)];
     const tan = Math.tan(camera.fov * Math.PI / 360), across = (fromX ? P.h : P.w) + 2.4, along = (fromX ? P.w : P.h) + 2.4;   // +2,4 m na kóty okolo parcely
-    const d = clamp(Math.max(along * 1.12 * f.full / (2 * tan * Math.max(120, f.h)), across * 1.08 * f.full / (2 * tan * Math.max(120, f.w))), 8, 140); controls.maxDistance = d * 2.2;
-    const from = { t: controls.target.clone(), p: camera.position.clone() }, t = new THREE.Vector3(u.c[0], 0, u.c[1]), p = new THREE.Vector3(t.x + ax[0] * d * 0.34, d * 0.94, t.z + ax[1] * d * 0.34);
+    /* šikmý pohľad: hĺbka parcely je na obraze skrátená (cos), veci na nej pridajú výšku (3 m × sin) a bližší okraj je ku kamere bližšie o pol hĺbky × sin */
+    const sp = Math.sin(ROOM_TILT), cp = Math.cos(ROOM_TILT);
+    const d = clamp(Math.max((along * cp + 3 * sp) * 1.12 * f.full / (2 * tan * Math.max(120, f.h)), across * 1.08 * f.full / (2 * tan * Math.max(120, f.w)) + along / 2 * sp), 8, 140); controls.maxDistance = d * 2.4;
+    const from = { t: controls.target.clone(), p: camera.position.clone() }, t = new THREE.Vector3(u.c[0], 0, u.c[1]), p = new THREE.Vector3(t.x + ax[0] * d * sp, d * cp, t.z + ax[1] * d * sp);
+    syncView(false);
     if (still) { controls.target.copy(t); camera.position.copy(p); } else anim = { t0: performance.now(), dur: 900, step(k) { controls.target.lerpVectors(from.t, t, k); camera.position.lerpVectors(from.p, p, k); } };
     fadeTrees(niceTrees, true); size(); update();
   }
@@ -405,7 +445,7 @@ function mount(host, api) {
     if (api.kit) api.kit(room.summary());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
     controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR;
+    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
     size(); update();
     if (done) { api.book(id); if (NOCARD) focusCat(false); } else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
   }
