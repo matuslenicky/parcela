@@ -41,7 +41,8 @@ for (const k of Object.keys(TEXT)) TEXT[k] = String(TEXT[k]).replace(/(^|[\s(„
 const CUBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/></svg>';
 const RAW = FLOW3D ? {
   TOUR_BTN: '<button type="button" class="btn btn-glass" id="open3d">' + CUBE + 'Pozrieť kemp v 3D</button>',
-  TOUR_DLG: `<dialog class="tour" id="tour" aria-label="Výber parcely v 3D: ${esc0(camp.name)}"><div class="tour-bar"><strong>Vyberte si parcelu</strong><button type="button" class="tour-x" id="tourX">Zavrieť</button></div><div id="tourHost"></div></dialog>`,
+  // vedľa plátna je bočný panel, do ktorého sa pri žiadosti presunie formulár (70 % parcela v 3D, 30 % formulár)
+  TOUR_DLG: `<dialog class="tour" id="tour" aria-label="Výber parcely v 3D: ${esc0(camp.name)}"><div class="tour-bar"><strong>Vyberte si parcelu</strong><button type="button" class="tour-x" id="tourX">Zavrieť</button></div><div class="tour-main"><div id="tourHost"></div><aside class="tour-side" id="tourSide" aria-label="Žiadosť o rezerváciu" hidden></aside></div></dialog>`,
 } : {
   TOUR_BTN: HAS3D ? '<button type="button" class="btn btn-hero" id="open3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/></svg>' + (camp.view === 'top' ? 'Otvoriť kemp v 3D' : 'Prejsť sa po kempe v 3D') + '</button>' : '',
   TOUR_DLG: HAS3D ? `<dialog class="tour" id="tour" aria-label="3D prehliadka: ${esc0(camp.name)}"><div class="tour-bar"><strong>${esc0(camp.name)} v&nbsp;3D</strong><button type="button" class="tour-x" id="tourX">Zavrieť</button></div><div id="tourHost"></div></dialog>` : '',

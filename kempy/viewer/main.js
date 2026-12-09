@@ -11,6 +11,8 @@
      api.layout(id) / api.saveLayout(id, d)   zostavu vecí na parcele drží stránka (pri rezervácii), nie úložisko prehliadača
      api.catalogBase, api.roomText            cesta ku katalógu vecí a texty izby parcely
      api.legend = [[text, farba, svetlá?]]    vlastná legenda stavov namiesto „Voľná, Obsadená, Váš výber“
+   Stránka s formulárom žiadosti vedľa plátna: view.showUnit(id) podrží šikmý pohľad na jednu parcelu (bez výberu iných miest),
+   view.hideUnit() vráti výber parciel.
    Jednotky: metre, x východ, z juh, y hore (Blender exportuje glTF s osou Y nahor). */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -231,7 +233,7 @@ function mount(host, api) {
     town = buildContext(CAMP); if (town) { root.traverse((o) => { if (town.hide.test(o.name) || (o.parent && town.hide.test(o.parent.name))) { o.visible = false; o.castShadow = false; } }); scene.add(town.group); }
     scene.add(root); scene.updateMatrixWorld(true);
     if (!TOP) grass = makeGrass(renderer, scene, [overlays, sky.mesh, holo.mesh].concat(nice ? [nice] : [], gear.glow ? [gear.glow] : []), { x0: Math.min(...bx) - 30, x1: Math.max(...bx) + 30, z0: Math.min(...bz) - 30, z1: Math.max(...bz) + 30 }); if (grass) grass.quality(grassQ);   /* zhora sa steblá nekreslia, trávnik je len kresba povrchu */
-    ready = true; renderer.shadowMap.needsUpdate = true; $('.c3-load').remove(); startView(); update(); gov.reset();   // prvé snímky s modelom (preklad shaderov) sa do plynulosti nepočítajú
+    ready = true; renderer.shadowMap.needsUpdate = true; $('.c3-load').remove(); startView(); if (solo) { fadeTrees(niceTrees, true); soloCam(true); } update(); gov.reset();   // prvé snímky s modelom (preklad shaderov) sa do plynulosti nepočítajú
   }, (err) => { $('.c3-load').textContent = '3D model sa nepodarilo načítať.'; console.error(err); });
 
   /* ---------------- ovládanie: prehľad */
@@ -241,7 +243,7 @@ function mount(host, api) {
   controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
   controls.addEventListener('change', () => {
     const t = controls.target; t.y = 0;
-    const u = mode === 'room' && byId[roomId];           // v izbe parcely sa pohľad drží pri parcele
+    const u = (mode === 'room' && byId[roomId]) || (solo && byId[solo]);   // v izbe parcely a pri žiadosti sa pohľad drží pri parcele
     const cx = u ? clamp(t.x, u.c[0] - 10, u.c[0] + 10) : clamp(t.x, LIM.x0, LIM.x1), cz = u ? clamp(t.z, u.c[1] - 10, u.c[1] + 10) : clamp(t.z, LIM.z0, LIM.z1);
     if (cx !== t.x || cz !== t.z) { camera.position.x += cx - t.x; camera.position.z += cz - t.z; t.x = cx; t.z = cz; }
   });
@@ -259,9 +261,10 @@ function mount(host, api) {
   }
 
   /* ---------------- stav */
-  let mode = 'map', running = false, anim = null, cardId = null, roomId = null;
+  let mode = 'map', running = false, anim = null, cardId = null, roomId = null, solo = null;   // solo = parcela, pri ktorej hosť vypĺňa žiadosť vedľa plátna
   const walk = { x: CENTER.x, z: CENTER.z, yaw: 0, pitch: -0.06, keys: {}, go: null };
   function setHint() {
+    if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = touch ? 'Ťahaním prsta otočíte pohľad, dvoma prstami priblížite.' : 'Ťahaním otočíte pohľad, kolieskom priblížite.'; return; }
     if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.innerHTML = Array.isArray(api.legend)
         ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(l[0]) + '</span>').join('')
         : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>'; return; }
@@ -277,8 +280,8 @@ function mount(host, api) {
       const u = byId[s.id]; if (!u) return;
       const m = u.fill.material, r = u.ring.material;
       if (CATS) {                          // len zvolená kategória: voľné výrazne žlté, obsadené červené, ostatné miesta bez farby
-        if (s.sel) { m.color.set(0x0a5bab); m.opacity = mode === 'room' ? 0.14 : 0.72; r.color.set(0x0a5bab); u.ring.visible = true; }
-        else if (!s.on || mode === 'room') { m.opacity = 0; u.ring.visible = false; }
+        if (s.sel) { m.color.set(0x0a5bab); m.opacity = mode === 'room' ? 0.14 : solo ? 0.36 : 0.72; r.color.set(0x0a5bab); u.ring.visible = true; }   // pri žiadosti musí byť parcela hosťa zreteľná aj medzi susednými
+        else if (!s.on || mode === 'room' || solo) { m.opacity = 0; u.ring.visible = false; }
         else if (s.color != null) { m.color.set(s.color); m.opacity = s.alpha != null ? s.alpha : 0.8; u.ring.visible = s.ring !== false; if (u.ring.visible) r.color.set(s.ring != null ? s.ring : 0xffffff); }
         else if (s.taken) { m.color.set(0xd93025); m.opacity = 0.66; r.color.set(0x7d130b); u.ring.visible = true; }
         else { m.color.set(0xffd60a); m.opacity = 0.84; r.color.set(0xffffff); u.ring.visible = true; }
@@ -291,7 +294,7 @@ function mount(host, api) {
       u.ring.visible = !!s.sel;
     });
     holo.update();
-    if (CATS) { drawCats(list); const c = api.cat(); if (c !== lastCat) { const first = lastCat === undefined; lastCat = c; if (mode === 'map') focusCat(first); } }
+    if (CATS) { drawCats(list); const c = api.cat(); if (c !== lastCat) { const first = lastCat === undefined; lastCat = c; if (mode === 'map' && !solo) focusCat(first); } }
     if (CATS && cardId && !list.some((s) => s.id === cardId && s.sel)) { card.hidden = true; cardId = null; }
     if (cardId) showCard(cardId);
   }
@@ -424,6 +427,7 @@ function mount(host, api) {
   function enterRoom(id) {
     const u = byId[id], raw = CAMP.parcels.find((p) => p.id === id); if (!u || !raw || !ready || u.unit === 'cabin') return;
     if (mode === 'walk') setMode('map');
+    if (solo) hideUnit(true);
     api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
     /* na parcele: pohľad je šikmý (nie kolmo zhora) a ťahaním mimo vecí sa otáča okolo parcely, od pohľadu zhora až takmer k zemi; kolieskom
        alebo dvoma prstami sa približuje. Posúvať sa nedá, parcela ostáva v strede. Keď veci zaberú celú parcelu, pohľad otočia tlačidlá
@@ -448,6 +452,43 @@ function mount(host, api) {
     controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
     size(); update();
     if (done) { api.book(id); if (NOCARD) focusCat(false); } else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
+  }
+
+  /* ---------------- žiadosť vedľa 3D: stránka ukáže formulár popri plátne a prehliadka drží pohľad pri jednej parcele.
+     Pohľad je šikmý ako v izbe parcely, ťahaním sa otáča, kolieskom alebo dvoma prstami približuje; iné miesto sa vybrať nedá
+     (karta, prepínač veľkostí a legenda sú skryté cez .c3-solo), veci poskladané v izbe parcely ostávajú na parcele stáť. */
+  function soloCam(jump) {
+    const u = byId[solo], raw = CAMP.parcels.find((p) => p.id === solo); if (!u || !raw || !ready) return;
+    size();
+    const w = Math.max(120, stage.clientWidth), h = Math.max(120, stage.clientHeight), a = (raw.ang || 0) * Math.PI / 180;
+    const pw = raw.w ? raw.w / S : u.r * 1.4, ph = raw.h ? raw.h / S : u.r * 1.4, fromX = (ph > pw) === (w > h), ax = fromX ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)];
+    const tan = Math.tan(camera.fov * Math.PI / 360), across = (fromX ? ph : pw) + 2.4, along = (fromX ? pw : ph) + 2.4, sp = Math.sin(ROOM_TILT), cp = Math.cos(ROOM_TILT);
+    /* okolo parcely ostane kus kempu (o tretinu väčší odstup než v izbe), aby bolo vidieť, kde leží */
+    const d = clamp(Math.max((along * cp + 3 * sp) * 1.12 / (2 * tan), across * 1.08 * h / (2 * tan * w) + along / 2 * sp) * 1.32, 10, 150);
+    controls.maxDistance = d * 2.4;
+    const t = new THREE.Vector3(u.c[0], 0, u.c[1]), p = new THREE.Vector3(t.x + ax[0] * d * sp, d * cp, t.z + ax[1] * d * sp);
+    if (jump || still) { anim = null; controls.target.copy(t); camera.position.copy(p); controls.update(); return; }
+    const from = { t: controls.target.clone(), p: camera.position.clone() };
+    anim = { t0: performance.now(), dur: 900, step(k) { controls.target.lerpVectors(from.t, t, k); camera.position.lerpVectors(from.p, p, k); } };
+  }
+  function showUnit(id) {
+    if (!byId[id] || mode === 'room') return false;
+    if (mode === 'walk') setMode('map');
+    solo = id; card.hidden = true; cardId = null; host.classList.add('c3-solo');
+    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    controls.zoomToCursor = false; controls.minDistance = 6; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
+    fadeTrees(niceTrees, true); setHint(); soloCam(false); update();
+    return true;
+  }
+  function hideUnit(quiet) {            // quiet: bez návratu ku karte a prehľadu (nasleduje izba parcely alebo zatvorenie prehliadky)
+    const id = solo; if (!id) return;
+    solo = null; anim = null; host.classList.remove('c3-solo'); fadeTrees(niceTrees, false);
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
+    setHint(); update();
+    if (quiet || !ready) return;
+    if ((api.units() || []).some((s) => s.id === id && s.sel)) showCard(id);
+    if (CATS) focusCat(false); else flyTo(byId[id]);
   }
 
   /* ---------------- ukazovateľ: klik na miesto, v prechádzke rozhliadanie a chôdza */
@@ -488,7 +529,7 @@ function mount(host, api) {
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
     fingers.delete(e.pointerId);
-    const d = down; down = null; if (!d || d.id !== e.pointerId || d.moved || !ready || mode === 'room') return;
+    const d = down; down = null; if (!d || d.id !== e.pointerId || d.moved || !ready || mode === 'room' || solo) return;
     const p = hitGround(e); if (!p) return;
     const u = mode === 'map' ? unitNear(p, e) : unitAt(p.x, p.z);
     if (mode === 'map' && CATS) {          // miesto mimo ponuky (plochy prideľuje recepcia) sa nevyberá; parcela inej veľkosti prepne kategóriu
@@ -571,15 +612,15 @@ function mount(host, api) {
       controls.update();
     }
     sky.tick(mdt, camera);
-    holo.tick(dt, mode === 'walk' || camera.position.distanceTo(controls.target) < 75 ? 1 : 0, mode !== 'room');
+    holo.tick(dt, mode === 'walk' || camera.position.distanceTo(controls.target) < 75 ? 1 : 0, mode !== 'room' && !solo);
     if (grass) { const w = mode === 'walk'; if (w) grass.update(walk.x, walk.z, 0, mdt); else grass.update(controls.target.x, controls.target.z, mode === 'room' ? 999 : camera.position.distanceTo(controls.target), mdt);   /* v izbe parcely sa steblá nekreslia, aby neprerastali cez mriežku a položené veci */ }
     renderer.render(scene, camera);
   }
-  function resume() { if (running) return; running = true; gov.reset(); renderer.shadowMap.needsUpdate = true; applyTheme(); size(); update(); if (CATS && ready && mode === 'map') { focusCat(true); if (cardId && camera.aspect < 1 && byId[cardId]) panTo(byId[cardId]); } last = performance.now(); raf = requestAnimationFrame(frame); }
+  function resume() { if (running) return; running = true; gov.reset(); renderer.shadowMap.needsUpdate = true; applyTheme(); size(); update(); if (solo && ready && mode === 'map') soloCam(true); else if (CATS && ready && mode === 'map') { focusCat(true); if (cardId && camera.aspect < 1 && byId[cardId]) panTo(byId[cardId]); } last = performance.now(); raf = requestAnimationFrame(frame); }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();
-  const view = { ok: true, setHour, startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, room, focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } },
-    state: () => ({ mode, ready, room: room.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0 }),
+  const view = { ok: true, setHour, startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } },
+    state: () => ({ mode, ready, solo, room: room.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0 }),
     destroy() { pause(); clearTimeout(envT);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky
         if (o.geometry) o.geometry.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => { Object.keys(m).forEach((k) => { if (m[k] && m[k].isTexture) m[k].dispose(); }); m.dispose(); }); });

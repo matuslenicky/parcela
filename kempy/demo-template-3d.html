@@ -217,7 +217,8 @@ p { margin: 0; }
 .tour-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 8px 18px; border-bottom: 1px solid var(--hair); }
 .tour-bar strong { font-family: var(--font-d); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.016em; }
 .tour-x { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--fill); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-#tourHost { position: relative; flex: 1; min-height: 0; }
+.tour-main { display: flex; flex: 1; min-height: 0; }   /* plátno 3D a vedľa neho (na telefóne pod ním) formulár žiadosti, pravidlá sú nižšie pri „žiadosť vedľa 3D“ */
+#tourHost { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
 .c3 { overflow: hidden; background: var(--soft); }
 .c3 [hidden] { display: none !important; }
 .c3 svg { width: 20px; height: 20px; flex: none; }
@@ -426,7 +427,7 @@ p { margin: 0; }
 }
 
 /* ===== úvod stránky kempu (12/2026): 3D záber, lišta s termínom, zoznam miest, žiadosť o rezerváciu ===== */
-.f[hidden], .types[hidden], .map-view[hidden], .req [hidden] { display: none; }
+.f[hidden], .types[hidden], .map-view[hidden], :is(.req, .tour-side) [hidden] { display: none; }
 .brand svg { width: 32px; height: 32px; }
 .brand rect { fill: var(--sign); }
 .brand path { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -508,9 +509,11 @@ p { margin: 0; }
 .req::backdrop { background: rgba(10, 18, 14, .52); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease, overlay .3s allow-discrete, display .3s allow-discrete; }
 .req[open]::backdrop { opacity: 1; }
 @starting-style { .req[open]::backdrop { opacity: 0; } }
-.req form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+:is(.req, .tour-side) form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .req-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 12px 26px; }
 .req-head h2 { font-size: 1.625rem; line-height: 1.15; letter-spacing: -.026em; }
+.req-head h2:focus { outline: none; }
+.req .req-back, .tour-side .req-close { display: none; }   /* v okne krížik, vedľa 3D šípka späť na výber parcely */
 .req-x { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--fill); color: var(--ink); cursor: pointer; transition: transform .22s cubic-bezier(.2, .9, .3, 1), background-color .15s; }
 .req-x:active { transform: scale(.92); transition-duration: .1s; }
 .req-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
@@ -519,15 +522,15 @@ p { margin: 0; }
 .req-sum span { display: block; margin-top: 2px; color: var(--muted); font-size: .9375rem; font-weight: 400; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .fld { display: grid; gap: 6px; align-content: start; }
-.fld > span:first-child, .req legend { font-size: .875rem; font-weight: 600; }
+.fld > span:first-child, :is(.req, .tour-side) legend { font-size: .875rem; font-weight: 600; }
 .fld i { color: var(--muted); font-style: normal; font-weight: 400; }
 .fld input, .fld textarea { width: 100%; min-height: 50px; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 14px; background: var(--fill); color: var(--ink); font: inherit; }
 .fld textarea { min-height: 88px; resize: vertical; }
 .fld input:focus-visible, .fld textarea:focus-visible, .f input:focus-visible { outline: 3px solid var(--sign); outline-offset: 1px; border-radius: 14px; }
 .fld.bad input { border-color: var(--no); }
 .err { color: var(--no); font-size: .875rem; font-weight: 600; }
-.req fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.req legend { margin-bottom: 8px; padding: 0; }
+:is(.req, .tour-side) fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+:is(.req, .tour-side) legend { margin-bottom: 8px; padding: 0; }
 .opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 54px; padding: 10px 16px; border-radius: 16px; background: var(--fill); cursor: pointer; transition: background-color .15s, box-shadow .15s; }
 .opt input { width: 22px; height: 22px; margin: 0; accent-color: var(--sign); }
 .opt b { display: block; font-weight: 600; }
@@ -694,6 +697,36 @@ p { margin: 0; }
 @media (max-height: 480px) { .c3-book-mode .c3-card { bottom: 12px; max-height: calc(100% - 24px); overflow-y: auto; } .c3-book-mode .c3-note { display: none; } }
 @media (prefers-contrast: more) { .cat, .chosen, .alt-box, .tog, .c3-sw { outline: 1px solid var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .cat, .tog input::after, .c3-sw input::after { transition: none; } }
+/* ===== žiadosť vedľa 3D (12/2026): hosť z prehliadky neodchádza. Vľavo ostáva jeho parcela v 3D (70 %), vpravo je formulár (30 %);
+   na telefóne je parcela hore a formulár pod ňou ako list. Bez 3D (výber podľa čísla) ostáva modálne okno .req. ===== */
+.tour-side { position: relative; z-index: 2; display: flex; flex: 0 0 30%; flex-direction: column; min-width: 360px; max-width: 640px; min-height: 0; background: var(--elev); border-left: 1px solid var(--hair); transition: opacity .24s ease, translate .36s cubic-bezier(.32, .72, 0, 1); }
+.tour-side[hidden] { display: none; }
+@starting-style { .tour-side { opacity: 0; translate: 28px 0; } }
+.tour-side .req-head { justify-content: flex-start; gap: 10px; padding: 14px 18px 10px 12px; }
+.tour-side .req-head h2 { font-size: 1.375rem; }
+.tour-side .req-body { gap: 16px; padding: 4px 20px 20px; }
+.tour-side .two { grid-template-columns: minmax(0, 1fr); }
+.tour-side .req-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 20px 18px; }
+.tour-side .req-foot p { font-size: .875rem; }
+.tour-side .req-foot .btn, .tour-side .req-done-btns .btn { width: 100%; }
+.tour-side .req-done { flex: 1; align-content: center; padding: 28px 24px; }
+.req-room { width: 100%; }
+.req-room svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.req-kit .req-room { margin-top: 10px; background: var(--fill); color: var(--ink); }
+/* 3D pri žiadosti: len parcela, bez prepínača veľkostí, rolety čísel a tlačidla „Celý kemp“ (iné miesto sa tu nevyberá) */
+.c3.c3-solo .c3-top, .c3.c3-solo .c3-seg { display: none; }
+@media (max-width: 760px) {
+  .tour-main { flex-direction: column; }
+  .tour.is-req .tour-bar { display: none; }                                   /* stačí hlavička formulára so šípkou späť */
+  .tour.is-req #tourHost { flex: 0 0 clamp(180px, 34dvh, 320px); }
+  .tour-side { flex: 1 1 0; min-width: 0; max-width: none; margin-top: -18px; border-left: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -1px 0 var(--hair), 0 -16px 36px -20px rgba(26, 42, 33, .4); }
+  @starting-style { .tour-side { opacity: 0; translate: 0 36px; } }
+  .tour-side .req-head { padding: 12px 14px 8px 10px; }
+  .tour-side .req-body { padding: 2px 18px 18px; }
+  .tour-side .req-foot { padding: 10px 18px max(14px, env(safe-area-inset-bottom)); }
+  .c3.c3-solo .c3-hint { display: none; }
+}
+@media (prefers-contrast: more) { .tour-side { border-left: 2px solid var(--ink); } }
 </style>
 <style>{{BRAND_CSS}}</style>
 </head>
@@ -764,12 +797,13 @@ p { margin: 0; }
   <dialog class="req" id="req" aria-labelledby="reqH">
     <form id="reqForm" novalidate>
       <div class="req-head">
-        <h2 id="reqH">Žiadosť o rezerváciu</h2>
-        <button type="button" class="req-x" id="reqX" aria-label="Zavrieť"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button type="button" class="req-x req-back" id="reqBack" aria-label="Späť na výber parcely"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="reqH" tabindex="-1">Žiadosť o rezerváciu</h2>
+        <button type="button" class="req-x req-close" id="reqX" aria-label="Zavrieť"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="req-body">
         <p class="req-sum" id="reqSum"></p>
-        <p class="req-kit" id="reqKit" hidden></p>
+        <div class="req-kit" id="reqKit" hidden></div>
         <div class="two">
           <label class="fld"><span>Meno a priezvisko</span><input id="rName" name="name" autocomplete="name" required></label>
           <label class="fld"><span>E-mail</span><input id="rMail" name="email" type="email" inputmode="email" autocomplete="email" required></label>
@@ -779,6 +813,7 @@ p { margin: 0; }
           </select></label>
           <label class="fld" id="lenFld" hidden><span>Dĺžka vozidla <i>(nepovinné)</i></span><input id="rLen" name="len" inputmode="decimal" placeholder="napr. 7,4 m"></label>
         </div>
+        <button type="button" class="btn btn-line btn-sm req-room" id="reqRoom" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500 12 12l8-4.500M12 12v9"/></svg>Poskladať si zostavu na parcele v 3D</button>
         <fieldset id="extras">
           <legend>K pobytu</legend>
           <label class="opt" id="elecRow"><input type="checkbox" id="rElec"><span><b>Elektrická prípojka</b></span><em id="elecP"></em></label>
@@ -812,7 +847,7 @@ p { margin: 0; }
       <ol class="steps">
         <li><h3>Zvolíte termín a veľkosť</h3><p>Hneď vidíte, koľko parciel danej veľkosti je voľných a koľko stojí noc.</p></li>
         <li><h3>Ťuknete na parcelu v 3D</h3><p>Kemp sa ukáže zhora. Voľné parcely vašej veľkosti sú žlté, obsadené červené. Doplnky si zapnete priamo pri parcele.</p></li>
-        <li><h3>Pošlete žiadosť</h3><p>Bez registrácie a bez platby vopred. {{PAYSTEP}}</p></li>
+        <li><h3>Pošlete žiadosť</h3><p>Formulár vyplníte hneď pri svojej parcele v 3D, bez registrácie a bez platby vopred. {{PAYSTEP}}</p></li>
       </ol>
       {{OWNER}}
     </div>
@@ -930,7 +965,7 @@ var CAMP = /*CAMP_DATA*/null;
     if (PET) x.push({ key: 'pet', label: 'Pes alebo iné zviera', price: money(PET) + ' / noc', on: !!state.pet });
     return x;
   }
-  function setExtra(k, on) { if (k === 'elec') state.elec = !!on; else if (k === 'pet') state.pet = !!on; else return; update(); if (req.open) { rElec.checked = state.elec; rPet.checked = state.pet; reqPaint(); } }
+  function setExtra(k, on) { if (k === 'elec') state.elec = !!on; else if (k === 'pet') state.pet = !!on; else return; update(); if (reqShown()) { rElec.checked = state.elec; rPet.checked = state.pet; reqPaint(); } }
   function setCat(k) {   // iná veľkosť = nový výber: parcela predošlej veľkosti sa odznačí
     if (CATS.indexOf(k) < 0 || k === state.cat) return;
     state.cat = k; var s = byId(state.sel);
@@ -1015,7 +1050,7 @@ var CAMP = /*CAMP_DATA*/null;
   panel.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
     var a = b.getAttribute('data-act'), p = byId(state.sel);
-    if (a === 'req' && p) openReq(p);
+    if (a === 'req' && p) openReq(p, b);
     else if (a === 'tour') openTour(b, null);
     else if (a === 'again') { state.booked = null; state.sel = null; update(); catBtn[state.cat].focus(); }
   });
@@ -1043,8 +1078,8 @@ var CAMP = /*CAMP_DATA*/null;
   dFrom.addEventListener('change', function () { setDates(dFrom.value, ISO.test(dFrom.value) ? addDays(dFrom.value, NIGHTS) : state.to); update(); });   // dĺžka pobytu ostáva
   dTo.addEventListener('change', function () { setDates(state.from, dTo.value); update(); });
   var gOut = document.getElementById('gOut'), kOut = document.getElementById('kOut');
-  function setGuests(n) { state.guests = Math.max(1, Math.min(6, n)); gOut.textContent = state.guests; update(); if (req.open) reqPaint(); }
-  function setKids(n) { state.kids = Math.max(0, Math.min(6, n)); kOut.textContent = state.kids; update(); if (req.open) reqPaint(); }
+  function setGuests(n) { state.guests = Math.max(1, Math.min(6, n)); gOut.textContent = state.guests; update(); if (reqShown()) reqPaint(); }
+  function setKids(n) { state.kids = Math.max(0, Math.min(6, n)); kOut.textContent = state.kids; update(); if (reqShown()) reqPaint(); }
   document.getElementById('gMinus').addEventListener('click', function () { setGuests(state.guests - 1); });
   document.getElementById('gPlus').addEventListener('click', function () { setGuests(state.guests + 1); });
   document.getElementById('kMinus').addEventListener('click', function () { setKids(state.kids - 1); });
@@ -1098,19 +1133,53 @@ var CAMP = /*CAMP_DATA*/null;
     return !msg;
   }
   function lenPaint() { document.getElementById('lenFld').hidden = !!kitOf(reqFor) || !(veh === 'obytne' || veh === 'karavan'); }
-  function openReq(p) {
+  /* žiadosť vedľa 3D: keď prehliadka beží, formulár sa presunie do jej bočného panela (70 % parcela v 3D, 30 % formulár; na telefóne
+     parcela hore a formulár pod ňou) a hosť z prehliadky neodchádza. Bez 3D (výber podľa čísla, prehliadač bez WebGL) ostáva modálne okno. */
+  var side = document.getElementById('tourSide'), sideOn = false, roomFromReq = false;
+  var tourT = tour ? tour.querySelector('.tour-bar strong') : null, TOUR_T = tourT ? tourT.textContent : '';
+  function reqShown() { return req.open || sideOn; }
+  function canSide() { return !!(tour && side && view3d && view3d.ok !== false && view3d.showUnit); }
+  function reqPlace(box) { if (reqForm.parentNode !== box) { box.appendChild(reqForm); box.appendChild(reqDone); } }
+  function sideShow(p) {
+    reqPlace(side); sideOn = true; side.hidden = false; tour.classList.add('is-req');
+    if (tourT) tourT.textContent = 'Parcela ' + p.id;
+    view3d.showUnit(p.id);
+  }
+  function sideHide(quiet) {   // quiet: prehliadka sa nevracia ku karte parcely a prehľadu (nasleduje izba parcely)
+    if (!sideOn) return;
+    sideOn = false; side.hidden = true; tour.classList.remove('is-req');
+    if (tourT) tourT.textContent = TOUR_T;
+    if (view3d && view3d.hideUnit) view3d.hideUnit(!!quiet);
+  }
+  function sideBack() {        // späť na výber parcely: karta vybranej parcely je znova v 3D, fokus ide na jej tlačidlo
+    sideHide(false);
+    var b = host3d.querySelector('.c3-book'); if (b && !b.hidden && b.offsetParent) b.focus(); else document.getElementById('tourX').focus();
+  }
+  function openReq(p, src) {
     reqFor = p;
     reqForm.hidden = false; reqDone.hidden = true;
     rElec.checked = state.elec; rPet.checked = state.pet;
     document.getElementById('elecRow').hidden = !ELEC; document.getElementById('petRow').hidden = !PET; document.getElementById('extras').hidden = !ELEC && !PET;
-    var kit = kitOf(p), kp = document.getElementById('reqKit');   // zostava poskladaná v 3D izbe parcely nahradí otázku „S čím prídete“
+    var kit = kitOf(p), kp = document.getElementById('reqKit'), split = canSide();   // zostava poskladaná v 3D izbe parcely nahradí otázku „S čím prídete“
     document.getElementById('vehFld').hidden = !!kit; kp.hidden = !kit;
-    if (kit) kp.innerHTML = '<b>Zostava z 3D</b>' + esc(kitText(kit));
+    if (kit) kp.innerHTML = '<b>Zostava z 3D</b>' + esc(kitText(kit)) + (split ? '<button type="button" class="btn btn-sm req-room">Upraviť zostavu v 3D</button>' : '');
+    document.getElementById('reqRoom').hidden = !split || !!kit;
     rVeh.value = veh; lenPaint();
     mark(rName, ''); mark(rMail, ''); mark(rVeh, '');
     reqPaint();
-    req.showModal();
+    if (!split) { reqPlace(req); req.showModal(); return; }
+    var was = tour.open;
+    if (!was) { tourSrc = src && document.contains(src) ? src : open3d || catBtn[state.cat]; if (!tourAnim) tourP = 0; tour.showModal(); }
+    sideShow(p);
+    if (!was) { tourMove(1); view3d.resume(); }
+    // myš a klávesnica: rovno do prvého poľa; na dotyku na nadpis, aby hneď nevyskočila klávesnica a nezakryla parcelu
+    (window.matchMedia('(pointer: fine)').matches && !rName.value ? rName : document.getElementById('reqH')).focus({ preventScroll: true });
   }
+  reqForm.addEventListener('click', function (e) {   // z formulára do izby parcely a späť: „Hotovo“ aj „Späť“ v izbe vrátia formulár (api3d.kit, api3d.book)
+    var b = e.target.closest ? e.target.closest('.req-room') : null; if (!b || !sideOn || !reqFor) return;
+    var p = reqFor; roomFromReq = true; sideHide(true); view3d.enterRoom(p.id);
+    if (!view3d.room || !view3d.room.active) { roomFromReq = false; openReq(p); }   // model sa ešte načítava: formulár ostáva
+  });
   rVeh.addEventListener('change', function () { veh = rVeh.value; if (veh) mark(rVeh, ''); lenPaint(); });
   rElec.addEventListener('change', function () { setExtra('elec', rElec.checked); });
   rPet.addEventListener('change', function () { setExtra('pet', rPet.checked); });
@@ -1140,18 +1209,19 @@ var CAMP = /*CAMP_DATA*/null;
     reqForm.hidden = true; reqDone.hidden = false;
     document.getElementById('reqDoneH').focus();
   });
-  function closeReq() { if (req.open) req.close(); }
+  function closeReq() { if (sideOn) closeTour(); else if (req.open) req.close(); }   // vedľa 3D: po odoslaní „Zavrieť“ zavrie celú prehliadku
   document.getElementById('reqX').addEventListener('click', closeReq);
   document.getElementById('reqOk').addEventListener('click', closeReq);
+  document.getElementById('reqBack').addEventListener('click', sideBack);
   req.addEventListener('click', function (e) { if (e.target === req) closeReq(); });   // ťuknutie do stmavenia okolo
   req.addEventListener('close', function () { reveal(false); var b = panel.querySelector('.btn') || panel.querySelector('h3'); if (b) b.focus({ preventScroll: true }); });
 
   /* ---------- výber parcely v 3D (camp3d.js sa načíta až po otvorení; výber, doplnky a ceny zdieľa so stránkou) ---------- */
-  var view3d = null, toReq = false, host3d = document.getElementById('tourHost');
+  var view3d = null, host3d = document.getElementById('tourHost');
   var api3d = {
     cats: function () { return CATS.map(function (k) { var n = freeIn(k).length; return { key: k, label: catName(k)[0], note: n ? freeTxt(n) : 'obsadené' }; }); },
     cat: function () { return state.cat; },
-    setCat: function (k) { setCat(k); },
+    setCat: function (k) { if (!sideOn) setCat(k); },   // pri otvorenej žiadosti sa parcela nemení
     extra: function (k, on) { setExtra(k, on); },
     units: function () { return parcels.map(function (p) { var c = catOf(p); return { id: p.id, taken: p.taken, fit: true, sel: state.sel === p.id, on: c === state.cat, cat: c }; }); },
     info: function (id) {
@@ -1162,9 +1232,15 @@ var CAMP = /*CAMP_DATA*/null;
         note: p.taken ? 'V tomto termíne je obsadená. Vyberte si inú, žlto vyznačenú parcelu.' : kit ? 'Vaša zostava: ' + kit.map(function (n) { return n.charAt(0).toLowerCase() + n.slice(1); }).join(', ') + '.' : (T[p.t] || {}).hint || '',
         extras: ok ? extrasOf(p) : [], sum: ok ? money(quote(p).sum) : '', sumLabel: 'Spolu za ' + nightsTxt(NIGHTS) };
     },
-    select: function (id) { select(id); },
-    kit: function (names) { state.kit = names; state.kitFor = state.sel; },
-    book: function (id) { select(id); toReq = true; closeTour(); }
+    select: function (id) { if (!sideOn) select(id); },
+    kit: function (names) {   // volá sa pri každom odchode z izby parcely; kto do nej prišiel z formulára, vráti sa k nemu aj cez „Späť“
+      state.kit = names; state.kitFor = state.sel;
+      if (!roomFromReq) return;
+      roomFromReq = false;
+      var p = byId(state.sel);
+      Promise.resolve().then(function () { if (!sideOn && tour.open && p && !p.taken) openReq(p); });   // až po odchode z izby, ešte pred vykreslením
+    },
+    book: function (id) { select(id); var p = byId(id); if (p && !p.taken) openReq(p); }   // žiadosť sa otvorí vedľa 3D, prehliadka ostáva
   };
   /* prehliadka vyrastie z tlačidla, ktorým sa otvorila, a tou istou cestou sa doňho vráti;
      pružina bez prekmitu (damping 1, response 0,32 s), zatvorenie počas otvárania pokračuje z aktuálnej hodnoty */
@@ -1202,14 +1278,15 @@ var CAMP = /*CAMP_DATA*/null;
   }
   if (tour) {
     if (open3d) open3d.addEventListener('click', function () { openTour(open3d, null); });
-    tour.addEventListener('cancel', function (e) { e.preventDefault(); closeTour(); });   // Esc: zatvoriť tou istou cestou, akou sa otvorila
-    // udalosť close príde až po zatvorení: po „Pokračovať k žiadosti“ sa otvorí žiadosť, inak sa ukáže súhrn vybranej parcely (alebo sa fokus vráti na tlačidlo)
+    // Esc: z rozpísanej žiadosti späť na výber parcely, inak zatvoriť tou istou cestou, akou sa prehliadka otvorila
+    tour.addEventListener('cancel', function (e) { e.preventDefault(); if (sideOn && !reqForm.hidden) sideBack(); else closeTour(); });
+    // udalosť close príde až po zatvorení: ukáže sa súhrn vybranej parcely (alebo sa fokus vráti na tlačidlo); rozpísaná žiadosť ostáva vyplnená
     tour.addEventListener('close', function () {
       if (tourAnim) { tourAnim.stop(); tourAnim = null; }
       tourP = 0; tour.style.opacity = ''; tour.style.scale = ''; tour.style.transformOrigin = '';
+      roomFromReq = false; sideHide(false);
       if (view3d) view3d.pause();
       var p = byId(state.sel);
-      if (toReq) { toReq = false; if (p && !p.taken) { reveal(false); openReq(p); return; } }
       if (p) reveal(true); else if (tourSrc && document.contains(tourSrc)) tourSrc.focus();
     });
     document.getElementById('tourX').addEventListener('click', closeTour);
