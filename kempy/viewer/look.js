@@ -2,6 +2,7 @@
    Všetko vzniká v prehliadači z dát kempu, model z Blendera ostáva malý. */
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { apply, REAL } from './photo.js';
 
 function rng(seed) { let s = seed * 9301 + 49297; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
@@ -17,9 +18,6 @@ export function surfaceTexture(kind) {
     const n = (kind === 'gravel' ? 3200 : 1800) * Q * Q;
     for (let i = 0; i < n; i++) { const v = (kind === 'gravel' ? 150 : 185) + Math.floor(r() * 70); dot(r() * N, r() * N, kind === 'gravel' ? 0.8 + r() * 1.8 : 0.6 + r() * 1.1, 'rgba(' + v + ',' + v + ',' + v + ',0.7)'); }
     for (let i = 0; i < 24; i++) { const v = 205 + Math.floor(r() * 45); dot(r() * N, r() * N, (18 + r() * 28) * Q, 'rgba(' + v + ',' + v + ',' + v + ',0.16)'); }
-    if (kind === 'hard') {               /* praskliny starého asfaltu */
-      for (let i = 0; i < 7 * Q; i++) { let x = r() * N, y = r() * N, a = r() * 6.28; g.strokeStyle = 'rgba(70,70,70,' + (0.35 + r() * 0.3) + ')'; g.lineWidth = 0.8 + r() * 0.8; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * (6 + r() * 12) * Q; y += Math.sin(a) * (6 + r() * 12) * Q; g.lineTo(x, y); } g.stroke(); }
-    }
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -46,7 +44,9 @@ export function texturize(meshes, lawn) {
     const kind = /gravel|sand|play/.test(n) ? 'gravel' : /asphalt|paved/.test(n) ? 'hard' : 'grass'; o.userData.surf = kind;
     if (!g.attributes.uv) { const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); uv[i * 2] = v.x / SIZE[kind]; uv[i * 2 + 1] = v.z / SIZE[kind]; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     mats.forEach((mm) => { if (done.has(mm)) return; done.add(mm); mm.map = tex[kind]; if (turf && /type_/.test(mm.name || '')) mm.color.lerp(turf, 0.72);   // parcela na trávniku: len jemný odtieň, hranicu drží obrys
-      mm.color.multiplyScalar(1.16); if (kind === 'grass') { mm.color.lerp(NATURAL, /edge_/.test(mm.name || '') ? 0.15 : /type_/.test(mm.name || '') && !turf ? 0.3 : 0.5); macro(mm); } mm.roughness = kind === 'hard' ? 0.82 : 0.95; mm.needsUpdate = true; });
+      mm.color.multiplyScalar(1.16); if (kind === 'grass') { mm.color.lerp(NATURAL, /edge_/.test(mm.name || '') ? 0.15 : /type_/.test(mm.name || '') && !turf ? 0.3 : 0.5); macro(mm); } mm.roughness = kind === 'hard' ? 0.82 : 0.95; mm.needsUpdate = true;
+      const ph = kind === 'grass' ? 'trava' : kind === 'gravel' ? 'strk' : /paved/i.test(mm.name || '') ? 'beton' : 'asfalt', k = SIZE[kind] / REAL[ph];   // fotka povrchu v skutočnej mierke
+      apply(mm, ph, k, k, { normal: kind === 'grass' ? 0.7 : 1 }); });
   });
 }
 
@@ -153,6 +153,7 @@ export function buildTrees(CAMP) {
   const isCon = (t) => t[4] === 'spruce' || t[4] === 'pine', T = ALL.filter((t) => !isCon(t)), CON = ALL.filter(isCon);   // piaty údaj stromu = druh: spruce, pine, red (červenolistý)
   const S = CAMP.pxPerM, OX = CAMP.origin[0], OY = CAMP.origin[1], grp = new THREE.Group(), VAR = 3, r = rng(11);
   const leaf = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), cardMat = new THREE.MeshStandardMaterial({ map: leafTexture(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 }), bark = new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 0.95 });
+  apply(bark, 'kora', 1.5, 4, { color: '#8a7058' });   // kmeň: obvod asi 1,5 m, výška niekoľko metrov
   const by = Array.from({ length: VAR }, () => []); T.forEach((t, i) => by[i % VAR].push(t));
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), GREENS = [0x5f9a40, 0x4f8a3c, 0x6aa446, 0x578f40, 0x78ab4c], YOUNG = [0x86b44e, 0x7aa947, 0x93bd58, 0x6f9f44];
   const trunk = new THREE.InstancedMesh(trunkGeo(), bark, T.length); let ti = 0;
@@ -294,10 +295,12 @@ export function buildBuildings(CAMP) {
     if (st.entry && st.entry.toward) { const tw = [(st.entry.toward[0] - OX) / S, (st.entry.toward[1] - OY) / S]; let ed = 1e9; for (let i = 0; i < 4; i++) { const p = C[i], q = C[(i + 1) % 4], dd = Math.hypot((p[0] + q[0]) / 2 - tw[0], (p[1] + q[1]) / 2 - tw[1]); if (dd < ed) { ed = dd; ei = i; } } }
     for (let i = 0; i < 4 && !st.open; i++) {
       const p = C[i], q = C[(i + 1) % 4], h0 = hi[i], h1 = hi[(i + 1) % 4], Hw = Math.max(h0, h1);
-      const mat = new THREE.MeshStandardMaterial({ map: facade(LEN[i], Hw, st, LEN[i] >= longMin, bi * 7 + i + 1, i === ei), roughness: 0.88, side: THREE.DoubleSide }); if (st.clad !== 'larch') { mat.bumpMap = plasterBump(LEN[i], Hw); mat.bumpScale = 0.7; }
+      const mat = new THREE.MeshStandardMaterial({ map: facade(LEN[i], Hw, st, LEN[i] >= longMin, bi * 7 + i + 1, i === ei), roughness: 0.88, side: THREE.DoubleSide }); if (st.clad !== 'larch') { mat.bumpMap = plasterBump(LEN[i], Hw); mat.bumpScale = 0.7; apply(mat, 'omietka', LEN[i] / REAL.omietka, Hw / REAL.omietka, { withMap: false, normal: 1.4 }); }
+      else apply(mat, 'drevo', LEN[i] / REAL.drevo, Hw / REAL.drevo, { withMap: false });   // fasáda nesie okná: z fotky len reliéf
       add(quadGeo([[q[0], 0, q[1]], [p[0], 0, p[1]], [p[0], h0, p[1]], [q[0], h1, q[1]]], [0, 0, 1, 0, 1, h0 / Hw, 0, h1 / Hw]), mat);
     }
     const ov = st.over === undefined ? 0.45 : st.over, rt = roofTex(st.roof), rmat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide });
+    apply(rmat, 'plech', 1.2 / REAL.plech, 1.5, { withMap: false, normal: 1.2 });   // pruhy ostávajú kreslené (z diaľky čitateľné), z fotky reliéf plechu
     const wallm = new THREE.MeshStandardMaterial({ color: st.wall, roughness: 0.9, side: THREE.DoubleSide });
     if (st.porch) {                      // camp.json style.porch = { toward: [x px, y px], depth m, wood }: veranda pri dlhej stene najbližšie k bodu toward
       const tw = st.porch.toward ? [(st.porch.toward[0] - OX) / S, (st.porch.toward[1] - OY) / S] : [cx, cz], dep = st.porch.depth || 2.4; let pi = -1, pd = 1e9;
@@ -306,6 +309,7 @@ export function buildBuildings(CAMP) {
       if (pi >= 0) {
         const a0 = C[pi], q0 = C[(pi + 1) % 4], L0 = LEN[pi], ex = (q0[0] - a0[0]) / L0, ez = (q0[1] - a0[1]) / L0, a = [a0[0] + ex * L0 * sp[0], a0[1] + ez * L0 * sp[0]], q = [a0[0] + ex * L0 * sp[1], a0[1] + ez * L0 * sp[1]], L = L0 * (sp[1] - sp[0]); let nx = -ez, nz = ex; if (((a[0] + q[0]) / 2 - cx) * nx + ((a[1] + q[1]) / 2 - cz) * nz < 0) { nx = -nx; nz = -nz; }
         const th = Math.atan2(ez, ex), ph = e - 0.45, wood = new THREE.MeshStandardMaterial({ color: st.porch.wood || '#b5804c', roughness: 0.85 }), conc = new THREE.MeshStandardMaterial({ color: '#b9b6ad', roughness: 0.95 }), rope = new THREE.MeshStandardMaterial({ color: '#d8c9a8', roughness: 1 });
+        apply(wood, 'drevo', 0.25, 1.4, { rot: Math.PI / 2, color: st.porch.wood || '#b5804c' }); apply(conc, 'beton', L / REAL.beton, dep / REAL.beton);
         const box = (w2, h2, d2, along, out, y, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2), mat); m.position.set(a[0] + ex * along + nx * out, y, a[1] + ez * along + nz * out); m.rotation.y = -th; m.castShadow = m.receiveShadow = true; grp.add(m); };
         if (fl > 0) box(L, fl, dep, L / 2, dep / 2, fl / 2, conc);                                  // podlaha
         const n = Math.max(2, Math.round(L / 3)); for (let k = 0; k <= n; k++) box(0.16, ph - fl, 0.16, 0.1 + (L - 0.2) * k / n, dep - 0.12, fl + (ph - fl) / 2, wood);   // stĺpy

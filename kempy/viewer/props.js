@@ -2,6 +2,7 @@
    spevnených ciest (večer svietia), lavičky pri bazénoch, hojdačka a šmykľavka na ihrisku, pingpongový stôl, hrazdy, pieskovisko.
    Všetko vzniká z dát kempu a je to spolu jedna sieť s farbami vo vrcholoch + žiarovky + svetelné kruhy na zemi (3 kreslenia). */
 import * as THREE from 'three';
+import { apply, REAL } from './photo.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export function makeProps(o) {
@@ -208,7 +209,8 @@ export function makeProps(o) {
   if (body) { const m = new THREE.Mesh(body, bodyMat); m.castShadow = m.receiveShadow = true; grp.add(m); }
   if (bulbGeo) grp.add(new THREE.Mesh(bulbGeo, bulbMat));
   const extra = [];
-  for (const kind of ['metal', 'wood', 'panel', 'wire']) { if (!fenceQ[kind].length) continue; const t = fenceTex(kind); extra.push(t); const m = new THREE.Mesh(mergeGeometries(fenceQ[kind], false), new THREE.MeshStandardMaterial({ map: t, alphaTest: kind === 'metal' || kind === 'wire' ? 0.5 : 0, side: THREE.DoubleSide, roughness: 0.8 })); m.castShadow = kind !== 'metal' && kind !== 'wire'; m.receiveShadow = true; grp.add(m); }
+  for (const kind of ['metal', 'wood', 'panel', 'wire']) { if (!fenceQ[kind].length) continue; const t = fenceTex(kind); extra.push(t); const m = new THREE.Mesh(mergeGeometries(fenceQ[kind], false), new THREE.MeshStandardMaterial({ map: t, alphaTest: kind === 'metal' || kind === 'wire' ? 0.5 : 0, side: THREE.DoubleSide, roughness: 0.8 })); m.castShadow = kind !== 'metal' && kind !== 'wire'; m.receiveShadow = true; grp.add(m);
+    if (kind === 'wood') apply(m.material, 'drevo', TILE.wood / REAL.drevo, 1.6 / REAL.drevo, { rot: Math.PI / 2, color: '#c8a678' }); }   // zvislé dosky z fotky
   signs.forEach(([g, t]) => { extra.push(t); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.receiveShadow = true; grp.add(m); });
   let glow = null, glowTex = null;
   if (glowGeo) {

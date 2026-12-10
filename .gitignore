@@ -16,3 +16,7 @@ kempy/pullmann/*
 !kempy/pullmann/camp3d.js
 !kempy/pullmann/hero.webp
 !kempy/pullmann/hero-m.webp
+
+# zdrojové CC0 textúry (veľké); do webu idú zmenšené z kempy/textury/ (načíta ich camp3d.js, musia byť zverejnené)
+kempy/textury-zdroj/
+!kempy/textury/

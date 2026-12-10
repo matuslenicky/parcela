@@ -29,12 +29,15 @@ import { makeSky, makeGrass, makeGovernor } from './detail.js';
 import { buildContext } from './town.js';
 import { makeHolo } from './holo.js';
 import { makeProps } from './props.js';
+import { photoSetup } from './photo.js';
+import { buildStreams, streamTick, clearChannel } from './stream.js';
 import CAMP from 'camp-json';
 import GLB from 'camp-glb';
 
 const EYE = 1.7, WALK = 5.5, S = CAMP.pxPerM, OX = CAMP.origin[0], OY = CAMP.origin[1];
 /* camp.json view: 'top' = len pohľad zhora: bez prechádzky a preletu, kamera sa nedostane k horizontu, výber miesta naň priblíži */
 const TOP = CAMP.view === 'top', POLAR = TOP ? 1.0 : 1.36;
+clearChannel(CAMP);                                                     // nič nestojí v koryte potoka
 const W = (p) => [(p[0] - OX) / S, (p[1] - OY) / S];                    // px plánu -> metre (x, z)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -92,7 +95,7 @@ function mount(host, api) {
   const stage = $('.c3-stage'), card = $('.c3-card'), hint = $('.c3-hint'), pick = $('.c3-go select'), fwd = $('.c3-fwd');
 
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); }
   catch (e) {                              // bez WebGL ostane len hláška: ovládanie by bolo pod ňou neviditeľné, ale dosiahnuteľné tabulátorom
     host.innerHTML = '<div class="c3-load" role="alert">Tento prehliadač nevie zobraziť 3D grafiku (WebGL). ' + (CATS ? 'Zavrite prehliadku a parcelu si vyberte podľa čísla pod veľkosťami.' : 'Použite mapu vyššie.') + '</div>';
     return { ok: false, update() {}, pause() {}, resume() {} };
@@ -101,6 +104,7 @@ function mount(host, api) {
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;       // scéna stojí: tiene sa prepočítajú len po načítaní modelu a pri otvorení prehliadky
+  photoSetup(renderer);                        // fotky povrchov menia len kresbu a reliéf nepriesvitných materiálov, tiene netreba prepočítať
   renderer.domElement.setAttribute('aria-hidden', 'true'); renderer.domElement.style.touchAction = 'none';
   stage.appendChild(renderer.domElement);
 
@@ -244,6 +248,7 @@ function mount(host, api) {
     if (tracks.length) root.traverse((o) => { if (o.isMesh && (tracks.includes(o.name) || (o.parent && tracks.includes(o.parent.name)))) { o.visible = false; o.castShadow = false; } });
     texturize(ground, CAMP.parcelStyle === 'lawn');
     waterize(root);
+    const streams = buildStreams(CAMP, root, ground); if (streams) scene.add(streams);   // potok v zahĺbenom koryte
     hedgeize(root);
     const nice = niceTrees = buildTrees(CAMP); if (nice) { root.children.filter((c) => /^stromy/i.test(c.name) || (nice.userData.shrubs && /^kriky/i.test(c.name))).forEach((c) => { c.visible = false; c.castShadow = false; }); scene.add(nice); }
     const houses = buildBuildings(CAMP); if (houses) { root.traverse((o) => { if (houses.names.includes(o.name) || (o.parent && houses.names.includes(o.parent.name))) { o.visible = false; o.castShadow = false; } }); scene.add(houses.group); }
@@ -619,7 +624,7 @@ function mount(host, api) {
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt); streamTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
     if (mode === 'walk') {
       if (fly) flyStep(dt);
       const k = walk.keys, fx = Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
