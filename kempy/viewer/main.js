@@ -260,9 +260,18 @@ function mount(host, api) {
 
   /* ---------------- ovládanie: prehľad */
   const controls = new MapControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = false; controls.zoomToCursor = true;
-  controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
-  controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+  controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = false;
+  /* ovládanie podľa režimu. Na dotyk dva prsty len približujú (v prehľade aj posúvajú), neotáčajú: pri priblížení sa mapa stáčala a nakláňala
+     a ľudia sa v nej strácali (spätná väzba z mobilu 11. 12. 2026). Prehľad: jeden prst posúva. Pri parcele: jeden prst otáča okolo nej. */
+  function mapCtl() {
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN; controls.enablePan = true;
+    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
+  }
+  function orbitCtl(min) {                 // izba parcely a žiadosť: posúvať sa nedá (enablePan), parcela ostáva v strede; dva prsty len približujú
+    controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN; controls.enablePan = false;
+    controls.zoomToCursor = false; controls.minDistance = min; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
+  }
+  mapCtl();
   controls.addEventListener('change', () => {
     const t = controls.target; t.y = 0;
     const u = (mode === 'room' && byId[roomId]) || (solo && byId[solo]);   // v izbe parcely a pri žiadosti sa pohľad drží pri parcele
@@ -286,14 +295,15 @@ function mount(host, api) {
   let mode = 'map', running = false, anim = null, cardId = null, roomId = null, solo = null;   // solo = parcela, pri ktorej hosť vypĺňa žiadosť vedľa plátna
   const walk = { x: CENTER.x, z: CENTER.z, yaw: 0, pitch: -0.06, keys: {}, go: null };
   function setHint() {
+    hint.style.cssText = '';   // legenda nižšie ide do stĺpca: výzva nad farbami, šírka podľa dlhšieho riadku
     if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = touch ? 'Ťahaním prsta otočíte pohľad, dvoma prstami priblížite.' : 'Ťahaním otočíte pohľad, kolieskom priblížite.'; return; }
-    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.innerHTML = Array.isArray(api.legend)
+    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.style.cssText = 'flex-direction:column;align-items:flex-start'; hint.innerHTML = '<b style="font-weight:700">' + (touch ? 'Ťuknite' : 'Kliknite') + ' na miesto, ktoré chcete.</b><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px">' + (Array.isArray(api.legend)
         ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(l[0]) + '</span>').join('')
-        : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>'; return; }
+        : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>') + '</span>'; return; }
     hint.classList.remove('c3-legend');
     hint.textContent = mode === 'walk'
       ? (touch ? 'Ťahaním sa rozhliadnete. Ťuknutím na zem tam prejdete.' : 'Ťahaním sa rozhliadnete, kliknutím na zem tam prejdete. Šípky alebo W A S D: chôdza.')
-      : (touch ? 'Jeden prst posúva, dva prsty približujú a otáčajú. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
+      : (touch ? 'Jeden prst posúva, dva prsty približujú. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
   }
   function update() {                      // stav jednotiek zo stránky -> farby v 3D
     if (!ready) return;
@@ -426,14 +436,17 @@ function mount(host, api) {
   /* Poloha ovládača a to, ako mu uhnú susedné vrstvy, závisí od veľkosti okna, preto je v <style> (stále jeden zdroj pre všetky šablóny).
      Bežne stojí zvislo v strede pravého okraja. Nízky telefón na výšku (aj iPhone s lištami Safari): nápoveď mu nechá voľný pravý okraj
      a ovládač sedí nad miestom pre kartu vybranej veci. Veľmi nízke okno v telefónnom rozložení: ovládač leží vodorovne hore.
-     Telefón na šírku (rozloženie s panelom vľavo): nápoveď aj karta vybranej veci sa držia vľavo. */
+     Telefón na šírku (rozloženie s panelom vľavo): nápoveď aj karta vybranej veci sa držia vľavo.
+     Výber miesta: keď je otvorená karta parcely, výzva „Kliknite na miesto…“ nad legendou sa skryje (miesto je už vybrané) a legenda
+     ostane jednoriadková, inak by na širšom okne siahala pod spodok karty (karta stojí 66 px nad spodkom, legenda s výzvou má 62 px + 12 px). */
   if (!document.getElementById('c3r-view-css')) {
     const st = document.createElement('style'); st.id = 'c3r-view-css';
     st.textContent = '.c3r .c3r-view{align-self:center;flex-direction:column;margin:10px}'
       + '@media (max-width:760px) and (max-height:780px){.c3r .c3r-hint{margin-right:74px}}'
       + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
       + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}}'
-      + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}';
+      + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}'
+      + '.c3:has(.c3-card:not([hidden])) .c3-legend>b{display:none}';
     document.head.appendChild(st);
   }
   viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button>'
@@ -461,8 +474,7 @@ function mount(host, api) {
     /* na parcele: pohľad je šikmý (nie kolmo zhora) a ťahaním mimo vecí sa otáča okolo parcely, od pohľadu zhora až takmer k zemi; kolieskom
        alebo dvoma prstami sa približuje. Posúvať sa nedá, parcela ostáva v strede. Keď veci zaberú celú parcelu, pohľad otočia tlačidlá
        vpravo (viewCtl). Na začiatku leží dlhšia strana parcely pozdĺž dlhšej strany voľného obrazu. */
-    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = false; controls.minDistance = 3; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
+    controls.enabled = true; orbitCtl(3);
     const P = room.enter(u, raw), f = room.free(), a = (raw.ang || 0) * Math.PI / 180, fromX = (P.h > P.w) === (f.w > f.h), ax = fromX ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)];
     const tan = Math.tan(camera.fov * Math.PI / 360), across = (fromX ? P.h : P.w) + 2.4, along = (fromX ? P.w : P.h) + 2.4;   // +2,4 m na kóty okolo parcely
     /* šikmý pohľad: hĺbka parcely je na obraze skrátená (cos), veci na nej pridajú výšku (3 m × sin) a bližší okraj je ku kamere bližšie o pol hĺbky × sin */
@@ -478,8 +490,7 @@ function mount(host, api) {
     if (api.kit) api.kit(room.summary());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
     if (KITS) { room.clear(); crowd.hide(null); }   // uložená zostava sa vráti medzi ostatné v kempe
-    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
+    controls.enabled = true; mapCtl();
     size(); update();
     if (done) { api.book(id); if (NOCARD) focusCat(false); } else { showCard(id); if (CATS) focusCat(false); else flyTo(byId[id]); }
   }
@@ -505,16 +516,14 @@ function mount(host, api) {
     if (!byId[id] || mode === 'room') return false;
     if (mode === 'walk') setMode('map');
     solo = id; card.hidden = true; cardId = null; host.classList.add('c3-solo');
-    controls.enabled = true; controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.ROTATE; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = false; controls.minDistance = 6; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
+    controls.enabled = true; orbitCtl(6);
     fadeTrees(niceTrees, true); setHint(); soloCam(false); update();
     return true;
   }
   function hideUnit(quiet) {            // quiet: bez návratu ku karte a prehľadu (nasleduje izba parcely alebo zatvorenie prehliadky)
     const id = solo; if (!id) return;
     solo = null; anim = null; host.classList.remove('c3-solo'); fadeTrees(niceTrees, false);
-    controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
-    controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
+    mapCtl();
     setHint(); update();
     if (quiet || !ready) return;
     if ((api.units() || []).some((s) => s.id === id && s.sel)) showCard(id);
