@@ -336,11 +336,11 @@ for pi, p in enumerate(D['parcels']):
         house(off(0, h * 0.17), cw, cd, chh, p['ang'], 'logwall', 'roof2').obj('chatka ' + p['id'], C_BUILD)
         lc = off(0, -h * 0.29); lmat = M('labeldark')
     elif unit == 'zone':
-        lc = off(-w * 0.3, 0)
+        lc = P(p['labelAt']) if p.get('labelAt') else off(-w * 0.3, 0)   # labelAt [x, y] px = písmeno plochy na určenom mieste (mimo korún stromov)
     cu = bpy.data.curves.new('txt_' + p['id'], 'FONT'); cu.body = p['id']
     cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.02
     if unit == 'cabin': cu.size = min(w / (0.62 * len(p['id']) + 0.5), h * 0.34)
-    elif unit == 'zone': cu.size = h * 0.38
+    elif unit == 'zone': cu.size = p.get('labelSize') or h * 0.38          # labelSize v metroch = pevná veľkosť písmena plochy
     else: cu.size = min(w / (0.62 * len(p['id']) + 0.6), h * 0.32) if (LAWN or not p.get('flat')) else h * 0.55
     cu.font = bpy.data.fonts.load('C:/Windows/Fonts/arialbd.ttf', check_existing=True) if os.path.exists('C:/Windows/Fonts/arialbd.ttf') else cu.font
     to = bpy.data.objects.new('stitok ' + p['id'], cu); to.data.materials.append(lmat)

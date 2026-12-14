@@ -29,14 +29,15 @@ export function makeHolo(o) {
     const at2 = roof ? u.c : spot(u);
     L.push({ kind: 'unit', id: u.id, x: at2[0], z: at2[1], y: roof || (busy ? 3.5 : 1.75), w: 1.9, far: 46, grow: 0.07, top: t.label || (u.unit === 'zone' ? 'Plocha' : u.unit === 'cabin' ? 'Chatka' : 'Parcela'), title: u.id, sub: '', state: '' });
   });
-  const poi = (name, x, z, y) => { if (name && !L.some((l) => l.kind === 'poi' && l.title === name)) L.push({ kind: 'poi', x, z, y, w: 2.9, far: 900, grow: 0.027, top: '', title: name, sub: '', state: 'poi' }); };
+  const poi = (name, x, z, y, lift, far) => { if (name && !L.some((l) => l.kind === 'poi' && l.title === name)) L.push({ kind: 'poi', x, z, y, w: 2.9, far: far || 900, grow: 0.027, top: '', title: name, sub: '', state: 'poi', lift }); };
   (CAMP.buildings || []).forEach((b) => { if (b.context || !String(b.short || b.name || '').trim()) return;   /* short: ' ' = budova bez popisu */ const k = at(b); if (k) poi(b.short || b.name, k[0], k[1], (b.height || 3) + 1.5); });
   (CAMP.pools || []).forEach((p) => { const k = at(p); if (k) poi(p.name, k[0], k[1], 2.4); });
   (CAMP.areas || []).forEach((a) => { if (!a.name || a.kind === 'gravel' || ((a.kind === 'paved' || a.kind === 'asphalt') && !a.label)) return; const k = at(a); if (k) poi(a.name, k[0], k[1], 2.6); });
+  (CAMP.pois || []).forEach((p) => { const k = at(p); if (k) poi(p.name, k[0], k[1], p.y || 2.6, p.lift, p.far); });   /* miesta bez vlastnej budovy či plochy (park, trampolína, vonkajšie sprchy…): { name, c: [x, y], y, lift: pevné poschodie tabule, far: odkiaľ najďalej je tabuľu vidno (m), drobnosti sa z prehľadu kempu neukazujú } */
 
   /* tabule miest bližšie než 18 m dostanú rôzne poschodia; o poschodie ich dvíha až shader o výšku tabule v jej aktuálnej mierke,
      takže sa neprekryjú ani z výšky, kde je tabuľa zväčšená (pri pevných 2 m sa z prehľadu prekrývali) */
-  { const P = L.filter((l) => l.kind === 'poi'); P.forEach((l, i) => { const used = new Set(); for (let k = 0; k < i; k++) if (Math.hypot(P[k].x - l.x, P[k].z - l.z) < 18) used.add(P[k].lift); let v = 0; while (used.has(v)) v++; l.lift = v; }); }
+  { const P = L.filter((l) => l.kind === 'poi'); P.forEach((l, i) => { if (l.lift !== undefined) return;   /* poschodie určené v dátach */ const used = new Set(); for (let k = 0; k < i; k++) if (Math.hypot(P[k].x - l.x, P[k].z - l.z) < 18) used.add(P[k].lift); let v = 0; while (used.has(v)) v++; l.lift = v; }); }
 
   /* ---- textúra: jedno políčko na tabuľu */
   const rows = Math.ceil(L.length / COLS), cv = document.createElement('canvas'); cv.width = COLS * CW; cv.height = Math.max(1, rows) * CH;

@@ -73,7 +73,7 @@ export function makeProps(o) {
     const q = P[(li + 1) % P.length], rot0 = Math.atan2(q[1] - P[li][1], q[0] - P[li][0]), rd = (s) => Math.min(...roads.map((r) => lineD(c[0] - Math.sin(rot0) * s, c[1] + Math.cos(rot0) * s, r))), rot = rd(3) < rd(-3) ? rot0 + Math.PI : rot0, ux   /* šmykľavka a lavička mieria od cesty, nie do nej */
       = Math.cos(rot), uz = Math.sin(rot), at = (d) => [c[0] + ux * d, c[1] + uz * d];
     /* športové ihrisko (futbal, kind 'pitch') ani terasa nie sú detské ihrisko, hojdačka tam nepatrí */
-    if ((a.kind === 'play' || /ihrisk/.test(name)) && a.kind !== 'pitch' && !/futbal|volejbal|basket|tenis|šport|sport|golf|teras/.test(name)) {
+    if ((a.kind === 'play' || /ihrisk/.test(name)) && a.kind !== 'pitch' && !/futbal|volejbal|basket|tenis|šport|sport|golf|teras|workout|cvič/.test(name)) {
       const s = at(-2.4), t = at(2.4), wd = a.look === 'wood', RED = wd ? '#3f7fbf' : '#c9463d', YEL = wd ? '#e6d04a' : '#e2b53a', ROOF = wd ? '#6b4a33' : RED, BLU = wd ? '#5a3f2b' : '#3f7fbf';   // look: 'wood' = drevená veža a modrá hojdačka
       item(s[0], s[1], rot, [{ r: 0.045, h: 2.5, x: -1.4, y: 1.15, z: -0.55, rx: 0.42, c: RED }, { r: 0.045, h: 2.5, x: -1.4, y: 1.15, z: 0.55, rx: -0.42, c: RED }, { r: 0.045, h: 2.5, x: 1.4, y: 1.15, z: -0.55, rx: 0.42, c: RED }, { r: 0.045, h: 2.5, x: 1.4, y: 1.15, z: 0.55, rx: -0.42, c: RED },
         { r: 0.05, h: 3, y: 2.28, rz: Math.PI / 2, c: RED }, ...[-0.6, 0.6].flatMap((x) => [{ w: 0.45, h: 0.04, d: 0.2, x, y: 0.5, c: DARK }, { w: 0.015, h: 1.76, d: 0.015, x: x - 0.2, y: 1.4, c: STEEL }, { w: 0.015, h: 1.76, d: 0.015, x: x + 0.2, y: 1.4, c: STEEL }])]);
@@ -111,11 +111,15 @@ export function makeProps(o) {
     }
   });
 
-  /* ---- štrkové cesty ako dve vyjazdené koľaje v tráve (camp.json: roads[].tracks); pás medzi nimi a okolo je trávnik */
+  /* ---- štrkové cesty ako dve vyjazdené koľaje v tráve (camp.json: roads[].tracks); pás medzi nimi a okolo je trávnik.
+     Kde koľaj vedie cez plochu alebo parcelu, leží na jej povrchu (inak by ju povrch plochy zakryl): úsek sa v takom mieste rozdelí. */
   roads.filter((r) => r.tracks).forEach((r, ri) => {
     for (const sd of [-1, 1]) for (let i = 1; i < r.pts.length; i++) {
       const a = r.pts[i - 1], b = r.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.2) continue; const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, off = sd * 0.72;
-      item((a[0] + b[0]) / 2 - dz * off, (a[1] + b[1]) / 2 + dx * off, Math.atan2(dz, dx), [{ w: L + 0.45, h: 0.02, d: 0.48 + ((i * 7 + ri * 3 + (sd > 0 ? 2 : 0)) % 5) * 0.035, y: 0.03, c: (i + ri) % 2 ? '#b9af9a' : '#aea48f' }]);
+      const x0 = a[0] - dz * off, z0 = a[1] + dx * off, topAt = (s) => { const u = units.find((q) => inPoly(x0 + dx * s, z0 + dz * s, q.pts)); return u ? u.top : 0; };
+      const cuts = [0]; let prev = topAt(0.05); for (let s = 0.25; s < L; s += 0.25) { const t = topAt(s); if (t !== prev) { cuts.push(s); prev = t; } } cuts.push(L);
+      cuts.slice(1).forEach((e, k) => { const m = (cuts[k] + e) / 2, top = topAt(m);
+        item(x0 + dx * m, z0 + dz * m, Math.atan2(dz, dx), [{ w: e - cuts[k] + (cuts.length > 2 ? 0.06 : 0.45), h: 0.02, d: 0.48 + ((i * 7 + ri * 3 + (sd > 0 ? 2 : 0)) % 5) * 0.035, y: top ? top + 0.016 : 0.03, c: (i + ri) % 2 ? '#b9af9a' : '#aea48f' }]); });
     }
   });
 
