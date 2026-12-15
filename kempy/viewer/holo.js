@@ -24,7 +24,8 @@ export function makeHolo(o) {
   /* ---- zoznam tabúľ */
   const L = [];
   units.forEach((u) => {
-    const raw = CAMP.parcels.find((p) => p.id === u.id) || {}, t = CAMP.types[raw.t] || {}, busy = props.some((p) => inPoly(p[0], p[1], u.pts));
+    const raw = CAMP.parcels.find((p) => p.id === u.id) || {}, t = CAMP.types[raw.t] || {}; if (u.lodge) return;   // chatka a ubytovňa: nad budovou už je tabuľa s jej názvom
+    const busy = props.some((p) => inPoly(p[0], p[1], u.pts));
     const roof = u.unit === 'cabin' ? ((t.cabin || [])[2] || 3.4) + 1.2 : 0;          // stred pozemku chatky leží v chatke: tabuľa patrí nad strechu
     const at2 = roof ? u.c : spot(u);
     L.push({ kind: 'unit', id: u.id, x: at2[0], z: at2[1], y: roof || (busy ? 3.5 : 1.75), w: 1.9, far: 46, grow: 0.07, top: t.label || (u.unit === 'zone' ? 'Plocha' : u.unit === 'cabin' ? 'Chatka' : 'Parcela'), title: u.id, sub: '', state: '' });
