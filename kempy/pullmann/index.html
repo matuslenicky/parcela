@@ -208,7 +208,7 @@ p { margin: 0; }
 .say.ok { background: var(--rec-bg); }
 .say.warn { background: var(--tight-bg); }
 .say.no { background: var(--no-bg); }
-.say .lnk { display: flex; min-height: 40px; margin-top: 2px; }
+.say .lnk { display: flex; min-height: 44px; margin-top: 2px; }
 .exs { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
 .exs .tog.stp { grid-column: 1 / -1; }
 .tog { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px 8px 16px; border-radius: 16px; background: var(--fill); cursor: pointer; }
@@ -236,7 +236,7 @@ p { margin: 0; }
 .total { flex: 1 1 auto; min-width: 0; display: grid; }
 .total span { color: var(--muted); font-size: .8125rem; line-height: 1.3; }
 .total b { font-family: var(--font-d); font-size: 1.625rem; font-weight: 750; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bill-d summary { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--link); font-size: .9375rem; font-weight: 600; cursor: pointer; list-style: none; }
+.bill-d summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--link); font-size: .9375rem; font-weight: 600; cursor: pointer; list-style: none; }
 .bill-d summary::-webkit-details-marker { display: none; }
 .bill-d summary .i { width: 16px; height: 16px; stroke-width: 2.2; transition: rotate .25s cubic-bezier(.2, .9, .3, 1); }
 .bill-d[open] summary .i { rotate: 180deg; }
@@ -271,7 +271,7 @@ p { margin: 0; }
 .opt input:focus-visible { outline: none; }
 
 /* krok 5: odoslané */
-.done { justify-items: center; text-align: center; padding-top: 28px; }
+.pane-bd.done { justify-items: center; text-align: center; padding-top: 28px; }   /* .pane-bd.done: vnútri @media by „.pane-bd { padding: 4px … }“ prebilo odsadenie a fajka ležala pod úchytom listu */
 .done h2 { font-size: 1.625rem; font-weight: 700; letter-spacing: -.026em; }
 .done h2:focus { outline: none; }
 .done p { max-width: 34em; }
@@ -561,7 +561,7 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .chips { right: 70px; }
   .stage-lg { display: none; }
   .pane-lg { display: flex; }
-  .panel { grid-area: stage; align-self: end; max-height: calc(100% - 66px); overflow: visible; border-radius: 28px 28px 0 0; box-shadow: 0 -1px 0 var(--hair), 0 -18px 44px -18px rgba(12, 22, 17, .38); will-change: transform; }
+  .panel { grid-area: stage; align-self: end; max-height: calc(100% - var(--chips-h, 66px)); overflow: visible; border-radius: 28px 28px 0 0; box-shadow: 0 -1px 0 var(--hair), 0 -18px 44px -18px rgba(12, 22, 17, .38); will-change: transform; }
   .panel::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 260px; background: var(--card); }   /* pod listom pri pružení nesmie presvitať 3D */
   .grip { flex: none; display: grid; place-items: center; width: 112px; height: 44px; margin: 0 auto -28px; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; position: relative; z-index: 1; }   /* dotyková plocha 44 px, prekrýva len stred hornej časti hlavičky (tlačidlo Späť je vľavo) */
   .grip span { width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 72%, transparent); }
@@ -713,9 +713,10 @@ var CAMP = {"name":"Camping Pullmann","place":"Piešťany","pxPerM":10,"extent":
   function fmtDay(s, year) { var d = day(s); return d.getDate() + '. ' + MONTHS[d.getMonth()] + (year ? ' ' + d.getFullYear() : ''); }
   function fmtRange(a, b) { var x = day(a), y = day(b), sameY = x.getFullYear() === y.getFullYear(); return (sameY && x.getMonth() === y.getMonth() ? x.getDate() + '.' : fmtDay(a, !sameY)) + ' – ' + fmtDay(b, true); }
   function fmtShort(a, b) { var x = day(a), y = day(b); return x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear() ? x.getDate() + '. – ' + y.getDate() + '. ' + MONTHS[y.getMonth()] : x.getDate() + '. ' + MONTHS[x.getMonth()] + ' – ' + y.getDate() + '. ' + MONTHS[y.getMonth()]; }
-  function nightsTxt(n) { return n + (n === 1 ? ' noc' : n < 5 ? ' noci' : ' nocí'); }
-  function dosp(n) { return n + (n === 1 ? ' dospelý' : n < 5 ? ' dospelí' : ' dospelých'); }
-  function deti(n) { return n + (n === 1 ? ' dieťa' : n < 5 ? ' deti' : ' detí'); }
+  // číslo a počítané slovo ostanú na jednom riadku („2 dospelí, 1 dieťa“ sa v súhrne žiadosti lámalo za jednotkou)
+  function nightsTxt(n) { return n + (n === 1 ? ' noc' : n < 5 ? ' noci' : ' nocí'); }
+  function dosp(n) { return n + (n === 1 ? ' dospelý' : n < 5 ? ' dospelí' : ' dospelých'); }
+  function deti(n) { return n + (n === 1 ? ' dieťa' : n < 5 ? ' deti' : ' detí'); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000; return h; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -999,7 +1000,7 @@ var CAMP = {"name":"Camping Pullmann","place":"Piešťany","pxPerM":10,"extent":
     if (k === ZCAT) {
       h += '<div><p class="q">Plochy bez čísla</p><p class="fine">Miesta tu nie sú očíslované, kde budete stáť, vám ukáže recepcia pri príchode.</p></div><ul class="rows" role="list">' + ZONES.map(function (p) {
         var full = zoneFull(p), bad = !zoneAllows(p), label = (T[p.t] || {}).label || 'Plocha';
-        return '<li><button type="button" class="row' + (full ? ' full' : '') + '" data-id="' + esc(p.id) + '" aria-pressed="' + (state.sel === p.id) + '"><span class="ic" aria-hidden="true">' + esc(p.id) + '</span><span><b><span class="sr">Plocha ' + esc(p.id) + ', </span>' + esc(label) + '</b><small>asi ' + p.m2 + ' m²' + (p.power ? ' · elektrina' : '') + ' · ' + money(p.price) + '\u00a0/\u00a0noc' + (bad ? ' · nie pre ' + esc(needWord()) : '') + '</small></span><span class="occ"><span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, p.occ) + '%"></i></span>' + (full ? 'Potvrdí kemp' : p.occ + ' % obsadené') + '</span>' + ico('right', 'chev') + '</button></li>';
+        return '<li><button type="button" class="row' + (full ? ' full' : '') + '" data-id="' + esc(p.id) + '" aria-pressed="' + (state.sel === p.id) + '"><span class="ic" aria-hidden="true">' + esc(p.id) + '</span><span><b><span class="sr">Plocha ' + esc(p.id) + ', </span>' + esc(label) + '</b><small>asi ' + p.m2 + ' m²' + (p.power ? ' · elektrina' : '') + ' · ' + money(p.price) + '\u00a0/\u00a0noc' + (bad ? ' · nie pre ' + esc(needWord()) : '') + '</small></span><span class="occ"><span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, p.occ) + '%"></i></span>' + (full ? 'Potvrdí kemp' : p.occ + ' % obsadené') + '</span>' + ico('right', 'chev') + '</button></li>';
       }).join('') + '</ul>';
     } else if (k) {
       var free = freeIn(k), all = inCat(k);
@@ -1295,6 +1296,16 @@ var CAMP = {"name":"Camping Pullmann","place":"Piešťany","pxPerM":10,"extent":
 
   /* ---------- kapsule nad mapou: termín a hostia ---------- */
   var dateChip = document.getElementById('dateChip'), crewChip = document.getElementById('crewChip');
+  /* list nesmie zakryť kapsule: na telefóne so šírkou 360 px alebo pri termíne cez dva mesiace sa zalomia do dvoch riadkov
+     a vysoký list (žiadosť, plochy) prekryl kapsulu hostí. Najvyššia poloha listu sa riadi spodkom kapsúl (jeden riadok: 12 + 46 + 8 px). */
+  var chipsEl = dateChip.parentNode, chipsH = 0;
+  function chipsRoom() {
+    if (!chipsEl.offsetHeight) return;   // v izbe parcely sú kapsule skryté
+    var h = chipsEl.offsetTop + chipsEl.offsetHeight + 8; if (h === chipsH) return; chipsH = h;
+    panel.style.setProperty('--chips-h', h + 'px');
+    if (sheetOn() && sheet.peek) { sheetStop(); sheet.target = peekMax(); sheetSet(sheet.target); }
+  }
+  if (window.ResizeObserver) new ResizeObserver(chipsRoom).observe(chipsEl);
   function paintChips() {
     var dt = fmtShort(state.from, state.to), cr = state.kids ? state.guests + ' + ' + deti(state.kids) : dosp(state.guests);
     var dh = ico('cal') + '<span>' + dt + '</span><small>' + nightsTxt(NIGHTS) + '</small>' + ico('down', 'dn'), ch = ico('user') + '<span>' + cr + '</span>' + ico('down', 'dn');
@@ -1321,6 +1332,10 @@ var CAMP = {"name":"Camping Pullmann","place":"Piešťany","pxPerM":10,"extent":
   }
   document.querySelectorAll('dialog').forEach(function (dlg) {
     dlg.addEventListener('click', function (e) { if (e.target === dlg || (e.target.closest && e.target.closest('[data-close]'))) dlg.close(); });   // ťuknutie vedľa okna ho zavrie
+    dlg.addEventListener('close', function () {   // tlačidlo, ktoré okno otvorilo, mohlo medzitým zmiznúť („Upraviť hostí“ po zmene počtu): fokus neostane na <body>
+      var a = document.activeElement; if (a && a !== document.body) return;
+      var h = pane.querySelector('h2'); if (h) h.focus({ preventScroll: true });
+    });
   });
 
   // kalendár: prvé ťuknutie príchod, druhé odchod; šípky, PageUp/PageDown a Home/End pre klávesnicu (jeden deň v poradí tabulátora)
