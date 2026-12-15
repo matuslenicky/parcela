@@ -53,19 +53,22 @@ figure { margin: 0; } figure img { display: block; width: 100%%; height: auto; b
   var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  var st = { yaw: 0, pitch: -0.05, fov: 1.2, v: 0, ready: false };
+  var st = { yaw: 0, pitch: -0.05, zoom: 1, v: 0, ready: false };
+  // uhol pohľadu na dlhšej strane obrazovky 78° (širší objektív): pri pevnom zvislom uhle mala široká obrazovka ~108° a kraje sa pri otáčaní naťahovali
+  var LONG = Math.tan(78 * Math.PI / 360);
+  function half(w, h) { var t = LONG / st.zoom; return w >= h ? [t, t * h / w] : [t * w / h, t]; }
   function draw() {
     if (!st.ready) return;
     var dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    gl.viewport(0, 0, w, h); var tv = Math.tan(st.fov / 2);
-    gl.uniform1f(U.yaw, st.yaw); gl.uniform1f(U.pitch, st.pitch); gl.uniform1f(U.tv, tv); gl.uniform1f(U.th, tv * w / h);
+    gl.viewport(0, 0, w, h); var t = half(w, h);
+    gl.uniform1f(U.yaw, st.yaw); gl.uniform1f(U.pitch, st.pitch); gl.uniform1f(U.th, t[0]); gl.uniform1f(U.tv, t[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   var im = new Image(); im.onload = function () { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); st.ready = true; draw(); }; im.src = '%(p)s';
   addEventListener('resize', draw);
   var drag = null, raf = 0;
-  function perPx() { return 2 * Math.atan(Math.tan(st.fov / 2) * cv.clientWidth / cv.clientHeight) / cv.clientWidth; }
+  function perPx() { return 2 * Math.atan(half(cv.clientWidth, cv.clientHeight)[0]) / cv.clientWidth; }
   cv.addEventListener('pointerdown', function (e) { cancelAnimationFrame(raf); st.v = 0; drag = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, touch: e.pointerType !== 'mouse', on: e.pointerType === 'mouse' }; if (drag.on) cv.setPointerCapture(e.pointerId); hint.classList.add('gone'); });
   cv.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -76,7 +79,7 @@ figure { margin: 0; } figure img { display: block; width: 100%%; height: auto; b
   });
   function end() { if (!drag) return; drag = null; var last = performance.now(); raf = requestAnimationFrame(function f(now) { var dt = Math.min(50, now - last); last = now; st.yaw += st.v * dt / 1000; st.v *= Math.pow(0.996, dt); draw(); if (Math.abs(st.v) > 0.02) raf = requestAnimationFrame(f); }); }
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); st.fov = Math.max(0.5, Math.min(1.6, st.fov * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); st.zoom = Math.max(0.7, Math.min(2.3, st.zoom * Math.exp(-e.deltaY * 0.001))); draw(); }, { passive: false });
   cv.addEventListener('keydown', function (e) { var s = { ArrowLeft: -0.15, ArrowRight: 0.15 }[e.key]; if (s) { st.yaw += s; draw(); e.preventDefault(); } });
 })();
 </script></body></html>''' % {'t': title, 'p': P, 's': S}
