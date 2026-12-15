@@ -9,6 +9,11 @@ kempy/*/
 kempy/models/out/
 !kempy/katalog/
 
+# fotorealistické zábery (Blender Cycles): skripty v gite, stiahnuté CC0 modely a výstupy len na disku
+!kempy/foto/
+kempy/foto/assets/
+kempy/foto/out/
+
 # zverejnená ukážka Pullmann (21. 11. 2026): len stránka a 3D prehliadka, podklady ostávajú na disku
 !kempy/pullmann/
 kempy/pullmann/*

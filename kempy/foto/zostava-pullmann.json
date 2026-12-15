@@ -1,0 +1,9 @@
+[
+  {"parcel": "M1", "kind": "caravan", "model": "hobby495", "x": 0.7, "y": -0.6, "rot": 90, "awning": true},
+  {"parcel": "M1", "kind": "car", "model": "octaviacombi", "x": -1.9, "y": 3.4, "rot": 90},
+  {"parcel": "M3", "kind": "motorhome", "model": "sunlightt58", "x": 0.3, "y": 0.2, "rot": 90, "awning": true},
+  {"parcel": "M4", "kind": "tent", "model": "vail4", "x": 0.2, "y": -1.6, "rot": 0},
+  {"parcel": "M4", "kind": "car", "model": "duster", "x": -0.2, "y": 3.3, "rot": 90},
+  {"parcel": "M5", "kind": "caravan", "model": "troll530", "x": 0.5, "y": 0.1, "rot": 90, "awning": false},
+  {"parcel": "M5", "kind": "car", "model": "kodiaq", "x": -1.8, "y": 3.6, "rot": 90}
+]
