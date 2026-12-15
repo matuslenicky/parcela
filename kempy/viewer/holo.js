@@ -86,7 +86,8 @@ export function makeHolo(o) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); geo.setAttribute('par', new THREE.BufferAttribute(par, 4)); geo.setAttribute('vis', new THREE.BufferAttribute(vis, 1)); geo.setIndex(idx);
   const U = { map: { value: tex }, uTime: { value: 0 }, uShow: { value: 1 }, uNear: { value: 1 } };
   const mat = new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    uniforms: U, transparent: true, depthWrite: false, depthTest: false,   /* tabule v prehľade navrchu: koruny stromov ich na telefóne zhora prekrajovali (video z iPhonu 15. 12.); prekryv medzi sebou rieši declutter. Pri chôdzi main.js depthTest zapne, inak by svietili cez budovy */
+    side: THREE.DoubleSide, fog: false,
     vertexShader: [
       'attribute vec3 center, tint; attribute vec2 corner; attribute vec4 par; attribute float vis; uniform float uNear; varying vec2 vUv; varying vec3 vTint; varying float vA, vBeam;',
       'void main(){',

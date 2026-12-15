@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
+import { touchMap } from './touchmap.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeEnv } from './env.js';
@@ -224,7 +225,8 @@ function mount(host, api) {
       const flat = /^(teren|voda|jazero|plocha|cesta|kruhovy|parcela)/.test(n), label = /^stitok/.test(n);
       o.userData.tree = /^stromy/.test(n); o.userData.noGrass = /^parcela/.test(n) && CAMP.parcelStyle !== 'lawn';   // parcela na trávniku je trávnik: steblá rastú aj na nej
       o.receiveShadow = !label; o.castShadow = !flat && !label;
-      if (label) { o.renderOrder = 5; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; }); }
+      if (label) { o.renderOrder = 5; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.transparent = true; labelMats.add(m); }); labelsOver = null; }   /* slučka beží už pred načítaním modelu: hĺbkový test štítkov nastaví znova v najbližšej snímke.
+         transparent (nepriehľadnosť ostáva 1): štítok sa kreslí až po farebných plochách parciel (renderOrder 2 a 4); bez hĺbkového testu by ho inak prefarbili */
       if (flat) ground.push(o);
     });
     /* vozidlá: desiatky malých sietí (karoséria po materiáloch, kolesá) zlúčiť do jednej siete na materiál */
@@ -265,7 +267,7 @@ function mount(host, api) {
   /* ovládanie podľa režimu. Na dotyk dva prsty len približujú (v prehľade aj posúvajú), neotáčajú: pri priblížení sa mapa stáčala a nakláňala
      a ľudia sa v nej strácali (spätná väzba z mobilu 11. 12. 2026). Prehľad: jeden prst posúva. Pri parcele: jeden prst otáča okolo nej. */
   function mapCtl() {
-    controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = THREE.TOUCH.PAN; controls.touches.TWO = THREE.TOUCH.DOLLY_PAN; controls.enablePan = true;
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN; controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE; controls.touches.ONE = touch ? -1 : THREE.TOUCH.PAN; controls.touches.TWO = touch ? -1 : THREE.TOUCH.DOLLY_PAN; controls.enablePan = true;   // dotyk v prehľade: touchmap.js
     controls.zoomToCursor = true; controls.minDistance = 8; controls.maxDistance = SPAN * 1.7; controls.maxPolarAngle = POLAR; controls.rotateSpeed = 0.6;
   }
   function orbitCtl(min) {                 // izba parcely a žiadosť: posúvať sa nedá (enablePan), parcela ostáva v strede; dva prsty len približujú
@@ -273,6 +275,8 @@ function mount(host, api) {
     controls.zoomToCursor = false; controls.minDistance = min; controls.maxPolarAngle = ROOM_LOW; controls.rotateSpeed = 1;
   }
   mapCtl();
+  const labelMats = new Set(); let labelsOver = null;
+  const tmap = touchMap({ el: renderer.domElement, camera, controls, active: () => ready && mode === 'map' && !solo && controls.enabled && controls.touches.ONE === -1, onStart: () => { anim = null; } });
   controls.addEventListener('change', () => {
     const t = controls.target; t.y = 0;
     const u = (mode === 'room' && byId[roomId]) || (solo && byId[solo]);   // v izbe parcely a pri žiadosti sa pohľad drží pri parcele
@@ -304,7 +308,7 @@ function mount(host, api) {
     hint.classList.remove('c3-legend');
     hint.textContent = mode === 'walk'
       ? (touch ? 'Ťahaním sa rozhliadnete. Ťuknutím na zem tam prejdete.' : 'Ťahaním sa rozhliadnete, kliknutím na zem tam prejdete. Šípky alebo W A S D: chôdza.')
-      : (touch ? 'Jeden prst posúva, dva prsty približujú. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
+      : (touch ? 'Jeden prst posúva, dvoma prstami priblížite a otočíte, potiahnutím dvoch prstov nahor nakloníte. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
   }
   function update() {                      // stav jednotiek zo stránky -> farby v 3D
     if (!ready) return;
@@ -384,9 +388,10 @@ function mount(host, api) {
     }
     { const bk = card.querySelector('.c3-book'); if (bk.dataset.t === undefined) bk.dataset.t = bk.textContent; bk.textContent = i.go || bk.dataset.t; }   // vlastný text tlačidla (plná plocha: otázka na kemp)
     card.querySelector('.c3-book').hidden = !i.ok; card.querySelector('.c3-fit').hidden = !(i.room !== undefined ? i.room : i.ok) || byId[id].unit === 'cabin';
+    { const ft = card.querySelector('.c3-fit'); if (ft.dataset.t === undefined) ft.dataset.t = ft.textContent; ft.textContent = i.fit || ft.dataset.t; }   // plocha bez čísla: „Vybrať, s čím prídete“
     if (CATS) {                            // riadok „Doplnky a zostava“ zbalenej karty na telefóne: koľko doplnkov je zapnutých
       const xs = (i.ok && i.extras) || [], on = xs.filter((x) => x.on).length, fit = !card.querySelector('.c3-fit').hidden, more = card.querySelector('.c3-more');
-      more.hidden = !xs.length && !fit; more.querySelector('b').textContent = xs.length ? (fit ? 'Doplnky a zostava' : 'Doplnky') : 'Zariadiť parcelu';
+      more.hidden = !xs.length && !fit; more.querySelector('b').textContent = xs.length ? (fit ? (byId[id].unit === 'zone' ? 'Doplnky a s čím prídete' : 'Doplnky a zostava') : 'Doplnky') : (byId[id].unit === 'zone' ? 'S čím prídete' : 'Zariadiť parcelu');
       more.querySelector('em').textContent = xs.length ? (on === 0 ? 'žiadne' : on === 1 ? '1 zapnutý' : on < 5 ? on + ' zapnuté' : on + ' zapnutých') : '';
       if (card.dataset.id !== id) { card.dataset.id = id; sheetOpen(false, true); }   // iná parcela: karta začína zbalená
     }
@@ -487,8 +492,14 @@ function mount(host, api) {
     else orbitBy(b.dataset.v === 'l' ? -Math.PI / 4 : Math.PI / 4);
   });
   controls.addEventListener('change', () => { if (mode === 'room' && !anim) { const top = controls.getPolarAngle() < 0.12; if (top !== (topBtn.textContent === '3D')) syncView(top); } });   // po ručnom naklonení (aj počas dobehu) nápis sedí so skutočným pohľadom
+  /* plocha bez čísla (voľné státie, stanová lúka): presné miesto prideľuje recepcia, v izbe si hosť poskladá zostavu na vzorovom mieste 10 × 10 m
+     v strede plochy; stanová lúka (allow bez karavanu a obytného auta) neponúkne záložku Obytné */
+  const ZONE_SPOT = 10;
+  function roomRaw(u, raw) { return u.unit === 'zone' ? { w: ZONE_SPOT * S, h: ZONE_SPOT * S, ang: 0, allow: (CAMP.types[raw.t] || {}).allow || null } : raw; }
   function enterRoom(id) {
-    const u = byId[id], raw = CAMP.parcels.find((p) => p.id === id); if (!u || !raw || !ready || u.unit === 'cabin') return;
+    const u = byId[id], raw0 = CAMP.parcels.find((p) => p.id === id); if (!u || !raw0 || !ready || u.unit === 'cabin') return;
+    const raw = roomRaw(u, raw0);
+    tmap.stop();                           // dobeh posunu mapy sa pri vstupe do izby zastaví
     if (mode === 'walk') setMode('map');
     if (solo) hideUnit(true);
     api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
@@ -716,6 +727,11 @@ function mount(host, api) {
       controls.update();
     }
     sky.tick(mdt, camera);
+    { const over = mode === 'map' && !solo;   /* čísla parciel a písmená plôch v prehľade navrchu: koruny stromov ich zhora zakrývali (iPhone 15. 12.); v izbe a pri chôdzi normálne */
+      if (over !== labelsOver) { labelsOver = over; labelMats.forEach((m) => { m.depthTest = !over; }); holo.mesh.material.depthTest = !over; } }   // tabule miest tiež: pri chôdzi by inak svietili cez budovy
+    { /* blízka rovina orezania podľa vzdialenosti: z diaľky sa zem, plochy a obrysy parciel (pár cm nad sebou) na telefóne trhali (z-fighting) */
+      const nr = mode === 'walk' ? 0.3 : clamp(camera.position.distanceTo(controls.target) / 50, 0.3, 4);
+      if (Math.abs(nr - camera.near) > camera.near * 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
     holo.tick(dt, mode === 'walk' || camera.position.distanceTo(controls.target) < 75 ? 1 : 0, mode !== 'room' && !solo);
     if (holo.mesh.visible) holo.declutter(camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight, dt);
     if (grass) { const w = mode === 'walk'; if (w) grass.update(walk.x, walk.z, 0, mdt); else grass.update(controls.target.x, controls.target.z, mode === 'room' ? 999 : camera.position.distanceTo(controls.target), mdt);   /* v izbe parcely sa steblá nekreslia, aby neprerastali cez mriežku a položené veci */ }
@@ -725,7 +741,7 @@ function mount(host, api) {
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();
   const view = { ok: true, setHour, startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } },
-    state: () => ({ mode, ready, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0 }),
+    state: () => ({ mode, ready, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), tgt: controls.target.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0 }),
     destroy() { pause(); clearTimeout(envT);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky
         if (o.geometry) o.geometry.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => { Object.keys(m).forEach((k) => { if (m[k] && m[k].isTexture) m[k].dispose(); }); m.dispose(); }); });
