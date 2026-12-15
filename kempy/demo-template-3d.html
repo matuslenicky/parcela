@@ -468,13 +468,28 @@ p { margin: 0; }
 
 /* úvodná plocha: vľavo text na farbe značky, vpravo záber z 3D prehliadky, ktorý do nej plynule prechádza (na telefóne je text pod obrázkom) */
 .hero { padding-top: 4px; }
-.hero-card { position: relative; isolation: isolate; display: flex; align-items: flex-start; min-height: clamp(460px, 47vw, 640px); overflow: hidden; border-radius: 36px; background: var(--sign-deep); box-shadow: var(--sh-2); }
-.hero-pic { position: absolute; inset: 0 0 0 32%; display: block; }
-.hero-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 64% 50%; }
-.hero-card::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, var(--sign-deep) 32%, color-mix(in srgb, var(--sign-deep) 86%, transparent) 43%, color-mix(in srgb, var(--sign-deep) 40%, transparent) 55%, transparent 68%), linear-gradient(0deg, rgba(8, 20, 14, .34), rgba(8, 20, 14, 0) 30%); }
-.hero-txt { position: relative; z-index: 1; max-width: 580px; padding: clamp(30px, 4.6vw, 64px); color: #fff; }
+/* text stojí vždy na plnej tmavej ploche, obrázok má vlastný stĺpec a do plochy sa len rozplynie: biely text nikdy neleží na zábere kempu
+   (predtým pri 761 – 960 px a na telefóne na šírku kontrast 1,9 – 3,7 : 1) */
+.hero-card { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 48fr) minmax(0, 52fr); align-items: center; min-height: clamp(460px, 44vw, 620px); overflow: hidden; border-radius: 36px; background: var(--sign-deep); box-shadow: var(--sh-2); }
+.hero-pic { position: relative; grid-column: 2; grid-row: 1; align-self: stretch; display: block; margin-left: -12%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%); mask-image: linear-gradient(90deg, transparent, #000 26%); }
+.hero-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
+
+.hero-txt { position: relative; z-index: 1; grid-column: 1; grid-row: 1; max-width: 600px; padding: clamp(30px, 4.6vw, 64px); padding-bottom: calc(clamp(30px, 4.6vw, 64px) + 46px); color: #fff; }   /* + 46 px: panel s termínom zasahuje do spodku karty */
+/* tablet na výšku: obrázok hore cez celú šírku, text pod ním; telefón na šírku: dva stĺpce, ale nižšie */
+@media (max-width: 1000px) and (orientation: portrait) {
+  .hero-card { grid-template-columns: 1fr; min-height: 0; }
+  .hero-pic { grid-column: 1; grid-row: 1; margin: 0; aspect-ratio: 16 / 9; -webkit-mask-image: none; mask-image: none; }
+  .hero-txt { grid-row: 2; max-width: 640px; padding: 30px 34px 82px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .hero-card { min-height: 0; border-radius: 28px; }
+  .hero-txt { padding: 24px 26px 74px; }
+  .hero h1 { font-size: 2rem; }
+  .hero-lead { margin-top: 12px; font-size: 1rem; }
+  .hero-btns { margin-top: 18px; }
+}
 .hero-txt .eyebrow { color: rgba(255, 255, 255, .84); }
-.hero h1 { margin-top: 14px; font-size: clamp(2.25rem, 4.7vw, 3.875rem); line-height: 1.02; letter-spacing: -.036em; text-wrap: balance; }
+.hero h1 { margin-top: 14px; font-size: clamp(2.25rem, 4.2vw, 3.5rem); line-height: 1.02; letter-spacing: -.036em; text-wrap: balance; }
 .hero-lead { margin-top: 18px; max-width: 29em; color: rgba(255, 255, 255, .92); font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); line-height: 1.45; text-wrap: pretty; }
 .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .btn-hero { background: #fff; color: #14201b; }
@@ -595,14 +610,14 @@ p { margin: 0; }
 @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
   .by { display: none; }   /* že ide o ukážku od ML&T, hovorí pás nad hlavičkou aj pätička */
-  .hero-card { flex-direction: column; min-height: 0; border-radius: 28px; }
-  .hero-pic { position: relative; inset: auto; width: 100%; aspect-ratio: 4 / 3; }
+  .hero-card { grid-template-columns: 1fr; min-height: 0; border-radius: 28px; }
+  .hero-pic { grid-column: 1; grid-row: 1; margin: 0; width: 100%; aspect-ratio: 4 / 3; -webkit-mask-image: none; mask-image: none; }
+  .hero-txt { grid-row: 2; }
   .bar .seg { display: grid; }
   /* spodný panel: bez plánu parcely (či sa hosť zmestí, hovorí štítok), aby bol súčet aj tlačidlo vidno naraz;
      tlačidlo žiadosti drží pri spodnom okraji, aj keď je účet dlhší než panel */
   .panel.sheet .mini, .panel.sheet .pay-note { display: none; }
   .panel.sheet > .btn-sign { position: sticky; bottom: 4px; z-index: 2; flex: none; box-shadow: 0 0 0 10px color-mix(in srgb, var(--elev) 94%, transparent), 0 -18px 18px 4px color-mix(in srgb, var(--elev) 80%, transparent); }
-  .hero-card::after { display: none; }
   .hero-txt { max-width: none; padding: 22px 20px 26px; }
   .hero-btns .btn { width: 100%; }
   .bar { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 0 0; padding: 14px; border-radius: 24px; }
@@ -708,8 +723,8 @@ p { margin: 0; }
 .c3-book-mode .c3-top { right: 150px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .c3-cats { display: inline-flex; gap: 2px; padding: 3px; border-radius: 18px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
 .c3-cats button { display: grid; justify-items: center; align-content: center; min-width: 78px; min-height: 50px; padding: 4px 12px; border: 0; border-radius: 15px; background: transparent; color: var(--muted); font: inherit; line-height: 1.15; cursor: pointer; }
-.c3-cats b { font-family: var(--font-d); font-size: 1.1875rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
-.c3-cats span { font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.c3-cats b { font-family: var(--font-d); font-size: 1.1875rem; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--ink); }
+.c3-cats span { margin-top: 2px; font-size: .75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .c3-cats button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .c3-cats button[aria-pressed="true"] b { color: var(--paper); }
 .c3-cats button:active { transform: scale(.96); }
@@ -757,7 +772,91 @@ p { margin: 0; }
   .c3-book-mode .c3-sw { min-height: 46px; }
   .c3-book-mode .c3-card .btn { min-height: 48px; }
 }
-@media (max-width: 380px) { .c3-cats button { min-width: 66px; padding: 4px 8px; } }
+/* úzky telefón: štyri veľkosti v jednom riadku (segmentový prepínač sa nesmie lámať), menší popis počtu */
+@media (max-width: 430px) {
+  .c3-book-mode .c3-top { left: 10px; right: 66px; }
+  .c3-cats { display: flex; flex-wrap: nowrap; width: 100%; }
+  .c3-cats button { flex: 1 1 0; min-width: 0; padding: 4px 3px; }
+  .c3-cats b { font-size: 1.0625rem; }
+  .c3-cats span { font-size: .6875rem; letter-spacing: -.01em; }
+}
+/* karta parcely na telefóne a na nízkom okne = spodný list s úchytom (správanie v viewer/main.js): zbalená zaberá najviac tretinu výšky
+   a ukáže parcelu, cenu a hlavné tlačidlo; doplnky a zariadenie parcely sú o úroveň hlbšie (riadok „Doplnky a zostava“ alebo ťah úchytom nahor) */
+.c3-grip, .c3-more { display: none; }
+@media (max-width: 760px), (max-height: 480px) {
+  .c3-book-mode .c3-card { padding-top: 0; }
+  .c3-book-mode .c3-grip { display: grid; place-items: center; height: 30px; margin: 0 -16px -8px; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; }
+  .c3-grip span { width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 72%, transparent); }   /* aspoň 3 : 1 voči pozadiu (WCAG 1.4.11) */
+  .c3-grip:active { cursor: grabbing; }
+  .c3-book-mode .c3-x { top: 10px; right: 8px; }
+  .c3-book-mode .c3-card:not(.open) :is(.c3-ex, .c3-fit) { display: none; }
+  .c3-book-mode .c3-card:not(.open) .c3-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .c3-book-mode .c3-more { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px 0 16px; border: 0; border-radius: 16px; background: var(--fill); color: var(--ink); font: inherit; font-size: .9375rem; font-weight: 600; text-align: left; cursor: pointer; transition: scale .1s ease-out; }
+  .c3-more b { flex: 1; min-width: 0; font-weight: 600; }
+  .c3-more em { color: var(--muted); font-style: normal; font-weight: 500; white-space: nowrap; }
+  .c3-more svg { width: 18px; height: 18px; flex: none; color: var(--muted); transition: rotate .3s cubic-bezier(.2, .9, .3, 1); rotate: 0deg; }
+  .c3-card.open .c3-more svg { rotate: 180deg; }
+  .c3-more:active { scale: .98; }
+  .c3-book-mode .c3-card .c3-f { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .c3-book-mode .c3-card.open { max-height: calc(100% - 24px); overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (prefers-reduced-motion: reduce) { .c3-more svg, .c3-more { transition: none; } .c3-more:active { scale: none; } }
+/* ===== izba parcely, katalóg áut a vecí (apple-design, 15. 12. 2026) =====
+   odozva už pri stlačení (karta, záložka, tlačidlo sa jemne stlačí), vodorovné zoznamy dosadajú na začiatok karty, okraj zoznamu sa rozplýva
+   namiesto tvrdého orezu, pridaná vec krátko „pruží“ (pridanie potvrdí aj zväčšené číslo pri záložke Na parcele). */
+.c3r-card, .c3r-tabs button, .c3r-subs button, .c3r-pick, .c3r-acts button, .c3r-back, .c3r-done { transition: scale .12s ease-out, background-color .2s ease, box-shadow .2s ease; }
+.c3r-card:active, .c3r-pick:active { scale: .97; transform: none; }   /* transform: none: staršie pravidlo stlačenia (transform: scale) by sa so scale násobilo */
+.c3r-tabs button:active, .c3r-subs button:active, .c3r-acts button:active, .c3r-back:active, .c3r-done:active { scale: .95; transform: none; }
+.c3r-card.pop .c3r-add { animation: c3r-pop .42s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes c3r-pop { 0% { scale: 1; } 35% { scale: 1.32; background: var(--ok); } 100% { scale: 1; } }
+.c3r-tabs button[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.c3r-grip { display: none; }
+.c3r-hint { transition: opacity .5s ease, translate .5s ease; }
+.c3r-hint.quiet { opacity: 0; translate: 0 -6px; }
+.c3r-title strong { letter-spacing: -.02em; }
+@media (max-width: 760px) {
+  .c3r-panel { position: relative; border-top: 0; border-radius: 22px 22px 0 0; background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); box-shadow: inset 0 1px 0 var(--edge, rgba(255, 255, 255, .6)), 0 -1px 0 var(--hair), 0 -16px 40px -22px rgba(26, 42, 33, .45); }
+  .c3r-grip { position: relative; z-index: 1; display: grid; place-items: center; height: 24px; margin: 0 0 -8px; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; }   /* 24 px (WCAG 2.5.8), spodných 8 px leží na hornom okraji záložiek, nie na tlačidlách */
+  .c3r-grip span { width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 72%, transparent); }
+  .c3r-grip:active { cursor: grabbing; }
+  .c3r-panel.shut .c3r-subs, .c3r-panel.shut .c3r-cards { display: none; }
+  .c3r-panel.shut .c3r-tabs { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .c3r-cards:not(.kit) { scroll-snap-type: x mandatory; scroll-padding-inline: 12px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .c3r-card { scroll-snap-align: start; }
+  .c3r-tabs, .c3r-subs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .c3r-hint { padding: 7px 12px; border-radius: 999px; font-weight: 600; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c3r-card, .c3r-tabs button, .c3r-subs button, .c3r-pick, .c3r-acts button, .c3r-back, .c3r-done, .c3r-hint { transition: none; }
+  .c3r-card:active, .c3r-pick:active, .c3r-tabs button:active, .c3r-subs button:active, .c3r-acts button:active, .c3r-back:active, .c3r-done:active { scale: none; }
+  .c3r-card.pop .c3r-add { animation: none; }
+  .c3r-hint.quiet { translate: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .c3r-panel { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* telefón na šírku (nízke okno): katalóg je stĺpec vľavo a parcela má celú zvyšnú výšku; záložky a druhy v jednom posuvnom riadku, veci v dvoch stĺpcoch */
+@media (max-height: 480px) and (orientation: landscape) {
+  .c3r { grid-template: "bar bar" auto "panel tool" minmax(0, 1fr) / minmax(250px, 300px) minmax(0, 1fr); }
+  .c3r-panel { max-height: none; border-top: 0; border-right: 1px solid var(--hair); border-radius: 0; box-shadow: none; background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .c3r-grip { display: none; }
+  .c3r-bar { padding: 4px 8px; }
+  .c3r-tabs, .c3r-subs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .c3r-tabs { padding: 8px 10px 4px; }
+  .c3r-subs { padding: 0 10px 6px; }
+  .c3r-cards, .c3r-cards:not(.kit) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; -webkit-mask-image: none; mask-image: none; padding: 2px 10px 10px; }
+  .c3r-cards.kit { display: block; max-height: none; }
+  .c3r-card { flex: none; display: grid; }
+  .c3r-card img { min-height: 0; }
+}
+
+/* telefón na šírku: karta vpravo dole (vľavo hore ostáva prepínač veľkostí), zbalená bez riadku s rozmermi, aby nesiahala na tlačidlo „Celý kemp“ */
+@media (max-height: 480px) and (orientation: landscape) {
+  .c3-book-mode .c3-card { left: auto; right: 12px; width: min(380px, 54%); transform-origin: 100% 100%; }
+  .c3-book-mode .c3-card:not(.open) .c3-f { display: none; }
+  .c3-book-mode .c3-card { gap: 6px; padding-bottom: 12px; }
+  .c3-book-mode .c3-more { min-height: 44px; }
+  .c3-book-mode .c3-card .btn { min-height: 44px; }
+}
+
 @media (max-height: 480px) { .c3-book-mode .c3-card { bottom: 12px; max-height: calc(100% - 24px); overflow-y: auto; } .c3-book-mode .c3-note { display: none; } }
 @media (prefers-contrast: more) { .cat, .chosen, .alt-box, .tog, .c3-sw { outline: 1px solid var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .cat, .tog input::after, .c3-sw input::after { transition: none; } }

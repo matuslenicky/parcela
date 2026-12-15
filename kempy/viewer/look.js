@@ -163,7 +163,7 @@ export function buildTrees(CAMP) {
     list.forEach((t, i) => {
       const rad = Math.max(0.6, t[2] / S), h = Math.max(rad * 1.6, t[3]), x = (t[0] - OX) / S, z = (t[1] - OY) / S, clear = h > 3 ? Math.min(3.2, Math.max(1.5, h * 0.32)) : h * 0.3, sy = Math.max(rad * 0.42, (h - clear) / 2), yc = clear + sy * 0.95;
       q.setFromAxisAngle(up, r() * 6.28); m4.compose(new THREE.Vector3(x, yc, z), q, new THREE.Vector3(rad * 1.12, sy, rad * 1.12)); im.setMatrixAt(i, m4); cards.setMatrixAt(i, m4); br.setMatrixAt(i, m4);
-      c.set(t[4] === 'red' ? 0x8e4a3a : GREENS[Math.floor(r() * GREENS.length)]).multiplyScalar(0.9 + r() * 0.22); cards.setColorAt(i, c); c.multiplyScalar(0.84); im.setColorAt(i, c);   // vnútro koruny je tmavšie než lístie na povrchu
+      c.set(t[4] === 'red' ? 0x6a2e3c : GREENS[Math.floor(r() * GREENS.length)]).multiplyScalar(0.9 + r() * 0.22); cards.setColorAt(i, c); c.multiplyScalar(0.84); im.setColorAt(i, c);   // vnútro koruny je tmavšie než lístie na povrchu
       const tr = trunkRadius(t, S); m4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(tr, yc, tr)); trunk.setMatrixAt(ti++, m4);
     });
     im.castShadow = im.receiveShadow = true; im.userData.tree = true; im.frustumCulled = false; grp.add(im);

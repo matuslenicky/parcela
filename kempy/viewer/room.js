@@ -49,11 +49,44 @@ export function createRoom(o) {
     + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="Otočiť o 90 stupňov">' + ico('rotr') + '</button>'
     + '<button type="button" data-a="flip" aria-label="Dať na druhú stranu">' + ico('flip') + '</button>'
     + '<button type="button" data-a="bin" aria-label="Odstrániť z parcely">' + ico('bin') + '</button></div></div>'
-    + '<div class="c3r-panel"><div class="c3r-tabs" role="group" aria-label="Čo chcete pridať"></div><div class="c3r-subs" role="group" aria-label="Druh"></div><div class="c3r-cards"></div></div>'
+    + '<div class="c3r-panel"><button type="button" class="c3r-grip" aria-expanded="true" aria-label="Katalóg vecí: zbaliť alebo rozbaliť"><span></span></button><div class="c3r-tabs" role="group" aria-label="Čo chcete pridať"></div><div class="c3r-subs" role="group" aria-label="Druh"></div><div class="c3r-cards"></div></div>'
     + '<p class="c3r-hint"></p><p class="sr c3r-say" role="status"></p>';
   host.appendChild(ui);
   const $ = (s) => ui.querySelector(s), tool = $('.c3r-tool'), cards = $('.c3r-cards'), tabsEl = $('.c3r-tabs'), subsEl = $('.c3r-subs'), panel = $('.c3r-panel');
   const say = (t) => { $('.c3r-say').textContent = ''; setTimeout(() => { $('.c3r-say').textContent = t; }, 30); };
+  const slim = matchMedia('(max-width: 400px)'), narrow = matchMedia('(max-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* katalóg na telefóne = spodný list s úchytom (apple-design): ťuknutím alebo ťahom sa zbalí na riadok záložiek a uvoľní pohľad na parcelu.
+     Ťah ide 1:1 s prstom, za dorazom pruží, po pustení rozhodne premietnutý koniec pohybu; pružina (odozva 0,3 s) ide z aktuálnej polohy rýchlosťou prsta. */
+  const grip = $('.c3r-grip'); let pRaf = 0, py = 0, pv = 0, pg = null, pAt = 0;
+  const pput = (q) => { py = q; panel.style.translate = Math.abs(q) < 0.3 ? '' : '0 ' + q.toFixed(1) + 'px'; };
+  const psettle = (vel) => {
+    cancelAnimationFrame(pRaf); pv = vel || 0; if (calm.matches) { pput(0); return; }
+    const w = 2 * Math.PI / 0.3, z = Math.abs(pv) > 500 ? 0.85 : 1; let last = performance.now();
+    const step = (now) => { const dt = Math.min(0.032, (now - last) / 1000); last = now; pv += (-w * w * py - 2 * z * w * pv) * dt; pput(py + pv * dt);
+      if (Math.abs(py) < 0.4 && Math.abs(pv) < 6) { pput(0); return; } pRaf = requestAnimationFrame(step); };
+    pRaf = requestAnimationFrame(step);
+  };
+  function fold(shut, vel) {
+    const t0 = panel.getBoundingClientRect().top; panel.classList.toggle('shut', !!shut); grip.setAttribute('aria-expanded', String(!shut));
+    if (!narrow.matches || ui.hidden) { cancelAnimationFrame(pRaf); pput(0); return; }
+    pput(0); const t1 = panel.getBoundingClientRect().top; pput(t0 - t1); psettle(vel);
+  }
+  grip.addEventListener('pointerdown', (e) => { if (!narrow.matches) return; cancelAnimationFrame(pRaf); pg = { id: e.pointerId, y0: e.clientY - py, hist: [[e.timeStamp, e.clientY]], moved: false }; grip.setPointerCapture(e.pointerId); });
+  grip.addEventListener('pointermove', (e) => {
+    if (!pg || e.pointerId !== pg.id) return; let d = e.clientY - pg.y0; if (Math.abs(d) > 6) pg.moved = true;
+    const shut = panel.classList.contains('shut'), lim = shut ? -1 : 1, h = 160;          // zbalený list sa dá ťahať len nahor, rozbalený len nadol; opačne pruží
+    if (d * lim < 0) { const m = Math.abs(d); d = Math.sign(d) * (m * h * 0.55) / (h + 0.55 * m); }   // rubber band: čím ďalej za doraz, tým menej list nasleduje prst
+    pput(d); pg.hist.push([e.timeStamp, e.clientY]); if (pg.hist.length > 6) pg.hist.shift();
+  });
+  const pend = (e) => {
+    if (!pg || e.pointerId !== pg.id) return; const g = pg; pg = null; pAt = performance.now();
+    if (!g.moved) { fold(!panel.classList.contains('shut')); return; }
+    const a = g.hist[0], b = g.hist[g.hist.length - 1], vel = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, end = py + vel / 1000 * 0.99 / 0.01, shut = panel.classList.contains('shut');
+    if (!shut && end > 50) fold(true, vel); else if (shut && end < -40) fold(false, vel); else psettle(vel);
+  };
+  grip.addEventListener('pointerup', pend); grip.addEventListener('pointercancel', pend);
+  grip.addEventListener('click', () => { if (performance.now() - pAt > 500) fold(!panel.classList.contains('shut')); });   // klávesnica a čítačka obrazovky (ťuknutie a ťah vybavil pointerup)
 
   const G = new THREE.Group(); G.name = 'izba'; scene.add(G);                   // sústava parcely
   const deco = new THREE.Group(); G.add(deco);                                  // mriežka, kóty
@@ -129,8 +162,11 @@ export function createRoom(o) {
 
   /* ---------------- rozhranie */
   let noteT = 0;
-  function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn'); h.textContent = items.length ? (touch ? 'Vec posuniete prstom. Ťahaním vedľa nej otočíte pohľad.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? ' Ťahaním prsta otočíte pohľad.' : ' Ťahaním myši otočíte pohľad.'); }
+  function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.remove('quiet'); h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
+  /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
+     upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
+  let quietT = 0;
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); clearTimeout(quietT); h.textContent = items.length ? (touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' Ťahaním myši otočíte pohľad.'); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
   function select(it) { sel = it || null; refresh(); }
   function refresh() {
     if (!P) return;
@@ -138,7 +174,9 @@ export function createRoom(o) {
     items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; it.fill.visible = !!it.bad; });
     $('.c3r-title strong').textContent = P.word + ' ' + P.id;
     $('.c3r-title span').textContent = num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · zabraté ' + Math.round(used) + ' z ' + Math.round(P.w * P.h) + ' m²' : '');
-    const done = $('.c3r-done'); done.textContent = !items.length ? TX.none : ok ? TX.fits : bad === 1 ? '1 vec sa nezmestí' : bad + ' veci sa nezmestia';
+    const done = $('.c3r-done'), long = !items.length ? TX.none : ok ? TX.fits : bad === 1 ? '1 vec sa nezmestí' : bad + ' veci sa nezmestia';
+    done.textContent = slim.matches ? (!items.length ? (TX.noneShort || 'Preskočiť') : ok ? (TX.fitsShort || 'Hotovo') : bad === 1 ? '1 sa nezmestí' : bad + ' sa nezmestia') : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
+    done.setAttribute('aria-label', long);
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
     tool.hidden = !sel;
     if (sel) {
@@ -169,11 +207,11 @@ export function createRoom(o) {
     cards.innerHTML = CAT.filter((e) => e.tab === tab && (!sub || e.sub === sub)).map((e) => '<button type="button" class="c3r-card" data-id="' + e.id + '"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(e.n) + '</b><i>' + num(e.L) + ' × ' + num(e.W) + ' m</i><span class="c3r-add">' + ico('plus') + '</span></button>').join('');
     cards.scrollTop = 0; cards.scrollLeft = 0;
   }
-  tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); });
+  tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });
   subsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-s]'); if (!b) return; sub = b.dataset.s; renderTabs(); });
   cards.addEventListener('click', (ev) => {
     const c = ev.target.closest('.c3r-card'), rm = ev.target.closest('.c3r-rm'), pk = ev.target.closest('.c3r-pick');
-    if (c) add(c.dataset.id);
+    if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
     else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(n + ' odstránené.'); } }
     else if (pk) select(items.find((x) => x.uid === +pk.dataset.u));
   });
@@ -264,6 +302,7 @@ export function createRoom(o) {
     return { w: wide ? w - r.width : w, h: (wide ? h : h - r.height) - bar, full: h };
   }
   function enter(u, raw) {
+    panel.classList.remove('shut'); grip.setAttribute('aria-expanded', 'true'); cancelAnimationFrame(pRaf); pput(0);   // katalóg začína rozbalený
     if (P && (P.id !== u.id || EXT)) { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; }   // EXT: na tej istej parcele môže byť v iný deň iná rezervácia
     const ang = (raw.ang || 0) * Math.PI / 180, fresh = !P || P.id !== u.id || EXT;
     P = { id: u.id, w: raw.w / CAMP.pxPerM, h: raw.h / CAMP.pxPerM, word: u.unit === 'zone' ? 'Plocha' : 'Parcela', r: u.r };

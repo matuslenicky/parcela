@@ -46,7 +46,7 @@ const ICON = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M9.5 21l2.2-6.2L14 17v4M11.7 14.8l.8-5.3-3 1.6-1.3 3M12.5 9.5l2.6 2.7 2.9.8"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
-  up: '<path d="M12 19V5M5 12l7-7 7 7"/>', play: '<path d="M7 5l12 7-12 7z"/>',
+  up: '<path d="M12 19V5M5 12l7-7 7 7"/>', chev: '<path d="m6 15 6-6 6 6"/>', play: '<path d="M7 5l12 7-12 7z"/>',
   rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
 };
 const ROOM_TILT = 0.92, ROOM_LOW = 1.45;   // izba parcely: začiatočný sklon pohľadu od zvislice (asi 53°) a najnižší sklon, takmer pri zemi
@@ -88,11 +88,12 @@ function mount(host, api) {
     + '<div class="c3-stack c3-zoom"><button type="button" class="c3-zin" aria-label="Priblížiť">' + ico('plus') + '</button><button type="button" class="c3-zout" aria-label="Oddialiť">' + ico('minus') + '</button></div>'
     + '<button type="button" class="c3-fwd" aria-label="Ísť dopredu" hidden>' + ico('up') + '</button>'
     + '</div>'
-    + '<div class="c3-card" hidden role="group" aria-label="Vybrané miesto"><button type="button" class="c3-x" aria-label="Zavrieť kartu">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">Pokračovať k žiadosti</button><button type="button" class="btn btn-line c3-fit">Zariadiť parcelu v 3D</button>' : '<button type="button" class="btn btn-sign c3-fit">Zariadiť parcelu</button><button type="button" class="btn btn-line c3-book">Pokračovať k rezervácii</button>') + '</div>'
+    + '<div class="c3-card" hidden role="group" aria-label="Vybrané miesto">' + (CATS ? '<button type="button" class="c3-grip" tabindex="-1" aria-hidden="true"><span></span></button>' : '') + '<button type="button" class="c3-x" aria-label="Zavrieť kartu">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<button type="button" class="c3-more" aria-expanded="false"><b>Doplnky a zostava</b><em></em>' + ico('chev') + '</button><div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">Pokračovať k žiadosti</button><button type="button" class="btn btn-line c3-fit">Zariadiť parcelu v 3D</button>' : '<button type="button" class="btn btn-sign c3-fit">Zariadiť parcelu</button><button type="button" class="btn btn-line c3-book">Pokračovať k rezervácii</button>') + '</div>'
     + '<div class="c3-sun" role="group" aria-label="Denná doba a slnko"><button type="button" data-h="8" aria-pressed="false">Ráno</button><button type="button" data-h="13" aria-pressed="true">Poludnie</button><button type="button" data-h="19" aria-pressed="false">Večer</button><input type="range" min="5" max="21" step="0.25" value="13" aria-label="Hodina dňa" aria-valuetext="13:00"><output>13:00</output></div>'
     + '<p class="c3-hint"></p><p class="sr c3-say" role="status"></p><div class="c3-load" role="status">Načítavam 3D model kempu…</div>';
   const $ = (s) => host.querySelector(s);
   const stage = $('.c3-stage'), card = $('.c3-card'), hint = $('.c3-hint'), pick = $('.c3-go select'), fwd = $('.c3-fwd');
+  let sheetOpen = () => {};             // karta ako spodný list na telefóne (nastaví sa nižšie, ak je výber kategórií)
 
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); }
@@ -383,6 +384,12 @@ function mount(host, api) {
     }
     { const bk = card.querySelector('.c3-book'); if (bk.dataset.t === undefined) bk.dataset.t = bk.textContent; bk.textContent = i.go || bk.dataset.t; }   // vlastný text tlačidla (plná plocha: otázka na kemp)
     card.querySelector('.c3-book').hidden = !i.ok; card.querySelector('.c3-fit').hidden = !(i.room !== undefined ? i.room : i.ok) || byId[id].unit === 'cabin';
+    if (CATS) {                            // riadok „Doplnky a zostava“ zbalenej karty na telefóne: koľko doplnkov je zapnutých
+      const xs = (i.ok && i.extras) || [], on = xs.filter((x) => x.on).length, fit = !card.querySelector('.c3-fit').hidden, more = card.querySelector('.c3-more');
+      more.hidden = !xs.length && !fit; more.querySelector('b').textContent = xs.length ? (fit ? 'Doplnky a zostava' : 'Doplnky') : 'Zariadiť parcelu';
+      more.querySelector('em').textContent = xs.length ? (on === 0 ? 'žiadne' : on === 1 ? '1 zapnutý' : on < 5 ? on + ' zapnuté' : on + ' zapnutých') : '';
+      if (card.dataset.id !== id) { card.dataset.id = id; sheetOpen(false, true); }   // iná parcela: karta začína zbalená
+    }
     card.hidden = false;
   }
   if (CATS) card.addEventListener('change', (e) => { const c = e.target.closest ? e.target.closest('[data-x]') : null; if (c && api.extra) api.extra(c.dataset.x, c.checked); });
@@ -391,6 +398,20 @@ function mount(host, api) {
     const i = api.info(id);                // karta sa ukáže naraz s obsahom, čítačka by ju sama neohlásila
     if (i) $('.c3-say').textContent = [i.title, i.chip].concat(i.facts, i.total ? [i.total] : []).join(', ');
     if (fly) flyTo(byId[id]);
+  }
+  /* posun pohľadu po zemi tak, aby vybrané miesto stálo v strede plochy, ktorú karta nezakrýva: karta cez celú šírku (telefón na výšku) = priestor nad ňou,
+     karta pri boku (počítač, telefón na šírku) = priestor vedľa nej. Počíta sa lúčom z kamery v cieľovej polohe, cieľ ostáva na zemi. */
+  const rayc = new THREE.Raycaster(), flat0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function freeShift(t, p) {
+    if (card.hidden) return null; const sr = stage.getBoundingClientRect(), cr = card.getBoundingClientRect(); if (sr.width < 50 || cr.width < 10) return null;
+    let fx = sr.width / 2, fy = sr.height / 2;
+    if (cr.width > sr.width * 0.6) { const top = 70, bot = cr.top - sr.top; if (bot - top < 90) return null; fy = (top + bot) / 2; }
+    else if (cr.left + cr.width / 2 - sr.left > sr.width / 2) fx = (cr.left - sr.left) / 2; else fx = (cr.right - sr.left + sr.width) / 2;   // karta vpravo = voľno vľavo
+    const dx = fx - sr.width / 2, dy = fy - sr.height / 2; if (Math.abs(dx) + Math.abs(dy) < 6) return null;
+    const cam = camera.clone(); cam.position.copy(p); cam.lookAt(t); cam.updateMatrixWorld();
+    rayc.setFromCamera(new THREE.Vector2(-dx / (sr.width / 2), dy / (sr.height / 2)), cam);
+    const g = new THREE.Vector3(); if (!rayc.ray.intersectPlane(flat0, g)) return null;
+    return new THREE.Vector3(g.x - t.x, 0, g.z - t.z);
   }
   function flyTo(u) {
     if (mode === 'walk') {                 // v prechádzke: postaviť sa pred miesto a pozrieť sa naň
@@ -401,6 +422,7 @@ function mount(host, api) {
     }
     const from = { t: controls.target.clone(), p: camera.position.clone() }, t = new THREE.Vector3(u.c[0], 0, u.c[1]), d = TOP ? clamp(u.r * 3.4 + 8, 18, 80) * (camera.aspect < 1 ? Math.min(1.8, 0.75 / camera.aspect) : 1) : clamp(u.r * 5 + 22, 30, 90);   /* zhora: miesto vyplní obraz, na výšku z väčšej diaľky */
     const p = TOP ? new THREE.Vector3(t.x + d * .1, d * .86, t.z + d * .5) : new THREE.Vector3(t.x + d * .25, d * .62, t.z + d * .78);
+    { const sh = freeShift(t, p); if (sh) { t.add(sh); p.add(sh); } }   // miesto do stredu voľnej časti obrazu, nie pod kartu
     if (still) { controls.target.copy(t); camera.position.copy(p); return; }
     anim = { t0: performance.now(), dur: 900, step(k) { controls.target.lerpVectors(from.t, t, k); camera.position.lerpVectors(from.p, p, k); } };
   }
@@ -614,6 +636,49 @@ function mount(host, api) {
   const zoom = (k) => { const v = camera.position.clone().sub(controls.target); v.setLength(clamp(v.length() * k, controls.minDistance, controls.maxDistance)); camera.position.copy(controls.target).add(v); };
   $('.c3-zin').addEventListener('click', () => zoom(0.7)); $('.c3-zout').addEventListener('click', () => zoom(1.4));
   $('.c3-x').addEventListener('click', () => { card.hidden = true; cardId = null; });
+  /* karta na telefóne a na nízkom okne je spodný list s úchytom (apple-design): zbalená ukáže parcelu, cenu a hlavné tlačidlo,
+     rozbalená aj doplnky a zariadenie parcely. Úchyt sa ťahá 1:1 s prstom, po pustení rozhodne premietnutý koniec pohybu
+     (rýchlosť × 0,99 / 0,01), pružina pokračuje z aktuálnej polohy rýchlosťou prsta a dá sa kedykoľvek znova chytiť. */
+  if (CATS) {
+    const grip = $('.c3-grip'), more = $('.c3-more'), small = matchMedia('(max-width: 760px), (max-height: 480px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let raf = 0, y = 0, v = 0;
+    const put = (q) => { y = q; card.style.translate = Math.abs(q) < 0.3 ? '' : '0 ' + q.toFixed(1) + 'px'; };
+    const settle = (vel) => {                // pružina k 0: odozva 0,32 s, kritické tlmenie, s rýchlosťou z gesta jemný prekmit (0,85)
+      cancelAnimationFrame(raf); v = vel || 0;
+      if (calm.matches) { put(0); return; }
+      const w = 2 * Math.PI / 0.32, z = Math.abs(v) > 500 ? 0.85 : 1; let last = performance.now();
+      const step = (now) => { const dt = Math.min(0.032, (now - last) / 1000); last = now; v += (-w * w * y - 2 * z * w * v) * dt; put(y + v * dt);
+        if (Math.abs(y) < 0.4 && Math.abs(v) < 6) { put(0); return; } raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    };
+    sheetOpen = (open, quiet, vel) => {      // FLIP: výška karty sa zmení naraz, pružina ju dovezie z miesta, kde bola
+      const top0 = card.hidden ? 0 : card.getBoundingClientRect().top;
+      card.classList.toggle('open', !!open); more.setAttribute('aria-expanded', !!open);
+      if (quiet || card.hidden || !small.matches) { cancelAnimationFrame(raf); put(0); return; }
+      put(0); const top1 = card.getBoundingClientRect().top; put(top0 - top1); settle(vel);
+    };
+    more.addEventListener('click', () => sheetOpen(!card.classList.contains('open')));
+    let drag = null, gripAt = 0;
+    grip.addEventListener('pointerdown', (e) => { if (!small.matches) return; cancelAnimationFrame(raf); drag = { id: e.pointerId, y0: e.clientY - y, hist: [[e.timeStamp, e.clientY]], moved: false }; grip.setPointerCapture(e.pointerId); });
+    grip.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return; let d = e.clientY - drag.y0; if (Math.abs(d) > 6) drag.moved = true;
+      const h = card.offsetHeight;
+      if (d < 0) d = -(-d * h * 0.55) / (h + 0.55 * -d);   // nahor je doraz: odpor rastie (rubber band); rozbalenie rozhodne pustenie
+      put(d); drag.hist.push([e.timeStamp, e.clientY]); if (drag.hist.length > 6) drag.hist.shift();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return; const g = drag; drag = null; gripAt = performance.now();
+      if (!g.moved) { sheetOpen(!card.classList.contains('open')); return; }   // ťuknutie na úchyt = prepnúť
+      const a = g.hist[0], b = g.hist[g.hist.length - 1], vel = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, end = y + vel / 1000 * 0.99 / 0.01;
+      const open = card.classList.contains('open');
+      if (end < -40 && !open) sheetOpen(true, false, vel);
+      else if (end > 60 && open) sheetOpen(false, false, vel);
+      else if (end > card.offsetHeight * 0.45 && !open) { put(0); card.hidden = true; cardId = null; }   // potiahnutie zbalenej karty dole ju zavrie
+      else settle(vel);
+    };
+    grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    grip.addEventListener('click', () => { if (performance.now() - gripAt > 500) sheetOpen(!card.classList.contains('open')); });   // klávesnica (Enter, medzerník) a čítačka obrazovky: ťuknutie a ťah už vybavil pointerup
+  }
   const sunUi = $('.c3-sun'), sunRange = sunUi.querySelector('input');
   if (TOP) sunUi.style.display = 'none';                 // jednoduchý 3D náhľad: bez voľby dennej doby
   function setHour(h) { hour = clamp(+h, 5, 21); sunRange.value = hour; const hm = Math.floor(hour) + ':' + String(Math.round(hour % 1 * 60)).padStart(2, '0'); sunUi.querySelector('output').textContent = hm; sunRange.setAttribute('aria-valuetext', hm); sunUi.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.h === hour ? 'true' : 'false')); applyTheme(); }
@@ -652,6 +717,7 @@ function mount(host, api) {
     }
     sky.tick(mdt, camera);
     holo.tick(dt, mode === 'walk' || camera.position.distanceTo(controls.target) < 75 ? 1 : 0, mode !== 'room' && !solo);
+    if (holo.mesh.visible) holo.declutter(camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight, dt);
     if (grass) { const w = mode === 'walk'; if (w) grass.update(walk.x, walk.z, 0, mdt); else grass.update(controls.target.x, controls.target.z, mode === 'room' ? 999 : camera.position.distanceTo(controls.target), mdt);   /* v izbe parcely sa steblá nekreslia, aby neprerastali cez mriežku a položené veci */ }
     renderer.render(scene, camera);
   }

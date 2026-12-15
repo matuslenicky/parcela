@@ -32,7 +32,7 @@ export function makeHolo(o) {
   const poi = (name, x, z, y, lift, far) => { if (name && !L.some((l) => l.kind === 'poi' && l.title === name)) L.push({ kind: 'poi', x, z, y, w: 2.9, far: far || 900, grow: 0.027, top: '', title: name, sub: '', state: 'poi', lift }); };
   (CAMP.buildings || []).forEach((b) => { if (b.context || !String(b.short || b.name || '').trim()) return;   /* short: ' ' = budova bez popisu */ const k = at(b); if (k) poi(b.short || b.name, k[0], k[1], (b.height || 3) + 1.5); });
   (CAMP.pools || []).forEach((p) => { const k = at(p); if (k) poi(p.name, k[0], k[1], 2.4); });
-  (CAMP.areas || []).forEach((a) => { if (!a.name || a.kind === 'gravel' || ((a.kind === 'paved' || a.kind === 'asphalt') && !a.label)) return; const k = at(a); if (k) poi(a.name, k[0], k[1], 2.6); });
+  (CAMP.areas || []).forEach((a) => { if (!a.name || a.nolabel || a.kind === 'gravel' || ((a.kind === 'paved' || a.kind === 'asphalt') && !a.label)) return; const k = at(a); if (k) poi(a.name, k[0], k[1], a.labelY || 2.6); });   /* labelY: tabuľa nad vysokým vybavením plochy (veža ihriska) */
   (CAMP.pois || []).forEach((p) => { const k = at(p); if (k) poi(p.name, k[0], k[1], p.y || 2.6, p.lift, p.far); });   /* miesta bez vlastnej budovy či plochy (park, trampolína, vonkajšie sprchy…): { name, c: [x, y], y, lift: pevné poschodie tabule, far: odkiaľ najďalej je tabuľu vidno (m), drobnosti sa z prehľadu kempu neukazujú } */
 
   /* tabule miest bližšie než 18 m dostanú rôzne poschodia; o poschodie ich dvíha až shader o výšku tabule v jej aktuálnej mierke,
@@ -69,7 +69,7 @@ export function makeHolo(o) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
 
   /* ---- sieť: tabuľa (4 body) a lúč k zemi (4 body) na každý záznam */
-  const n = L.length, pos = new Float32Array(n * 8 * 3), cen = new Float32Array(n * 8 * 3), cor = new Float32Array(n * 8 * 2), uv = new Float32Array(n * 8 * 2), tint = new Float32Array(n * 8 * 3), par = new Float32Array(n * 8 * 4), idx = [];
+  const n = L.length, vis = new Float32Array(n * 8).fill(1), pos = new Float32Array(n * 8 * 3), cen = new Float32Array(n * 8 * 3), cor = new Float32Array(n * 8 * 2), uv = new Float32Array(n * 8 * 2), tint = new Float32Array(n * 8 * 3), par = new Float32Array(n * 8 * 4), idx = [];
   L.forEach((l, i) => {
     const h = l.w * CH / CW, u0 = (i % COLS) / COLS, v1 = 1 - Math.floor(i / COLS) / rows, u1 = u0 + 1 / COLS, v0 = v1 - 1 / rows;
     [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1], [-1, 0, 0, 0], [1, 0, 0, 0], [1, 1, 0, 1], [-1, 1, 0, 1]].forEach((c, k) => {
@@ -83,18 +83,18 @@ export function makeHolo(o) {
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('center', new THREE.BufferAttribute(cen, 3)); geo.setAttribute('corner', new THREE.BufferAttribute(cor, 2));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); geo.setAttribute('par', new THREE.BufferAttribute(par, 4)); geo.setIndex(idx);
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('tint', new THREE.BufferAttribute(tint, 3)); geo.setAttribute('par', new THREE.BufferAttribute(par, 4)); geo.setAttribute('vis', new THREE.BufferAttribute(vis, 1)); geo.setIndex(idx);
   const U = { map: { value: tex }, uTime: { value: 0 }, uShow: { value: 1 }, uNear: { value: 1 } };
   const mat = new THREE.ShaderMaterial({
     uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
     vertexShader: [
-      'attribute vec3 center, tint; attribute vec2 corner; attribute vec4 par; uniform float uNear; varying vec2 vUv; varying vec3 vTint; varying float vA, vBeam;',
+      'attribute vec3 center, tint; attribute vec2 corner; attribute vec4 par; attribute float vis; uniform float uNear; varying vec2 vUv; varying vec3 vTint; varying float vA, vBeam;',
       'void main(){',
       '  vec4 mv = modelViewMatrix * vec4(center, 1.0); float dist = -mv.z, s = max(1.0, dist * par.y);',
       '  float beam = mod(par.z, 2.0), lift = floor(par.z / 4.0) * par.w * 2.15 * s;',
       '  if (beam > 0.5) { float top = max(0.0, center.y - par.w * s); mv = modelViewMatrix * vec4(center.x, top * corner.y, center.z, 1.0); mv.x += corner.x * s; mv.y += corner.y * lift; }',
       '  else { mv.xy += corner * s; mv.y += lift; }',
-      '  vA = (1.0 - smoothstep(par.x * 0.7, par.x, dist)) * smoothstep(2.5, 5.0, dist) * (par.z > 1.5 ? 1.0 : uNear);',
+      '  vA = (1.0 - smoothstep(par.x * 0.7, par.x, dist)) * smoothstep(2.5, 5.0, dist) * (par.z > 1.5 ? 1.0 : uNear) * vis;',
       '  vUv = uv; vTint = tint; vBeam = beam; gl_Position = projectionMatrix * mv; }'].join('\n'),
     fragmentShader: [
       'uniform sampler2D map; uniform float uTime, uShow; varying vec2 vUv; varying vec3 vTint; varying float vA, vBeam;',
@@ -106,6 +106,7 @@ export function makeHolo(o) {
       '}'].join('\n'),
   });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.raycast = () => {}; mesh.name = 'hologramy';
+  let cur = null, goal = null, since = 1;
   const setTint = (i, c) => { for (let k = 0; k < 8; k++) { tint[(i * 8 + k) * 3] = c[0]; tint[(i * 8 + k) * 3 + 1] = c[1]; tint[(i * 8 + k) * 3 + 2] = c[2]; } };
   L.forEach((l, i) => setTint(i, l.kind === 'poi' ? TINT.poi : TINT.ok));
 
@@ -122,6 +123,27 @@ export function makeHolo(o) {
       if (dirty) tex.needsUpdate = true;
     },
     /* near = 1 pri pohľade zblízka (prechádzka, priblíženie), 0 z výšky: tabule parciel sa strácajú, tabule miest ostávajú */
+    /* tabule sa na obrazovke neprekrývajú: z dvoch, ktoré by sa prekryli, ostane vybraná parcela, potom bližšia tabuľa; druhá sa rozplynie
+       (počíta sa ako v shaderi: veľkosť rastie so vzdialenosťou, poschodie zdvíha tabuľu o jej výšku). Prepočet najviac každých 0,1 s. */
+    declutter(cam, W, H, dt) {
+      since += dt; if (since >= 0.1 || !cur) { since = 0; cur = cur || new Float32Array(n).fill(1); goal = goal || new Float32Array(n).fill(1);
+        cam.updateMatrixWorld(); const inv = cam.matrixWorldInverse, P = cam.projectionMatrix, v = new THREE.Vector3(), q = new THREE.Vector3(), near = U.uNear.value, cand = [];
+        L.forEach((l, i) => {
+          v.set(l.x, l.y, l.z).applyMatrix4(inv); const dist = -v.z; if (dist <= 0.1) { goal[i] = 0; return; }
+          const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+          const a = (1 - sm(l.far * 0.7, l.far, dist)) * sm(2.5, 5, dist) * (l.kind === 'poi' ? 1 : near); if (a < 0.05) { goal[i] = 1; return; }
+          const h = l.w * CH / CW, s = Math.max(1, dist * l.grow), y = v.y + (l.lift || 0) * h / 2 * 2.15 * s;
+          q.set(v.x - l.w / 2 * s, y - h / 2 * s, v.z).applyMatrix4(P); const x0 = (q.x + 1) * W / 2, y1 = (1 - q.y) * H / 2;
+          q.set(v.x + l.w / 2 * s, y + h / 2 * s, v.z).applyMatrix4(P); const x1 = (q.x + 1) * W / 2, y0 = (1 - q.y) * H / 2;
+          cand.push({ i, d: l.state === 'sel' ? -1 : dist, r: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)] });
+        });
+        cand.sort((a, b) => a.d - b.d); const kept = [];
+        cand.forEach((c) => { const hit = kept.some((k) => c.r[0] < k[2] - 2 && c.r[2] > k[0] + 2 && c.r[1] < k[3] - 2 && c.r[3] > k[1] + 2); goal[c.i] = hit ? 0 : 1; if (!hit) kept.push(c.r); });
+      }
+      let ch = false; const k = still ? 1 : Math.min(1, dt * 9);
+      for (let i = 0; i < n; i++) { const t = cur[i] + (goal[i] - cur[i]) * k; if (Math.abs(t - cur[i]) > 0.002 || (t !== cur[i] && Math.abs(goal[i] - t) < 0.002)) { cur[i] = Math.abs(goal[i] - t) < 0.002 ? goal[i] : t; vis.fill(cur[i], i * 8, i * 8 + 8); ch = true; } }
+      if (ch) geo.attributes.vis.needsUpdate = true;
+    },
     tick(dt, near, show) { if (!still) U.uTime.value += dt; U.uNear.value += (near - U.uNear.value) * Math.min(1, dt * 5); U.uShow.value += ((show ? 1 : 0) - U.uShow.value) * Math.min(1, dt * 6); mesh.visible = U.uShow.value > 0.01; },
     dispose() { tex.dispose(); geo.dispose(); mat.dispose(); },
   };

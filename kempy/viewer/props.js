@@ -68,7 +68,7 @@ export function makeProps(o) {
 
   /* ---- plochy: ihrisko, stolný tenis, cvičenie, pieskovisko */
   (CAMP.areas || []).forEach((a) => {
-    if (!a.pts || a.pts.length < 3) return; const P = a.pts.map(W), c = mid(P), name = (a.name || '').toLowerCase();
+    if (!a.pts || a.pts.length < 3 || a.auto === false) return;   /* auto: false = vybavenie plochy je v dátach kempu (things), samo sa nedokresľuje */ const P = a.pts.map(W), c = mid(P), name = (a.name || '').toLowerCase();
     let li = 0, ll = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > ll) { ll = l; li = i; } });
     const q = P[(li + 1) % P.length], rot0 = Math.atan2(q[1] - P[li][1], q[0] - P[li][0]), rd = (s) => Math.min(...roads.map((r) => lineD(c[0] - Math.sin(rot0) * s, c[1] + Math.cos(rot0) * s, r))), rot = rd(3) < rd(-3) ? rot0 + Math.PI : rot0, ux   /* šmykľavka a lavička mieria od cesty, nie do nej */
       = Math.cos(rot), uz = Math.sin(rot), at = (d) => [c[0] + ux * d, c[1] + uz * d];
