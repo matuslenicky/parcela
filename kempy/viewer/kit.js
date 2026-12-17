@@ -13,6 +13,14 @@ import RAW from './catalog.json';
 /* jednoduché ovládanie izby: štyri druhy vecí (prístrešky a výbava sú spolu „Doplnky“) */
 export const CAT = RAW.map((e) => (e.tab === 'pristresok' || e.tab === 'vybava' ? Object.assign({}, e, { tab: 'doplnky' }) : e));
 export const byCat = Object.fromEntries(CAT.map((e) => [e.id, e]));
+/* staršie označenia áut (uložené zostavy, vymyslení hostia v Recepcii) -> najbližšie auto rovnakého druhu a veľkosti v dnešnom katalógu */
+const ALIAS = { a4: 'passatb5', amarok: 'gladiator', arteon: 'bmw3gt', bclass: 'touran', berlingo: 'caddylife', bmw2at: 'touran', bmw3: 'passatb5', bmw3touring: 'a4avant', caddy: 'caddylife',
+  california: 'marcopolo', camry: 'bmw3gt', captur: 'duster', cclass: 'model3', ceed: 'focus', ceedsw: 'octaviacombi', clio: 'p208', corollahb: 'focus', corollasedan: 'model3', corollats: 'a4avant',
+  corsa: 'p208', dmax: 'hilux', f150: 'ram1500', focusestate: 'octaviacombi', golf: 'focus', golfvariant: 'octaviacombi', grandscenic: 'jogger', i20: 'fabia', i30: 'focus', kamiq: 'duster',
+  kodiaq: 'tiguan', l200: 'hilux', leon: 'mazda3', mazda6: 'bmw3gt', megane: 'mazda3', musso: 'gladiator', navara: 'gladiator', octavia: 'octaviacombi', p308: 'mazda3', p308sw: 'octaviacombi',
+  polo: 'fabia', qashqai: 'tucson', ranger: 'gladiator', rav4: 'tiguan', sandero: 'p208', scala: 'mazda3', smax: 'sharan', sorento: 'q7', sportage: 'tucson', sprintercity: 'transitbus',
+  sprintertransfer: 'transitbus', superb: 'bmw3gt', superbcombi: 'passat', tourneoconnect: 'touran', transporter: 'vito', troc: 'duster', v60: 'passat', x5: 'q7', yaris: 'swift' };
+for (const [a, b] of Object.entries(ALIAS)) if (!byCat[a] && byCat[b]) byCat[a] = byCat[b];
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LIGHT = (e) => e.tab === 'auto' || e.tab === 'obytne';   // vozidlá majú aj ľahký model (kempy/build-catalog-lod.js -> katalog/s)
 
@@ -26,10 +34,13 @@ function fetchRaw(key, url) {
     .then((g) => g.scene);
   return raw[key];
 }
+const uv2 = (a) => { const f = new Float32Array(a.count * 2); for (let i = 0; i < a.count; i++) { f[i * 2] = a.getX(i); f[i * 2 + 1] = a.getY(i); } return new THREE.BufferAttribute(f, 2); };
 const flt = (a) => { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(f, 3); };
 const geoOf = (o, m) => {
   const s = o.geometry; if (!s.attributes.normal) s.computeVertexNormals();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', flt(s.attributes.position)); g.setAttribute('normal', flt(s.attributes.normal));
+  if (s.attributes.uv) g.setAttribute('uv', uv2(s.attributes.uv));             // skutočné modely (real.py) majú textúry
+  if (s.attributes.color) g.setAttribute('color', flt(s.attributes.color));      // farby vrcholov (modely z Ducata ich majú); bez nich by vertexColors kreslil čiernu
   g.setIndex(s.index ? Array.from(s.index.array) : Array.from({ length: s.attributes.position.count }, (_, i) => i)); g.applyMatrix4(m); return g;
 };
 const matOf = (o) => (Array.isArray(o.material) ? o.material[0] : o.material);
@@ -45,7 +56,9 @@ function prepare(root) {              // desiatky malých sietí zlúčiť do je
     if (!tgt.has(mat)) tgt.set(mat, []);
     tgt.get(mat).push(geoOf(o, m));
   });
-  const put = (map, parent) => map.forEach((list, mat) => { const g = mergeGeometries(list, false); list.forEach((x) => x.dispose()); if (!g) return; const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); });
+  const put = (map, parent) => map.forEach((list, mat) => { if (list.some((x) => x.attributes.uv)) list.forEach((x) => { if (!x.attributes.uv) x.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(x.attributes.position.count * 2), 2)); });
+    if (list.some((x) => x.attributes.color)) list.forEach((x) => { if (!x.attributes.color) x.setAttribute('color', new THREE.BufferAttribute(new Float32Array(x.attributes.position.count * 3).fill(1), 3)); }); else mat.vertexColors = false;
+    const g = mergeGeometries(list, false); list.forEach((x) => x.dispose()); if (!g) return; const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); });
   put(byMat, out);
   if (lad) { const L = new THREE.Group(); L.name = 'rebrik'; lad.matrixWorld.decompose(L.position, L.quaternion, L.scale); put(ladGeo, L); out.add(L); }
   return out;
@@ -54,7 +67,8 @@ function prepare(root) {              // desiatky malých sietí zlúčiť do je
 let BODY = null;
 const DARK = [0.012, 0.018, 0.024];
 function prepareFlat(root) {
-  if (root.getObjectByName('rebrik')) return prepare(root);   // strešný stan: rebrík sa predlžuje podľa auta, model je malý a ostáva plný
+  let tex = false; root.traverse((o) => { if (o.isMesh && matOf(o).map) tex = true; });
+  if (root.getObjectByName('rebrik') || tex) return prepare(root);   // ostávajú plné: strešný stan (rebrík sa predlžuje podľa auta, model je malý) a skutočné modely s textúrami
   root.updateMatrixWorld(true);
   const out = new THREE.Group(), body = [], paint = new Map();
   root.traverse((o) => {

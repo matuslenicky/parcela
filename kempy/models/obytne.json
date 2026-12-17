@@ -1,0 +1,6 @@
+[{"id": "marcopolo", "cat": "campervan", "zaklad": "vito", "L": 5140, "W": 1928, "H": 1980, "wb": 3200},
+ {"id": "summit600", "cat": "campervan", "zaklad": "ducato", "L": 5998, "W": 2050, "H": 2580, "wb": 4035, "strecha": 2524, "color": "#bfc3c6", "metal": 0.55},
+ {"id": "boxstar630", "cat": "campervan", "zaklad": "ducato", "L": 6360, "W": 2050, "H": 2820, "wb": 4035, "strecha": 2774, "color": "#f1f1ee"},
+ {"id": "sunlightt58", "cat": "motorhome", "layout": "semi", "zaklad": "ducato", "L": 5960, "W": 2320, "H": 2900, "wb": 3450},
+ {"id": "caradoa464", "cat": "motorhome", "layout": "alcove", "garaz": true, "zaklad": "ducato", "L": 7260, "W": 2320, "H": 3140, "wb": 4035},
+ {"id": "hymerbml890", "cat": "motorhome", "layout": "integrated", "garaz": true, "zaklad": "ducato", "L": 8990, "W": 2350, "H": 2960, "wb": 4800, "tandem": 800, "dvere": 0.24, "plyn": 2.25, "wc": 0.68, "chl": 0.61, "mk0": 2.0, "mkL": 4.6, "okP": [[0.335, 0.46], [0.589, 0.681], [0.797, 0.889]], "okL": [[0.312, 0.439], [0.52, 0.6], [0.727, 0.866]]}]

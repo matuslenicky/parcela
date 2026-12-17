@@ -418,6 +418,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 .c3r-rm { width: 44px; height: 44px; margin-right: 4px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
 .c3r-rm:hover { color: var(--no); }
 .c3r-empty { margin: 8px 4px; color: var(--muted); font-size: .9375rem; }
+.c3r-src { grid-column: 1 / -1; margin: 2px 4px 0; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+.c3r-src a { color: inherit; }
 .c3r-tool { grid-area: tool; align-self: end; justify-self: center; margin: 0 12px 16px; display: grid; gap: 6px; width: min(380px, calc(100% - 24px)); padding: 14px 16px; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-2); }
 .c3r-tool[hidden] { display: none; }
 .c3r-th { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -440,6 +442,7 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .c3r-tabs { padding: 8px 12px 6px; }
   .c3r-subs { padding: 0 12px 8px; }
   .c3r-cards { display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding: 2px 12px 12px; }
+  .c3r-src { flex: 0 0 150px; align-self: center; margin: 0 4px; }
   .c3r-card { flex: 0 0 150px; display: flex; flex-direction: column; }
   .c3r-card img { flex: 0 1 auto; min-height: 40px; object-fit: cover; }   /* nízke okno (iPhone s lištami Safari): karta je vysoká len ako zvyšok panela a orezávala názov aj rozmer veci; skráti sa obrázok, text ostane celý */
   .c3r-card b, .c3r-card i { flex: none; }
@@ -1207,6 +1210,7 @@ var CAMP = /*CAMP_DATA*/null;
     else if (e) { f.removeChild(e); inp.removeAttribute('aria-describedby'); }
     return !msg;
   }
+  pane.addEventListener('input', function (e) { if (e.target.getAttribute('aria-invalid') === 'true') mark(e.target, ''); });   // hláška zmizne, len čo hosť pole opravuje
   pane.addEventListener('submit', function (e) {
     e.preventDefault();
     var p = byId(state.sel); if (!p) return;
@@ -1414,6 +1418,7 @@ var CAMP = /*CAMP_DATA*/null;
   host3d.addEventListener('touchend', function (e) { if (e.target.tagName === 'CANVAS' && e.cancelable) e.preventDefault(); }, { passive: false });
   var api3d = {
     card: false, lodge: true,
+    photos: true,   // rezervácia z hotových záberov, ak ich kemp má (kempy/foto/publikuj.py); inak živé 3D
     cover: function () {   // časť plátna pod spodným listom (cieľová poloha listu, nie práve prebiehajúca)
       if (!sheetOn()) return null;
       var r = panel.getBoundingClientRect(), dy = sheet.target - sheet.y;

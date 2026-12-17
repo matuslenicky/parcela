@@ -143,6 +143,9 @@ def build_caravan(c):
     jx = tip - .62
     D.box((jx, .17, .30), (.05, .05, .44), 'hlinik'); D.blob((jx, .17, .10), (.10, .035, .10), 'guma', e=2.0); D.box((jx, .11, zc_), (.06, .14, .05), 'ram')
     D.box((X0 - .15, 0, zf + .06), (.34, min(1.5, W - .5), .22), 'plast biely', bevel=.04)                                           # kryt oja pod čelom
+    hx = min(.50, (tip - X0 - .55) / 2)                                                                                              # plastový kryt na oji (plynové fľaše, kĺb), pred ním vyčnieva kľuka oporného kolieska
+    D.blob((X0 + .04 + hx, 0, zc_ + .03), (hx, .42, .30), 'plast biely', e=3.0, seg=22, rings=10, zmin=0.0)
+    D.blob((X0 + .04 + hx, 0, zc_ + .03), (hx + .006, .426, .012), 'plast', e=3.0, seg=22, rings=4)                                # tmavá spodná hrana krytu
     for x in ax: D.box((Lb / 2 - x, 0, R), (.09, W - 2 * tw - .2, .09), 'ram')
     for dx in (.3, Lb - .3):
         for s in (-1, 1): D.box((Lb / 2 - dx, s * (c2 - .22), (zf - .03) / 2), (.045, .045, zf - .03), 'ram'); D.box((Lb / 2 - dx, s * (c2 - .22), .012), (.13, .13, .024), 'ram')

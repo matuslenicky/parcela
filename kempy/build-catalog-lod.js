@@ -31,7 +31,7 @@ fs.mkdirSync(DST, { recursive: true });
       const m = prim.getMaterial(); if (!m) return;
       ['TEXCOORD_0', 'TEXCOORD_1', 'TANGENT'].forEach((k) => { if (prim.getAttribute(k)) prim.setAttribute(k, null); });
       if (/^lak /.test(m.getName())) { m.listExtensions().forEach((x) => m.setExtension(x.extensionName, null)); m.setRoughnessFactor(Math.min(m.getRoughnessFactor(), 0.34)); fill(prim, [1, 1, 1]); return; }   // lak: farba ostáva v materiáli, prehliadka ju mení
-      const c = m.getBaseColorFactor(), e = m.getEmissiveFactor(); let rgb = [c[0], c[1], c[2]];
+      const c = m.getBaseColorFactor(), e = m.getEmissiveFactor(), avg = (m.getExtras() || {}).avg; let rgb = avg ? avg.map((v, i) => v * c[i]) : [c[0], c[1], c[2]];   // skutočné modely: priemer textúry (real.py)
       if (c[3] < 0.98 || m.getAlphaMode() === 'BLEND') rgb = rgb.map((v, i) => v * 0.25 + [0.012, 0.018, 0.024][i]);
       rgb = rgb.map((v, i) => Math.min(1, v + e[i] * 0.6));
       fill(prim, rgb); prim.setMaterial(body);

@@ -157,10 +157,10 @@ export function makeProps(o) {
   /* ---- tabule a múriky s nápisom: camp.json signs [{ kind: 'wall' | 'board' | 'plate' (tabuľa bez stĺpikov, napr. na fasáde), c, ang, w, h, y, title, sub, bg }] */
   const signs = [];
   (CAMP.signs || []).forEach((sg) => {
-    if (!sg.c) return; const c = W(sg.c), rot = (sg.ang || 0) * Math.PI / 180, w = sg.w || 3, brick = sg.kind === 'wall' && sg.style === 'brick', round = brick && sg.round !== false, h = round ? (sg.h || 2.2) - w / 2 : sg.h || 1.6, y0 = sg.kind === 'wall' ? 0 : (sg.y || 1.6), dep = sg.kind === 'wall' ? 0.4 : 0.06;
+    if (!sg.c) return; const c = W(sg.c), rot = (sg.ang || 0) * Math.PI / 180, w = sg.w || 3, brick = sg.kind === 'wall' && sg.style === 'brick', round = brick && sg.round !== false, h = round ? (sg.h || 2.2) - w / 2 : sg.h || 1.6, y0 = sg.kind === 'wall' ? 0 : (sg.y || 1.6), dep = sg.kind === 'wall' ? 0.4 : 0.06, disc = sg.kind === 'plate' && sg.round === true;
     if (brick) item(c[0], c[1], rot, [{ w, h, d: dep, y: h / 2, c: '#ddd3bd' }, { w: w + 0.12, h: 0.14, d: dep + 0.12, y: 0.07, c: '#9a968c' }].concat(round ? [{ r: w / 2, h: dep, y: h, rx: Math.PI / 2, c: '#ddd3bd', seg: 24 }] : [{ w: w + 0.06, h: 0.07, d: dep + 0.06, y: h + 0.035, c: '#c9bea6' }]));   /* svetlý tehlový monolit so zaobleným vrchom */
     else if (sg.kind === 'wall') item(c[0], c[1], rot, [{ w, h, d: dep, y: h / 2, c: '#b3a693' }, { w: w + 0.1, h: 0.08, d: dep + 0.1, y: h + 0.04, c: '#8f8474' }]);
-    else item(c[0], c[1], rot, (sg.kind === 'plate' ? [] : [{ w: 0.09, h: y0 + h, d: 0.09, x: -w / 2 + 0.12, y: (y0 + h) / 2, c: DARK }, { w: 0.09, h: y0 + h, d: 0.09, x: w / 2 - 0.12, y: (y0 + h) / 2, c: DARK }]).concat([{ w, h, d: dep, y: y0 + h / 2, c: sg.bg || '#24402f' }]));
+    else item(c[0], c[1], rot, (sg.kind === 'plate' ? [] : [{ w: 0.09, h: y0 + h, d: 0.09, x: -w / 2 + 0.12, y: (y0 + h) / 2, c: DARK }, { w: 0.09, h: y0 + h, d: 0.09, x: w / 2 - 0.12, y: (y0 + h) / 2, c: DARK }]).concat([disc ? { r: w / 2, h: dep, y: y0 + h / 2, rx: Math.PI / 2, c: sg.bg || '#24402f', seg: 32 } : { w, h, d: dep, y: y0 + h / 2, c: sg.bg || '#24402f' }]));   /* plate + round: kruhové logo na stene */
     const cv = document.createElement('canvas'), CWd = sg.style === 'mural' ? 1024 : 512; cv.width = CWd; cv.height = Math.max(64, Math.round(CWd * h / w)); const g = cv.getContext('2d'), CW = cv.width, CHh = cv.height, font = o.font || 'sans-serif';
     if (brick) {                          // svetlé tehly na väzbu a sivá sklenená tabuľka s nápisom v hornej časti
       g.fillStyle = '#c9bea6'; g.fillRect(0, 0, CW, CHh); let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), bh = CHh / (h / 0.075), bw = bh * 3.3;
@@ -186,10 +186,11 @@ export function makeProps(o) {
     } else {
       g.fillStyle = sg.bg || '#24402f'; g.fillRect(0, 0, CW, CHh); g.fillStyle = '#f4f2ec'; g.textAlign = 'center'; g.textBaseline = 'middle';
       const TW = CW * (sg.kind === 'plate' ? 0.9 : Math.max(0.5, 1 - 0.46 / w));   /* text sa zmestí medzi stĺpiky tabule */
-      g.font = '700 ' + Math.round(CHh * (sg.sub ? 0.34 : 0.46)) + 'px ' + font; g.fillText(sg.title || '', CW / 2, CHh * (sg.sub ? 0.36 : 0.52), TW); if (sg.sub) { g.font = '500 ' + Math.round(CHh * 0.2) + 'px ' + font; g.fillText(sg.sub, CW / 2, CHh * 0.74, TW); }
+      if (disc) { g.font = '700 ' + Math.round(CHh * 0.22) + 'px ' + font; g.fillText(sg.title || '', CW / 2, CHh * (sg.sub ? 0.44 : 0.51), CW * 0.82); if (sg.sub) { g.font = '500 ' + Math.round(CHh * 0.125) + 'px ' + font; g.fillText(sg.sub, CW / 2, CHh * 0.64, CW * 0.72); } }   /* kruh: tetiva je k okrajom kratšia, text preto menší a bližšie k stredu */
+      else { g.font = '700 ' + Math.round(CHh * (sg.sub ? 0.34 : 0.46)) + 'px ' + font; g.fillText(sg.title || '', CW / 2, CHh * (sg.sub ? 0.36 : 0.52), TW); if (sg.sub) { g.font = '500 ' + Math.round(CHh * 0.2) + 'px ' + font; g.fillText(sg.sub, CW / 2, CHh * 0.74, TW); } }
     }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const f1 = new THREE.PlaneGeometry(w, h); f1.translate(0, y0 + h / 2, dep / 2 + 0.012); const f2 = new THREE.PlaneGeometry(w, h); f2.rotateY(Math.PI); f2.translate(0, y0 + h / 2, -dep / 2 - 0.012);
+    const face = () => (disc ? new THREE.CircleGeometry(w / 2, 32) : new THREE.PlaneGeometry(w, h)), f1 = face(); f1.translate(0, y0 + h / 2, dep / 2 + 0.012); const f2 = face(); f2.rotateY(Math.PI); f2.translate(0, y0 + h / 2, -dep / 2 - 0.012);
     const gm = mergeGeometries([f1, f2], false); gm.rotateY(-rot); gm.translate(c[0], 0, c[1]); signs.push([gm, t]);
   });
 

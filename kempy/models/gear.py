@@ -8,9 +8,82 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shell import *
 
 FABRICS = ['#5f8a57', '#3f7fa6', '#d9822b', '#8e9aa0', '#b5463a', '#cbb98f']
-def fabric(hexc): return M('latka ' + hexc, hexc, rough=.82).name
+
+def tex_fabric():
+    """Opakovateľná textúra tkaniny (128 px na 0,25 m): jemné škvrny, väzba a mriežka ripstop; k nej normálová mapa."""
+    if bpy.data.images.get('tkanina'): return bpy.data.images['tkanina'], bpy.data.images['tkanina n']
+    import numpy as np
+    n = 128; rng = np.random.default_rng(7); y, x = np.mgrid[0:n, 0:n] / n; h = np.zeros((n, n))
+    for _ in range(7):
+        fx, fy = rng.integers(1, 7, 2); h += np.sin(2 * np.pi * (fx * x + fy * y) + rng.random() * 6.3) / (fx + fy)
+    h = (h - h.min()) / (h.max() - h.min())
+    weave = np.sin(np.pi * np.arange(n) / 1.0)[None, :] * 0 + ((np.arange(n)[None, :] + np.arange(n)[:, None]) % 2)
+    rip = ((np.arange(n) % 16 == 0)[None, :] | (np.arange(n) % 16 == 0)[:, None]).astype(float)
+    col = .90 + .07 * (h - .5) + .025 * (weave - .5) - .045 * rip
+    hgt = .5 * weave + 1.6 * rip + .8 * h
+    gx = np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1); gy = np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)
+    nx, ny = -gx * .35, -gy * .35; nz = np.ones_like(nx); ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    out = []
+    for name, rgb, cs in (('tkanina', np.stack([col, col, col], -1), 'sRGB'), ('tkanina n', np.stack([nx / ln * .5 + .5, ny / ln * .5 + .5, nz / ln * .5 + .5], -1), 'Non-Color')):
+        im = bpy.data.images.new(name, n, n); im.colorspace_settings.name = cs
+        px = np.concatenate([np.clip(rgb, 0, 1), np.ones((n, n, 1))], -1).astype(np.float32)
+        im.pixels.foreach_set(px.ravel()); im.pack(); out.append(im)
+    return out
+
+def fabric(hexc, sheen=.12, rough=.8):
+    """Látka stanu: farba × textúra tkaniny, normálová mapa väzby, jemný lesk vlákien (sheen)."""
+    name = 'latka ' + hexc
+    if bpy.data.materials.get(name): return name
+    m = M(name, hexc, rough=rough); nt = m.node_tree; b = nt.nodes['Principled BSDF']; ti, tn_ = tex_fabric()
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = ti
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+    ca = next(i for i in mix.inputs if i.name == 'A' and i.type == 'RGBA'); cb = next(i for i in mix.inputs if i.name == 'B' and i.type == 'RGBA')
+    nt.links.new(t.outputs['Color'], ca); cb.default_value = srgb(hexc)
+    nt.links.new(next(o for o in mix.outputs if o.type == 'RGBA'), b.inputs['Base Color'])
+    tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = tn_; nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = .5
+    nt.links.new(tn.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .5
+    b.inputs['Sheen Tint'].default_value = srgb(shade_hex(hexc, 1.6))          # lesk vo farbe látky, nie biely opar
+    return name
+
+def box_uv(bm, tile=.25):
+    """UV premietnutím na rovinu podľa prevládajúcej normály (textúra tkaniny má 0,25 m)."""
+    uv = bm.loops.layers.uv.verify(); bm.normal_update()
+    for f in bm.faces:
+        n = f.normal; ax = max(range(3), key=lambda i: abs(n[i])); a, b = ((1, 2), (0, 2), (0, 1))[ax]
+        for l in f.loops: l[uv].uv = (l.vert.co[a] / tile, l.vert.co[b] / tile)
+
+def bvh_of(bm):
+    from mathutils.bvhtree import BVHTree
+    bm.normal_update(); return BVHTree.FromBMesh(bm)                   # bez normal_update vráti BVH nulové normály plôch
+
+def door_patch(D, bvh, x_from, sgn, hw, zs, zt, mat, zipm, nx=12, nz=14, z0=.06):
+    """Dvere v tvare oblúka položené na plátne: zvislé boky do výšky zs, oblúk po zt, polovičná šírka hw.
+    Body sa premietnu lúčom v smere −sgn·X na plochu (bvh) a odsadia sa o 8 mm von; okolo ide zips."""
+    def at(y, z):
+        hit = bvh.ray_cast(Vector((x_from, y, z)), Vector((-sgn, 0, 0)))
+        if hit[0] is None: return None
+        n = hit[1] if hit[1].x * sgn > 0 else -hit[1]; return hit[0] + n * .008
+    top = lambda y: zs + (zt - zs) * math.sqrt(max(0.0, 1 - (y / hw) ** 2))
+    P = [[at(lerp(-hw, hw, i / nx), lerp(z0, top(lerp(-hw, hw, i / nx)), j / nz)) for j in range(nz + 1)] for i in range(nx + 1)]
+    if any(q is None for row in P for q in row): return
+    V = [[D.bm.verts.new(q) for q in row] for row in P]; m = D.mi(mat)
+    for i in range(nx):
+        for j in range(nz):
+            f = D.bm.faces.new((V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1])); f.material_index = m; f.smooth = True
+    edge = [P[0][j] for j in range(nz + 1)] + [P[i][nz] for i in range(1, nx + 1)] + [P[nx][j] for j in range(nz - 1, -1, -1)]
+    path(D, edge, .007, zipm, 5)
+    path(D, [P[nx // 2][j] for j in range(nz + 1)], .005, zipm, 5)               # zips v strede dverí
+
+def guy(D, top, ground, cord=None, peg=True):
+    """Kotviaca šnúra od bodu na plátne ku kolíku v zemi."""
+    D = getattr(D, 'sn', D)                                 # šnúry sú samostatný diel „snury“: do pôdorysu veci sa nerátajú
+    cord = cord or matn('snura', '#e9e4d2', .8); top, ground = Vector(top), Vector(ground)
+    rod(D, top, ground + Vector((0, 0, .03)), .0035, cord, 3)
+    if peg: rod(D, ground + Vector((0, 0, .045)), ground - Vector((0, 0, .01)), .006, 'hlinik', 4); D.box(ground + Vector((0, 0, .045)), (.018, .018, .008), matn('kolik', '#d24b2a', .5))
 def shade_hex(hexc, k): h = hexc.lstrip('#'); return '#%02x%02x%02x' % tuple(min(255, int(int(h[i:i + 2], 16) * k)) for i in (0, 2, 4))
 def pw(v, e): return math.copysign(abs(v) ** (2 / e), v)
+def lin(a, b, n): return [lerp(a, b, k / (n - 1)) for k in range(n)]
 
 def surface(D, fn, nu, nv, mat_fn):
     """Plocha z mriežky bodov fn(u, v), u a v od 0 po 1."""
@@ -29,17 +102,26 @@ def dome(D, c, col):
     L, W, H = c['L'] / 1000, c['W'] / 1000, c['H'] / 1000 - .036; p = c.get('parts', {})   # tyče idú nad plátnom, výška s nimi sedí
     x0 = -(L - (p.get('innerL') or c['L'] * .8) / 1000) / 2 if c.get('shape') != 'popup' else -L * .08
     e = 2.3 if c.get('shape') == 'popup' else 2.7; main, dark, door = fabric(col), fabric(shade_hex(col, .7)), fabric(shade_hex(col, 1.25))
-    def pt(u, v):                                           # u: 0 vrchol … 1 zem, v: okolo
+    def pt(u, v, sag=True):                                 # u: 0 vrchol … 1 zem, v: okolo
         th = 2 * math.pi * v; t = u * math.pi / 2; ct, st_ = math.cos(th), math.sin(th)
         ax = (L / 2 - x0) if ct > 0 else (L / 2 + x0); f = math.sin(t) ** .85
-        return (x0 + ax * pw(ct, e) * f, W / 2 * pw(st_, e) * f, H * math.cos(t) ** .9)
+        dv = min(abs(((v - q + .5) % 1) - .5) for q in (.125, .375, .625, .875)) / .125     # 0 pri tyči, 1 v strede dielu
+        k = 1 - (.05 * math.sin(math.pi / 2 * dv) * math.sin(math.pi * min(1, u * 1.08)) ** .7 if sag else 0)   # plátno sa medzi tyčami prehne
+        return (x0 + ax * pw(ct, e) * f * k, W / 2 * pw(st_, e) * f * k, H * math.cos(t) ** .9 * (1 - (1 - k) * .6))
     def mat(u, v):
         if u > .86: return dark
-        a = min(v, 1 - v)                                   # uhol od predku
-        return door if a < .075 and u > .3 else main
-    surface(D, pt, 9, 28, mat)
+        return main
+    surface(D, pt, 12, 48, mat)
+    from mathutils.bvhtree import BVHTree
+    door_patch(D, bvh_of(D.bm), L, 1, W * .26, H * .38, H * .82, fabric(shade_hex(col, .55)), 'lesk cierny')
     for a in (.125, .375):                                  # dve krížené tyče
         tube(D, [Vector(pt(abs(k), a if k < 0 else a + .5)) * 1.012 + Vector((0, 0, .012)) for k in [i / 8 for i in range(-8, 9)]], .009, 'ram')
+    for q in (.125, .375, .625, .875):                      # šnúry z polovice výšky pri tyčiach, kolíky pri pätách tyčí
+        a = Vector(pt(.55, q)); g = Vector(pt(1, q, False)); o = Vector((g.x - x0, g.y, 0)).normalized()
+        guy(D, a, g + o * .75); D.box(g + o * .03 + Vector((0, 0, .02)), (.02, .02, .04), matn('kolik', '#d24b2a', .5))
+    zip_ = [Vector(pt(u, .0)) + Vector((.012, 0, 0)) for u in [i / 10 * .86 + .14 for i in range(11)]]   # zips dverí vpredu
+    path(D, zip_, .005, 'lesk cierny', 4)
+    vz = Vector(pt(.12, .5)); D.blob(vz + Vector((-.02, 0, .03)), (.10, .16, .05), dark, e=2.4, seg=12, rings=6)       # vetracia striška vzadu
 
 def tunnel(D, c, col):
     """Tunelový rodinný stan: obývacia časť vpredu (+X), spálne vzadu, oblúky z tyčí."""
@@ -47,32 +129,49 @@ def tunnel(D, c, col):
     main, dark, win = fabric(col), fabric(shade_hex(col, .7)), 'sklo svetle'
     hx = lambda x: H * sup((x + L / 2) / (L * .22), 2.0) * sup((L / 2 - x) / (L * .10), 2.4)
     wx = lambda x: W / 2 * sup((x + L / 2) / (L * .16), 2.6) * sup((L / 2 - x) / (L * .08), 2.8)
-    hoops = [lerp(-L / 2 + L * .2, L / 2 - L * .1, k / (n - 1)) for k in range(n)]
+    hoops = [lerp(-L / 2 + L * .2, L / 2 - L * .1, k / (n - 1)) for k in range(n)]; gap = (hoops[1] - hoops[0]) / 2
+    def sagk(x):                                            # plátno medzi oblúkmi je prehnuté (na koncoch ho drží vypnutie)
+        t = min(abs(x - h) for h in hoops) / gap
+        return 1 - .045 * math.sin(math.pi / 2 * min(1, t)) * (1 if hoops[0] < x < hoops[-1] else .5)
     def pt(u, v):
-        x = lerp(-L / 2, L / 2, u); ph = math.pi * v
-        return (x, wx(x) * pw(math.cos(ph), 2.6), hx(x) * abs(math.sin(ph)) ** (2 / 2.4))
+        x = lerp(-L / 2, L / 2, u); ph = math.pi * v; k = sagk(x); kk = 1 - (1 - k) * abs(math.sin(ph))
+        return (x, wx(x) * pw(math.cos(ph), 2.6) * kk, hx(x) * abs(math.sin(ph)) ** (2 / 2.4) * k)
     def mat(u, v):
         x = lerp(-L / 2, L / 2, u); side = min(v, 1 - v)
         if side < .07: return dark
         if any(abs(x - h) < .05 for h in hoops): return dark
         if u > .58 and u < .86 and .14 < side < .30: return win
-        if u > .93 and .32 < v < .68: return dark            # vchod
         return main
-    surface(D, pt, 44, 16, mat)
+    surface(D, pt, 72, 24, mat)
+    from mathutils.bvhtree import BVHTree
+    door_patch(D, bvh_of(D.bm), L, 1, W * .29, H * .42, H * .84, dark, 'lesk cierny')      # vchod do obývacej časti
+    for h in hoops:                                         # oblúky z tyčí na plátne, šnúry do strán, kolíky
+        tube(D, [Vector(pt((h + L / 2) / L, v)) * 1.0 + Vector((0, 0, .008)) for v in [i / 12 for i in range(13)]], .011, dark)
+        for s in (-1, 1):
+            a = Vector(pt((h + L / 2) / L, .5 + s * .28)); guy(D, a, (h, s * (W / 2 + 1.0), 0))
+    guy(D, pt(.995, .5), (L / 2 + .9, 0, 0)); guy(D, pt(.005, .5), (-L / 2 - .9, 0, 0))
 
 def gazebo(D, c, col):
     L, W, H = c['L'] / 1000, c['W'] / 1000, c['H'] / 1000; hs = (c.get('parts', {}).get('headroomSides') or c['H'] * .82) / 1000
-    main = fabric(col); a, b = L / 2, W / 2
+    main = fabric(col); trim = fabric(shade_hex(col, .62)); a, b = L / 2, W / 2; leg = matn('noha altanku', '#2c2f32', .45, .6)
     def pt(u, v):
-        x, y = lerp(-a, a, u), lerp(-b, b, v); d = max(abs(x) / a, abs(y) / b)
-        return (x, y, hs + (H - hs) * (1 - d) ** .75)
-    surface(D, pt, 10, 10, lambda u, v: main)
-    for s1, s2, ax in ((-1, 1, 'x'), (1, -1, 'x'), (-1, 1, 'y'), (1, -1, 'y')):                     # lem okolo strechy
-        p0, p1 = ((-a, s1 * b), (a, s1 * b)) if ax == 'x' else ((s1 * a, -b), (s1 * a, b))
-        v = [D.bm.verts.new((p0[0], p0[1], hs)), D.bm.verts.new((p1[0], p1[1], hs)), D.bm.verts.new((p1[0], p1[1], hs - .2)), D.bm.verts.new((p0[0], p0[1], hs - .2))]
-        f = D.bm.faces.new(v); f.material_index = D.mi(main)
+        x, y = lerp(-a, a, u), lerp(-b, b, v); d = max(abs(x) / a, abs(y) / b, 1e-6); w = min(abs(x) / a, abs(y) / b) / d
+        sag = .07 * (1 - w * w) * math.sin(math.pi * d) ** .8                       # diel strechy sa medzi hranami prehne
+        return (x, y, hs + (H - hs) * (1 - d) ** .75 - sag)
+    surface(D, pt, 24, 24, lambda u, v: main)
+    for sx in (-1, 1):                                      # hrany strechy (tyče pod plátnom vystupujú ako lem)
+        for sy in (-1, 1): tube(D, [(sx * a * t, sy * b * t, hs + (H - hs) * (1 - t) ** .75 + .012) for t in [i / 10 for i in range(11)]], .012, trim)
+    vh = .24; zv = lambda x: hs - vh + .035 * math.cos(math.pi * 6 * x)               # lem so zvlneným spodkom
+    for ax, sgn in (('x', -1), ('x', 1), ('y', -1), ('y', 1)):
+        ln = a if ax == 'x' else b
+        P = (lambda t, z: (t, sgn * b, z)) if ax == 'x' else (lambda t, z: (sgn * a, t, z))
+        grid(D, lin(-ln, ln, 25), [0, 1], lambda t, k: P(t, hs + .005 if k else zv(t / ln)), lambda t, k: trim)
     for sx in (-1, 1):
-        for sy in (-1, 1): D.box((sx * (a - .03), sy * (b - .03), hs / 2), (.035, .035, hs), 'hlinik')
+        for sy in (-1, 1):
+            D.box((sx * (a - .03), sy * (b - .03), hs / 2), (.032, .032, hs), leg, bevel=.004)
+            D.box((sx * (a - .03), sy * (b - .03), .005), (.06, .06, .01), leg)
+            rod(D, (sx * (a - .03), sy * (b - .03), hs - .5), (sx * (a - .38), sy * (b - .38), hs - .02), .011, leg, 6)          # vzpera
+            guy(D, (sx * (a - .02), sy * (b - .02), hs - .05), (sx * (a + .9), sy * (b + .9), 0))
 
 def tableset(D, c, col):
     p = c['parts']; tl, tw_, th = p['tableL'] / 1000, p['tableW'] / 1000, p['tableH'] / 1000; n = p.get('chairs', 4); seat = fabric(col)
@@ -83,11 +182,24 @@ def tableset(D, c, col):
     for sy in (-1, 1):
         for k in range(per):
             x = (k - (per - 1) / 2) * (tl / per if per > 1 else 0); y = sy * (tw_ / 2 + .27)
-            D.box((x, y, .42), (cw, .46, .035), seat, bevel=.01)
-            D.box((x, y + sy * .235, .615), (cw, .035, .40), seat, rot=Matrix.Rotation(sy * -.12, 4, 'X'), bevel=.01)
-            for dx in (-1, 1):
-                for dy in (-1, 1): D.box((x + dx * (cw / 2 - .02), y + dy * .2, .21), (.022, .022, .42), 'hlinik')
-                D.box((x + dx * (cw / 2 - .01), y, .60), (.03, .44, .03), 'hlinik')
+            chair(D, x, y, sy, cw, seat)
+
+def chair(D, x, y, sy, cw, seat):
+    """Skladacia kempingová stolička: rúrkový rám, sedák a operadlo z plátna prehnuté medzi bočnými rúrkami, opierky."""
+    fr = matn('ram stolicky', '#3a3e42', .4, .7); hw = cw / 2 - .02
+    zs, d0, d1 = .44, -.21, .21                             # sedák od predku (−) po zadok (+) v smere od stola (sy)
+    P = lambda dx, dd, z: (x + dx, y + sy * dd, z)
+    surface(D, lambda u, v: P(lerp(-hw, hw, u), lerp(d0, d1, v), zs - .045 * math.sin(math.pi * u) * math.sin(math.pi * v) ** .5), 8, 6, lambda u, v: seat)
+    bk = lambda u, v: P(lerp(-hw, hw, u), d1 + .02 + .12 * v, zs + .05 + .46 * v - 0 * u)
+    surface(D, lambda u, v: (bk(u, v)[0], bk(u, v)[1] + sy * .03 * math.sin(math.pi * u), bk(u, v)[2]), 8, 6, lambda u, v: seat)
+    for s in (-1, 1):
+        dx = s * hw
+        path(D, [P(dx, d0, zs), P(dx, d1, zs), P(dx, d1 + .14, zs + .51)], .011, fr)                        # bočná rúrka sedáka a operadla
+        rod(D, P(dx, d0 + .03, 0), P(dx, d1 - .03, zs - .01), .011, fr); rod(D, P(dx, d1 - .03, 0), P(dx, d0 + .03, zs - .01), .011, fr)   # nohy do X
+        path(D, [P(dx + s * .03, d0 + .02, zs + .02), P(dx + s * .03, d0 + .02, zs + .22), P(dx + s * .03, d1 + .06, zs + .24)], .011, fr)
+        D.box(P(dx + s * .03, (d0 + d1) / 2 + .03, zs + .235), (.055, .30, .016), 'plast', bevel=.006)          # opierka
+        for dd in (d0 + .03, d1 - .03): D.box(P(dx, dd, .008), (.03, .05, .016), 'plast', bevel=.004)
+    rod(D, P(-hw, d0 + .03, .02), P(hw, d0 + .03, .02), .009, fr); rod(D, P(-hw, d1 - .03, .02), P(hw, d1 - .03, .02), .009, fr)
 
 def awning(D, c, col, zwall=2.35, y0=0.0, kit=True):
     """Vysunutá markíza: stena vozidla je v rovine y = y0, plátno ide do −Y. zwall = výška kazety na stene."""
@@ -95,8 +207,10 @@ def awning(D, c, col, zwall=2.35, y0=0.0, kit=True):
     if kit: D.box((0, y0 - .045, zwall), (cl, .09, .12), 'hlinik', bevel=.02)
     def pt(u, v):
         return (lerp(-ln / 2, ln / 2, u), y0 - .06 - (ext - .06) * v, lerp(zwall - .03, zf, v) - .035 * math.sin(math.pi * v) * (1 - .6 * abs(2 * u - 1)))
-    surface(D, pt, 8, 6, lambda u, v: main)
+    surface(D, pt, 16, 10, lambda u, v: main)
     D.box((0, y0 - ext, zf), (cl, .05, .06), 'hlinik', bevel=.012)
+    grid(D, lin(-ln / 2, ln / 2, 17), [0, 1], lambda x, k: (x, y0 - ext - .028, zf + .01 if k else zf - .15), lambda x, k: fabric(shade_hex(col, .75)))   # predný lem
+    for s in (-1, 1): guy(D, (s * (cl / 2 - .1), y0 - ext + .01, zf - .2), (s * (cl / 2 + .1), y0 - ext - .7, 0), matn('popruh', '#2a2d30', .7))
     for s in (-1, 1):
         x = s * (cl / 2 - .1)
         D.box((x, y0 - ext + .01, zf / 2), (.035, .035, zf), 'hlinik')
@@ -149,9 +263,11 @@ def ring(D, c, R, r, mat, axis='y', seg=28, n=8):
         for j in range(n):
             f = D.bm.faces.new((rows[i][j], rows[i][(j + 1) % n], rows[(i + 1) % seg][(j + 1) % n], rows[(i + 1) % seg][j])); f.material_index = m; f.smooth = True
 
-def poly(D, pts, mat):
+def poly(D, pts, mat, out=None):
+    """Rovinná plocha; out = smer, kam má mieriť jej normála (osamelú plochu recalc_face_normals otočí náhodne)."""
     try: f = D.bm.faces.new([D.bm.verts.new(p) for p in pts]); f.material_index = D.mi(mat)
-    except ValueError: pass
+    except ValueError: return
+    if out is not None: D.__dict__.setdefault('orient', []).append((f, Vector(out)))
 
 def grid(D, xs, ys, fn, mat_fn):
     """Plocha z bodov fn(x, y) na mriežke daných staníc; materiál podľa stredu políčka."""
@@ -196,8 +312,8 @@ def rooftent(D, c, col, drop=1.75):
         def front(x, t): q = O.lerp(E, t); return (x, q.y - .05 * math.sin(math.pi * t), q.z)
         grid(D, [-xe, -L * .27, L * .27, xe], [0, .2, .72, 1], front, lambda x, t: mesh if abs(x) < L * .27 and .2 < t < .72 else main)
         for s in (-1, 1):
-            poly(D, [(s * xe, yh - .03, .13), (s * xe, E.y, E.z), (s * xe, O.y, O.z)], main)
-            poly(D, [(s * (xe + .004), lerp(yh - .03, O.y, .42), .3), (s * (xe + .004), lerp(E.y, O.y, .25), lerp(E.z, .3, .45)), (s * (xe + .004), lerp(E.y, O.y, .7), .3)], mesh)
+            poly(D, [(s * xe, yh - .03, .13), (s * xe, E.y, E.z), (s * xe, O.y, O.z)], main, (s, 0, 0))
+            poly(D, [(s * (xe + .004), lerp(yh - .03, O.y, .42), .3), (s * (xe + .004), lerp(E.y, O.y, .25), lerp(E.z, .3, .45)), (s * (xe + .004), lerp(E.y, O.y, .7), .3)], mesh, (s, 0, 0))
         ladder(D.lad, (L * .18, yo + .01, .07), (0, -1, 0), drop); D.lad_top = Vector((L * .18, yo + .01, .07))
         cs, cdir = yh - cw / 2, 'y'
     else:
@@ -214,8 +330,9 @@ def rooftent(D, c, col, drop=1.75):
                 m = fly if zm > hw + .04 else (mesh if j == 1 and hw * .42 < zm < hw * .9 and sm > 0 else main)   # okno na vyklopenej strane
                 f = D.bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j])); f.material_index = D.mi(m); f.smooth = True
         for t in (-tb, tb):                                    # štíty so sieťovým oknom
-            poly(D, [P3(s, t, z) for s, z in prof], main)
-            poly(D, [P3(s * .55, t + math.copysign(.004, t), .08 + (z - .08) * .55 + H * .14) for s, z in prof], mesh)
+            o = P3(0, math.copysign(1, t), 0)
+            poly(D, [P3(s, t, z) for s, z in prof], main, o)
+            poly(D, [P3(s * .55, t + math.copysign(.004, t), .08 + (z - .08) * .55 + H * .14) for s, z in prof], mesh, o)
         ladder(D.lad, P3(a - .01, 0, .07), P3(1, 0, 0), drop); D.lad_top = Vector(P3(a - .01, 0, .07))
         cs, cdir = -a / 2, 'x' if fx else 'y'
         if not fx: cs = a / 2                                  # P3 otáča smer: pevná polovica je na strane +Y
@@ -243,15 +360,26 @@ def awningtent(D, c, col, zwall=2.45, y0=0.0):
     grid(D, xs, list(range(len(prof))), lambda x, i: (x, prof[int(i)][0], prof[int(i)][1]), lambda x, i: dark if beam(x) else main)          # strecha
     zs = [0, .22, .8, 1.48, prof[-1][1]]
     grid(D, xs, zs, lambda x, z: (x, y0 - W, z), lambda x, z: dark if beam(x) or z < .22 else (win if bay(x) and .8 < z < 1.48 else main))   # predná stena s oknami
-    zb = [0, .22, .9, 1.6, 9]
-    for s in (-1, 1):                                          # bočné steny: vpredu okno, pri vozidle dvere
-        for i in range(len(prof) - 1):
-            (ya, za), (yb, zb_) = prof[i], prof[i + 1]; ym = (ya + yb) / 2 - y0
-            for k in range(4):
-                la, ha, lb, hb = min(zb[k], za), min(zb[k + 1], za), min(zb[k], zb_), min(zb[k + 1], zb_)
+    def roofz(y):                                              # výška strechy nad bodom y (profil ide od vozidla dopredu, y klesá)
+        for (ya, za), (yb, zb_) in zip(prof, prof[1:]):
+            if yb - 1e-9 <= y <= ya + 1e-9: return za if ya == yb else lerp(za, zb_, (ya - y) / (ya - yb))
+        return prof[-1][1]
+    zip_ = fabric('#33393c'); r1, r2, w0 = .30, min(1.12, W * .45), min(W * .58, 1.45)
+    rs = sorted(set([0.0, W, r1, r1 + .02, r2 - .02, r2, w0, W - .3] + [round(y0 - py, 4) for py, _ in prof]))
+    zs = [0, .10, .22, .85, 1.45, 1.85, 1.87, 9]
+    def side_mat(ra, rb, za, zb_):
+        if r1 <= ra and rb <= r2 and za >= .10 and zb_ <= 1.87:                                # dvere so zipsom okolo
+            return zip_ if ra < r1 + .01 or rb > r2 - .01 or zb_ > 1.86 else door
+        if zb_ <= .22: return dark
+        if w0 <= ra and rb <= W - .3 and za >= .85 and zb_ <= 1.45: return win
+        return main
+    for s in (-1, 1):
+        for i in range(len(rs) - 1):
+            ya, yb = y0 - rs[i], y0 - rs[i + 1]; ta, tb = roofz(ya), roofz(yb)
+            for k in range(len(zs) - 1):
+                la, ha, lb, hb = min(zs[k], ta), min(zs[k + 1], ta), min(zs[k], tb), min(zs[k + 1], tb)
                 if ha - la < 1e-4 and hb - lb < 1e-4: continue
-                m = dark if k == 0 else (win if k == 2 and ym < -W * .58 else (door if ym > -W * .5 and k < 3 else main))
-                poly(D, [(s * L / 2, ya, la), (s * L / 2, yb, lb), (s * L / 2, yb, hb), (s * L / 2, ya, ha)], m)
+                poly(D, [(s * L / 2, ya, la), (s * L / 2, yb, lb), (s * L / 2, yb, hb), (s * L / 2, ya, ha)], side_mat(rs[i], rs[i + 1], zs[k], zs[k + 1]), (s, 0, 0))
 
 def tarp(D, c, col):
     """Plachta na dvoch tyčiach s hrebeňom v smere X, rohy vypnuté šnúrami ku kolíkom."""
@@ -263,8 +391,8 @@ def tarp(D, c, col):
     surface(D, pt, 10, 12, lambda u, v: main)
     for s in (-1, 1):
         rod(D, (s * L / 2, 0, 0), (s * L / 2, 0, H), .014, 'hlinik')
-        rod(D, (s * L / 2, 0, H - .02), (s * (L / 2 + H * .7), 0, 0), .005, cord, 3)
-        for t in (-1, 1): rod(D, (s * L / 2, t * hs, eh), (s * (L / 2 + eh * .55), t * (hs + eh * .65), 0), .005, cord, 3)
+        guy(D, (s * L / 2, 0, H - .02), (s * (L / 2 + H * .7), 0, 0))
+        for t in (-1, 1): guy(D, (s * L / 2, t * hs, eh), (s * (L / 2 + eh * .55), t * (hs + eh * .65), 0))
 
 
 # ---------------------------------------------------------------- gril
@@ -401,12 +529,18 @@ def build(c, color=None, name=None, **kw):
     D = Detail(None); col = color or c.get('color') or FABRICS[sum(map(ord, c['id'])) % len(FABRICS)]
     fn = dome if c.get('shape') in ('dome', 'popup') else BUILD[c['cat']]
     if c['cat'] == 'rooftent': D.lad = Detail(None)          # rebrík je samostatný objekt s počiatkom hore: prehliadka ho predĺži podľa výšky auta
+    D.sn = Detail(None)
     fn(D, c, col, **kw)
-    bmesh.ops.recalc_face_normals(D.bm, faces=D.bm.faces)
+    bmesh.ops.recalc_face_normals(D.bm, faces=D.bm.faces); D.bm.normal_update()
+    for f, o in getattr(D, 'orient', []):
+        if f.is_valid and f.normal.dot(o) < 0: f.normal_flip()
+    box_uv(D.bm)
     ob = D.finish(name or c['id']); shade(ob.data, 50)
     if c['cat'] == 'rooftent':
         lad = D.lad.finish('rebrik'); lad.data.transform(Matrix.Translation(-D.lad_top)); lad.location = D.lad_top; lad.parent = ob; shade(lad.data, 50)
         ob['drop'] = kw.get('drop', 1.75)
+    if D.sn.bm.verts: sn = D.sn.finish('snury'); sn.parent = ob; shade(sn.data, 50)
+    else: D.sn.bm.free()
     return ob
 
 if __name__ == '__main__':

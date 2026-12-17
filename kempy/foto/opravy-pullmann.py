@@ -1,0 +1,83 @@
+# Opravy podkladov len pre fotorealistické zábery, podľa fotiek používateľa (A = 2026-11-21, B = 2026-11-21b) a dronu dron2.
+# Vstup D (obsah camp.json) sa mení na mieste. Po overení na mieste treba to isté preniesť do make-camp.js, aby sedela aj webová prehliadka.
+import json as _j, os as _o, math as _m
+_b = {b['id']: b for b in D['buildings']}
+# budovy
+_b['b8'].update(eave=2.75, height=4.0); _b['b8']['style'].update(type='gable', roof='#c3cacd', wall='#4a6266', over=.45)      # sedlová strecha (12-46, 12-34, B/55)
+_b['b8p']['style']['roof'] = '#4b4e50'
+_b['b2r']['style']['win'] = {'every': 1.7, 'w': .9, 'h': .5, 'sill': 1.98, 'frame': '#6b6f73'}                                      # rad malých okien pod strechou (A/10, A/12)
+_b['b3']['style'].update(wall='#7d6a5a', roof='#5d5650', win={'every': 99, 'w': 1, 'h': 1, 'sill': 1, 'frame': '#3a3d40'})                             # veľké okná sú v detaily.py
+_b['b2']['style'].pop('clad', None); _b['b2']['style']['wall'] = '#e6e2d8'                                                          # svetlá omietka, drevo je len na verande (A/15, 12-34, 12-58)
+_b['b1']['style']['wall'] = '#efeee9'                                                                                               # biele steny (B/41, B/57)
+_b['b1']['style']['win']['bez'] = [[2260, 1600]]; _b['b4']['style']['win'] = {'every': 99}; _b['b4']['style']['door'] = '#1f2022'
+# stromy: koruny nad potokom sú spojené, pri bufete veľký olivový strom, pri ubytovni dva (12-58)
+for i in (9, 10, 11, 12, 13): D['trees'][i][2] = 78
+D['trees'][17] = [2300, 1728, 50, 11, 'oliva']
+D['trees'][12] = [2513, 2248, 34, 10, None, 10]                                                                                     # strom stojí vľavo od mostíka, pri kontajneroch žiadny nie je (laserový sken, ortofoto, B/50)
+D['trees'] += [[2367, 1818, 36, 9], [2256, 1423, 32, 8], [2191, 1401, 26, 6]]
+# komíny ubytovne sú dva
+D['things'][160]['at'] = [2114, 1585]; D['things'][158]['at'] = [2072, 1495]; _zrus = [D['things'][157], D['things'][159]]
+# kríky pri severnom oblúku: červená fotínia, tri krátke žlté rady naprieč, štyri červené pri workoute; za petangom štíhle tuje
+D['shrubs'] = [s for s in D['shrubs'] if not (len(s) > 3 and s[3] == 'y') and not (2203 < s[0] < 2236 and 1225 < s[1] < 1312)]
+D['shrubs'] += [[2429 + 63 * k / 8, 1492 - 7 * k / 8, 6, 'r'] for k in range(9)] + [[x, y, 5, 'r'] for x, y in ((2442, 1282), (2437, 1267), (2432, 1249), (2427, 1233))]
+for (x0, y0), (x1, y1) in (((2416, 1494), (2391, 1424)), ((2476, 1454), (2467, 1394)), ((2543, 1440), (2538, 1390))): D['shrubs'] += [[x0 + (x1 - x0) * k / 7, y0 + (y1 - y0) * k / 7, 2.8, 'y'] for k in range(8)]
+D.setdefault('columns', []).extend([x, y, 3.0] for x, y in ((2224, 1297), (2222, 1285), (2220, 1273), (2218, 1261), (2215, 1250), (2210, 1238)))
+D['trees'][8] = [2395, 1985, 26, 9, 'breza']                                                                                        # v záhrade nie je červený strom, len brezy (A/12, B/49)
+_b['b2r']['style']['roof'] = '#b5705c'                                                                                              # hnedočervená plechová škridla (B/43), z dronu lososová
+D['things'][189]['ang'] = -18                                                                                                       # šmykľavka smeruje na sever (ortofoto, 12-58)
+# pásy okruhliakov na lúke sú v lete prerastené trávou: užšie a prerušované (12-58)
+_r = __import__('random').Random(6); _p = [s for s in D['strips'] if s.get('color')]
+for s in (s for s in D['strips'] if not s.get('color')):
+    (x0, y0), (x1, y1) = s['pts'][0], s['pts'][-1]; l = _m.hypot(x1 - x0, y1 - y0); t = 0
+    while t < l - 6: e = min(l, t + _r.uniform(8, 34)); f = lambda k: [x0 + (x1 - x0) * k / l, y0 + (y1 - y0) * k / l + _r.uniform(-.5, .5)]; _p.append({'color': 'okruhliaky', 'w': _r.uniform(1.6, 2.8), 'pts': [f(t), f(e)]}); t = e + _r.uniform(2, 12)
+D['strips'] = _p
+# tabule
+for s in D['signs']:
+    if s.get('style') == 'mural': s.update(c=[2352.6, 1899.3], ang=66.4, w=7.4)                                                     # plachta s lesom je na stene k potoku (B/43, B/47)
+    if s['title'] == 'NA PANVICI' and s['h'] > 1.5: s.update(c=[1632.6, 1606.3], w=1.45, h=1.45, y=1.375)                           # logo vedľa verandy (B/08, B/57)
+    if s['title'] == '10' and s['w'] == .6: s.update(c=[2234, 2113])                                                               # pri ihrisku (A/10, A/11)
+# ihrisko, priechody, nášľapné kolieska, pieskovisko
+next(a for a in D['areas'] if a['kind'] == 'play')['pts'] = [[2106, 2001], [2158, 1979], [2180, 1976], [2202, 2012], [2194, 2047], [2207, 2082], [2240, 2100], [2251, 2126], [2175, 2157]]
+_z = [s for s in D['strips'] if s.get('color') == '#ecece6']; D['strips'] = [s for s in D['strips'] if s.get('color') != '#ecece6']
+for grp, od in ((_z[:5], 0), (_z[5:], 1)):                                                                                          # 4 krátke ošúchané pásy (A/10, 12-34)
+    mid = [[sum(p[k] for p in s['pts']) / 2 for k in (0, 1)] for s in grp][od:]; c = [sum(m[k] for m in mid) / len(mid) for k in (0, 1)]
+    u = [mid[-1][k] - mid[0][k] for k in (0, 1)]; l = _m.hypot(*u); u = [v / l for v in u]; v = [-u[1], u[0]]
+    for i in range(4): q = [c[k] + u[k] * (i - 1.5) * 12.5 for k in (0, 1)]; D['strips'].append({'color': '#ecece6', 'w': 6.5, 'pts': [[q[k] - v[k] * 5.5 for k in (0, 1)], [q[k] + v[k] * 5.5 for k in (0, 1)]]})
+for i in range(198, 204): D['things'][i]['parts'][0].update(r=.32, h=.15, y=.075); D['things'][i]['parts'][1].update(r=.33, h=.10, y=.2)
+for p in D['things'][195]['parts']: p['y'] = p['y'] + .4 if p['h'] < .2 else .475; p['h'] = p['h'] if p['h'] < .2 else .95                 # zadná stena pieskoviska (A/14)
+# reštaurácia: na novembrových fotkách sú stoly z trávnika odložené, v lete tam patria
+for i, q in ((67, [1645.9, 1667.1]), (68, [1653.9, 1685.5]), (69, [1662.5, 1703.5])): D['things'][i].update(at=q, ang=65.3)      # stoly z nákresov 8. a 11. 12. a z mapy 14. 12., posunuté do dvorčeka pri záhone
+D['things'] = [t for t in D['things'] if not any(t is z for z in _zrus)]
+# východný plot: trstina 2,3 m, rad platanov s oporami a tuje (B/33, dron)
+D['fences'] = [f for f in D['fences'] if not f['name'].startswith('trstinov')]; D['hedges'] = [h for h in D['hedges'] if not h['name'].startswith('plot pri ceste')]      # plot pri ceste kreslí susedia.py
+_d = _j.load(open(_o.path.join(HERE, 'doplnky-plot.json'), encoding='utf-8'))
+D.setdefault('saplings', []).extend([x, y, 7.5] for x, y in _d['stromy']); D.setdefault('columns', []).extend([x, y, 1.6] for x, y in _d['tuje'])
+# krajné stĺpiky plotov pri potoku stáli na mostíkoch: koniec plota ustúpi k zábradliu (B/50, B/55)
+for f in (f for f in D['fences'] if 'pri brehu' in f['name']):
+    for e, s in ((0, 1), (-1, -2)):
+        for bx in (b for b in D['boxes'] if b['name'].startswith(('mostík', 'lávka'))):
+            a = _m.radians(bx['ang']); na = lambda p: abs(_m.cos(a) * (p[0] - bx['c'][0]) + _m.sin(a) * (p[1] - bx['c'][1])) < bx['w'] / 2 and abs(_m.cos(a) * (p[1] - bx['c'][1]) - _m.sin(a) * (p[0] - bx['c'][0])) < bx['d'] / 2 + 1.5
+            for _ in range(12):
+                p, q = f['pts'][e], f['pts'][s]; l = _m.hypot(q[0] - p[0], q[1] - p[1])
+                if not na(p) or l < 2: break
+                f['pts'][e] = [p[0] + (q[0] - p[0]) / l, p[1] + (q[1] - p[1]) / l]
+# ---- 16. 12. 2026 (druhé kolo): porovnanie 20 pohľadov s fotkami a dronom 12-58; polohy stromov sú premietnuté z dronu (presnosť asi 1 – 1,5 m)
+_b['b7']['style']['roof'] = '#c4c3bd'; _b['b3']['style']['roof'] = '#857a70'; _b['b11']['style']['roof'] = '#62534a'; _b['b2']['style']['win']['frame'] = '#f1f0ec'      # svetlá strecha chatky, vyšednutá reštaurácia (12-58), voliéra (A/07), biele rámy bufetu (B/42)
+for c in D['columns']:
+    if 1940 < c[0] < 2170 and 2200 < c[1] < 2300: c[2] = round(c[2] * .64, 2)                                                       # na M21 – M23 sú len drobné sadenice (A/06, A/08)
+D['columns'] = [c for c in D['columns'] if not (2205 < c[0] < 2230 and 1230 < c[1] < 1300)]                                        # za petangom sú strieborné kužeľové cypruštky, nie tuje (B/11, 12-58)
+D['columns'] += [[2262 + 21 * k / 5, 1453 + 55 * k / 5, 1.0] for k in range(6)]                                                    # nízke tujky pozdĺž M6 pri potoku (12-58)
+D['shrubs'] += [[2290, 1387, 6, 'r'], [2299, 1384, 7, 'r'], [2308, 1382, 5, 'r']]
+_pl = [(1683, 1940), (1739, 2162), (1753, 2255), (1790, 2330)]; _r2 = __import__('random').Random(9)                              # rad ihličnanov pred plotom pri hoteli (B/01, 12-58)
+for (x0, y0), (x1, y1) in zip(_pl, _pl[1:]):
+    l = _m.hypot(x1 - x0, y1 - y0); t = 12
+    while t < l - 8: D['columns'].append([x0 + (x1 - x0) * t / l + 6, y0 + (y1 - y0) * t / l, round(_r2.uniform(2.0, 3.0), 2)]); t += _r2.choice((15, 17, 20, 44))
+# druh, x, y, výška, polomer: ihličnany pri štrkovej ceste, žltá tuja, smreky pri hlavnej ceste, mladé stromy na ostrove
+D['dosadba'] = [['cypris', 2223 - 35 * k / 5, 1299 - 51 * k / 5, 3.5 + .3 * (k % 3), .62] for k in range(6)] + [
+    ['ihlic', 2614, 1737, 3.6, .9], ['ihlic', 2517, 1782, 3.4, .95], ['ihlic', 2599, 1383, 3.4, .75], ['ihlic', 2588, 1284, 3.6, .6], ['zlata', 2503, 1674, 2.5, .45],
+    ['mlady', 2490, 1717, 3.6, .8], ['platan', 2449, 1583, 4.2, .85], ['platan', 2564, 1470, 4.8, 1.0], ['platan', 2403, 1453, 4.4, .9], ['platan', 2512, 1903, 5.2, 1.2], ['mlady', 2249, 1513, 3.2, .55], ['mlady', 2246, 1480, 3.2, .55],
+    ['platan', 2246, 1320, 3.8, .85], ['smrek', 2080, 1812, 6.2, 1.5], ['smrek', 2002, 1727, 5.2, 1.0], ['smrek', 1955, 1618, 8.2, 2.0]]
+D['trees'][16] = [2256, 1423, 22, 8] if D['trees'][16][:2] == [2256, 1423] else D['trees'][16]
+for t in D['trees']:
+    if t[:2] == [2256, 1423]: t[2] = 22                                                                                           # koruna nad M6 najviac tak, ako na drone
+for i in range(108, 117): D['things'][i]['parts'][1]['c'] = '#4b372b'                                                              # lavice pri ohnisku majú tmavé dosky (B/13)

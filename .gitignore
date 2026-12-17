@@ -7,6 +7,7 @@ kempy/*/
 !kempy/viewer/
 !kempy/models/
 kempy/models/out/
+kempy/models/real-src/
 !kempy/katalog/
 
 # fotorealistické zábery (Blender Cycles): skripty v gite, stiahnuté CC0 modely a výstupy len na disku
@@ -21,6 +22,8 @@ kempy/pullmann/*
 !kempy/pullmann/camp3d.js
 !kempy/pullmann/hero.webp
 !kempy/pullmann/hero-m.webp
+# zábery rezervácie z Blendera (kempy/foto/publikuj.py), len moje rendre, nie fotky ani dron
+!kempy/pullmann/fotky/
 
 # zdrojové CC0 textúry (veľké); do webu idú zmenšené z kempy/textury/ (načíta ich camp3d.js, musia byť zverejnené)
 kempy/textury-zdroj/

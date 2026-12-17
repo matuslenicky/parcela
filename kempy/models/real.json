@@ -1,0 +1,581 @@
+[
+ {
+  "id": "fiat500",
+  "cat": "small",
+  "L": 3657,
+  "W": 1627,
+  "H": 1485,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.693,
+    "w": 0.11,
+    "h": 0.11
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.908,
+    "w": 0.13,
+    "h": 0.09
+   }
+  ],
+  "src": {
+   "uid": "c14dac5368f94dc886dbdd78e0cd9644",
+   "path": "glbs/000-156/c14dac5368f94dc886dbdd78e0cd9644.glb"
+  },
+  "author": "attix84work",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "swift",
+  "cat": "small",
+  "L": 3840,
+  "W": 1735,
+  "H": 1495,
+  "flip": true,
+  "cover": [
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.925,
+    "w": 0.13,
+    "h": 0.13
+   },
+   {
+    "at": "rear",
+    "y": 0.44,
+    "z": 0.925,
+    "w": 0.22,
+    "h": 0.07
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.649,
+    "w": 0.14,
+    "h": 0.14
+   }
+  ],
+  "src": {
+   "uid": "218c3c0c6afd4d0eb343bd50d8868fd0",
+   "path": "glbs/000-007/218c3c0c6afd4d0eb343bd50d8868fd0.glb"
+  },
+  "author": "CasacadeOperations",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "fabia",
+  "cat": "small",
+  "L": 3992,
+  "W": 1732,
+  "H": 1467,
+  "flip": true,
+  "src": {
+   "uid": "6d5c9e83f6434a8ba20ef04ac4597b67",
+   "path": "glbs/000-095/6d5c9e83f6434a8ba20ef04ac4597b67.glb"
+  },
+  "author": "straton.geo",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "p208",
+  "cat": "small",
+  "L": 4055,
+  "W": 1745,
+  "H": 1430,
+  "flip": true,
+  "cover": [
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.936,
+    "w": 0.4,
+    "h": 0.09,
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": 0.41,
+    "z": 0.706,
+    "w": 0.16,
+    "h": 0.06,
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": -0.37,
+    "z": 0.706,
+    "w": 0.16,
+    "h": 0.06,
+    "cap": false
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.773,
+    "w": 0.2,
+    "h": 0.12
+   }
+  ],
+  "src": {
+   "uid": "1acd0a4c70ea47888040f0c2cda3f408",
+   "path": "glbs/000-121/1acd0a4c70ea47888040f0c2cda3f408.glb"
+  },
+  "author": "muha692",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "focus",
+  "cat": "hatch",
+  "L": 4362,
+  "W": 1823,
+  "H": 1484,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.753,
+    "w": 0.2,
+    "h": 0.1
+   }
+  ],
+  "src": {
+   "uid": "9a4b0859a3484e2ebfbc9eb54537b5eb",
+   "path": "glbs/000-108/9a4b0859a3484e2ebfbc9eb54537b5eb.glb"
+  },
+  "author": "savelliy07",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "mazda3",
+  "cat": "hatch",
+  "L": 4460,
+  "W": 1795,
+  "H": 1435,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.89,
+    "w": 0.13,
+    "h": 0.13
+   }
+  ],
+  "src": {
+   "uid": "4a169a5dec9f4407a47aa9b74f6bf5e4",
+   "path": "glbs/000-083/4a169a5dec9f4407a47aa9b74f6bf5e4.glb"
+  },
+  "author": "Antonis_zks",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "model3",
+  "cat": "sedan",
+  "L": 4694,
+  "W": 1849,
+  "H": 1443,
+  "src": {
+   "uid": "5ef9b845aaf44203b6d04e2c677e444f",
+   "path": "glbs/000-119/5ef9b845aaf44203b6d04e2c677e444f.glb"
+  },
+  "author": "uchiha.321abc",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "bmw3gt",
+  "cat": "sedan",
+  "L": 4824,
+  "W": 1828,
+  "H": 1508,
+  "flip": true,
+  "cover": [
+   {
+    "at": "rear",
+    "y": 0.48,
+    "z": 1.023,
+    "w": 0.14,
+    "h": 0.07
+   },
+   {
+    "at": "rear",
+    "y": -0.525,
+    "z": 1.023,
+    "w": 0.14,
+    "h": 0.07
+   }
+  ],
+  "src": {
+   "uid": "7094714a717b46a9a628e43f524327d6",
+   "path": "glbs/000-101/7094714a717b46a9a628e43f524327d6.glb"
+  },
+  "author": "PyongRacer",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "passatb5",
+  "cat": "sedan",
+  "L": 4774,
+  "W": 1820,
+  "H": 1517,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.673,
+    "w": 0.13,
+    "h": 0.13
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.933,
+    "w": 0.14,
+    "h": 0.14
+   }
+  ],
+  "src": {
+   "uid": "480c0793f02b43d78b0d0c4a0eb6acb6",
+   "path": "glbs/000-052/480c0793f02b43d78b0d0c4a0eb6acb6.glb"
+  },
+  "author": "I3D99",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "a4avant",
+  "cat": "kombi",
+  "L": 4518,
+  "W": 1733,
+  "H": 1430,
+  "flip": true,
+  "cover": [
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.939,
+    "w": 0.28,
+    "h": 0.1
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.772,
+    "w": 0.5,
+    "h": 0.11,
+    "fill": [
+     0.93,
+     0.93,
+     0.92
+    ],
+    "cap": false
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.643,
+    "w": 0.28,
+    "h": 0.1
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.438,
+    "w": 0.5,
+    "h": 0.11,
+    "fill": [
+     0.93,
+     0.93,
+     0.92
+    ],
+    "cap": false
+   }
+  ],
+  "src": {
+   "uid": "2f6aea1435bd4ad093146c019c8e0fb6",
+   "path": "glbs/000-099/2f6aea1435bd4ad093146c019c8e0fb6.glb"
+  },
+  "author": "Tomasoo",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "duster",
+  "cat": "suv",
+  "L": 4341,
+  "W": 1804,
+  "H": 1693,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.871,
+    "w": 0.16,
+    "h": 0.16,
+    "fill": [
+     0.16,
+     0.16,
+     0.17
+    ]
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.603,
+    "w": 0.56,
+    "h": 0.15,
+    "fill": [
+     0.93,
+     0.93,
+     0.92
+    ],
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.989,
+    "w": 0.6,
+    "h": 0.08,
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 1.139,
+    "w": 0.14,
+    "h": 0.14
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 0.882,
+    "w": 0.55,
+    "h": 0.13,
+    "fill": [
+     0.93,
+     0.93,
+     0.92
+    ],
+    "cap": false
+   }
+  ],
+  "src": {
+   "uid": "ea275644cd634593b6a97eacf0ede405",
+   "path": "glbs/000-041/ea275644cd634593b6a97eacf0ede405.glb"
+  },
+  "author": "solid3ddd",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "tucson",
+  "cat": "suv",
+  "L": 4475,
+  "W": 1850,
+  "H": 1650,
+  "flip": true,
+  "src": {
+   "uid": "7674a3bd168a451daf73fc0a33d39589",
+   "path": "glbs/000-037/7674a3bd168a451daf73fc0a33d39589.glb"
+  },
+  "author": "razor24",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "tiguan",
+  "cat": "suv",
+  "L": 4509,
+  "W": 1839,
+  "H": 1675,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.743,
+    "w": 0.17,
+    "h": 0.17
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 1.019,
+    "w": 0.16,
+    "h": 0.16,
+    "cap": "force"
+   }
+  ],
+  "src": {
+   "uid": "0a11d748fd8f4b3f9bc879aed8d6d208",
+   "path": "glbs/000-131/0a11d748fd8f4b3f9bc879aed8d6d208.glb"
+  },
+  "author": "source5525",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "q7",
+  "cat": "suv",
+  "L": 5052,
+  "W": 1968,
+  "H": 1741,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.857,
+    "w": 0.38,
+    "h": 0.13
+   },
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 1.059,
+    "w": 0.34,
+    "h": 0.11
+   }
+  ],
+  "src": {
+   "uid": "65917c52e0b24f1289126128600ed7aa",
+   "path": "glbs/000-099/65917c52e0b24f1289126128600ed7aa.glb"
+  },
+  "author": "razor24",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "hilux",
+  "cat": "pickup",
+  "L": 5325,
+  "W": 1855,
+  "H": 1815,
+  "flip": true,
+  "src": {
+   "uid": "501c2fa5bd1a4ecd822365fa7daa8019",
+   "path": "glbs/000-079/501c2fa5bd1a4ecd822365fa7daa8019.glb"
+  },
+  "author": "matisosanimation",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "vito",
+  "cat": "van",
+  "L": 5140,
+  "W": 1928,
+  "H": 1910,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.769,
+    "w": 0.17,
+    "h": 0.17
+   },
+   {
+    "at": "rear",
+    "y": 0.82,
+    "z": 1.081,
+    "w": 0.22,
+    "h": 0.07,
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": -0.61,
+    "z": 1.081,
+    "w": 0.26,
+    "h": 0.07,
+    "cap": false
+   },
+   {
+    "at": "rear",
+    "y": -0.34,
+    "z": 0.991,
+    "w": 0.5,
+    "h": 0.12,
+    "cap": false
+   }
+  ],
+  "src": {
+   "uid": "98d85b403ba0426f84636b575319e4f7",
+   "path": "glbs/000-139/98d85b403ba0426f84636b575319e4f7.glb"
+  },
+  "author": "danzzzeg",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "ducato",
+  "cat": "van",
+  "L": 4963,
+  "W": 2050,
+  "H": 2254,
+  "flip": true,
+  "cover": [
+   {
+    "at": "front",
+    "y": 0.0,
+    "z": 0.834,
+    "w": 0.165,
+    "h": 0.156
+   },
+   {
+    "at": "rear",
+    "y": 0.413,
+    "z": 1.21,
+    "w": 0.128,
+    "h": 0.128
+   }
+  ],
+  "src": {
+   "uid": "8a651ad182414bb0a8b6c6d8d5bd7c01",
+   "path": "glbs/000-131/8a651ad182414bb0a8b6c6d8d5bd7c01.glb"
+  },
+  "author": "razor24",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "sprinter",
+  "cat": "van",
+  "L": 5910,
+  "W": 1993,
+  "H": 2435,
+  "flip": true,
+  "cover": [
+   {
+    "at": "rear",
+    "y": 0,
+    "z": 1.19,
+    "w": 0.15,
+    "h": 0.15
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.8,
+    "w": 0.17,
+    "h": 0.17,
+    "cap": "force"
+   },
+   {
+    "at": "front",
+    "y": 0,
+    "z": 0.39,
+    "w": 0.52,
+    "h": 0.12,
+    "fill": [
+     0.93,
+     0.93,
+     0.92
+    ],
+    "cap": false
+   }
+  ],
+  "src": {
+   "uid": "f69de1315bb049c8946d57f6006acd73",
+   "path": "glbs/000-001/f69de1315bb049c8946d57f6006acd73.glb"
+  },
+  "author": "Max-7215",
+  "license": "CC BY 4.0"
+ }
+]

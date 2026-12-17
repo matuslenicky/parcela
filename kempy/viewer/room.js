@@ -27,6 +27,21 @@ function stripGeo(pts, w) {           // obrys vo forme pásu na zemi
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
+let aoTex = null;
+function contactShadow(e) {           // mäkký tieň pod vecou (kontakt so zemou): zaoblený obdĺžnik, tmavší pod stredom, za obrysom sa stratí
+  if (!aoTex) {
+    const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = Math.abs((x + 0.5) / n * 2 - 1), v = Math.abs((y + 0.5) / n * 2 - 1), d = Math.pow(Math.pow(u, 4) + Math.pow(v, 4), 0.25);
+      const t = Math.min(1, Math.max(0, (d - 0.55) / 0.45)), a = (1 - t * t * (3 - 2 * t)) * (0.75 + 0.25 * (1 - d));
+      im.data[(y * n + x) * 4 + 3] = Math.round(255 * a);
+    }
+    g.putImageData(im, 0, 0); aoTex = new THREE.CanvasTexture(c);
+  }
+  const b = e.box, k = e.cls || 'solid', m = 0.35, op = k === 'cover' ? 0.16 : k === 'low' ? 0.3 : 0.45;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(b[2] - b[0] + m, b[3] - b[1] + m), new THREE.MeshBasicMaterial({ map: aoTex, color: 0x000000, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set((b[0] + b[2]) / 2, 0.012, (b[1] + b[3]) / 2); mesh.renderOrder = 5; mesh.raycast = () => {}; return mesh;
+}
 function textPlane(txt) {             // kóta na zemi
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.fillStyle = 'rgba(16,28,22,.82)'; g.beginPath(); g.roundRect(4, 4, 248, 56, 28); g.fill();
@@ -112,6 +127,7 @@ export function createRoom(o) {
       const m = tpl.clone(true); it.model = m;
       if (e.paint) m.traverse((q) => { if (q.isMesh && /^lak /.test(q.material.name)) { q.material = q.material.clone(); it.paintMat = q.material; } });
       it.obj.remove(it.ghost); it.ghost.geometry.dispose(); it.ghost = null; it.obj.add(m);
+      if (!it.host) { it.ao = contactShadow(e); it.obj.add(it.ao); }
       if (it.color && it.paintMat) it.paintMat.color.set(it.color);
       if (it.host) { it.line.position.y = -it.obj.position.y + 0.03; it.fill.position.y = -it.obj.position.y + 0.025; }
       seat(it); items.filter((c) => c.host === it).forEach(seat); o.shadows(); refresh();
@@ -122,6 +138,7 @@ export function createRoom(o) {
   function removeItem(it) {
     items.filter((c) => c.host === it).forEach(removeItem);
     it.obj.removeFromParent(); it.line.geometry.dispose(); it.fill.geometry.dispose(); if (it.paintMat) it.paintMat.dispose();
+    if (it.ao) { it.ao.geometry.dispose(); it.ao.material.dispose(); it.ao = null; }
     if (it.ghost) { it.ghost.geometry.dispose(); it.ghost = null; }   // vec odstránená skôr, než sa načítal model (Recepcia izbu po každom odchode vyprázdni)
     items = items.filter((x) => x !== it); if (sel === it) sel = null;
   }
@@ -210,7 +227,9 @@ export function createRoom(o) {
       return;
     }
     cards.className = 'c3r-cards';
-    cards.innerHTML = CAT.filter((e) => e.tab === tab && (!sub || e.sub === sub)).map((e) => '<button type="button" class="c3r-card" data-id="' + e.id + '"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(e.n) + '</b><i>' + num(e.L) + ' × ' + num(e.W) + ' m</i><span class="c3r-add">' + ico('plus') + '</span></button>').join('');
+    const shown = CAT.filter((e) => e.tab === tab && (!sub || e.sub === sub)), cr = [...new Map(shown.filter((e) => e.src).map((e) => [e.src.a, e.src])).values()];
+    cards.innerHTML = shown.map((e) => '<button type="button" class="c3r-card" data-id="' + e.id + '"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(e.n) + '</b><i>' + num(e.L) + ' × ' + num(e.W) + ' m</i><span class="c3r-add">' + ico('plus') + '</span></button>').join('')
+      + (cr.length ? '<p class="c3r-src">3D modely podľa skutočných vozidiel: ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, upravené)</p>' : '');
     cards.scrollTop = 0; cards.scrollLeft = 0;
   }
   tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });

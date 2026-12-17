@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeEnv } from '/kempy/viewer/env.js';
-const C = ${JSON.stringify({ n: glbs.length, names: glbs.map((g) => path.basename(g, '.glb')), views, cols, rows, tw, th, ground: flag('ground', '#8f948c'), bg: flag('bg', '#dfe9ee'), nolabel: argv.includes('--nolabel'), fit: argv.includes('--fit'), neutral: flag('neutral', ''), sil: argv.includes('--sil') })};
+const C = ${JSON.stringify({ n: glbs.length, names: glbs.map((g) => path.basename(g, '.glb')), views, cols, rows, tw, th, ground: flag('ground', '#8f948c'), bg: flag('bg', '#dfe9ee'), nolabel: argv.includes('--nolabel'), fit: argv.includes('--fit'), fiteach: argv.includes('--fiteach'), neutral: flag('neutral', ''), sil: argv.includes('--sil') })};
 const VIEW = { front34: [38, 13, 30], rear34: [142, 13, 30], side: [90, 3, 22], front: [0, 5, 24], rear: [180, 5, 24], top: [90, 89.5, 24], hi34: [42, 32, 30], low34: [28, 5, 32], back34: [215, 16, 30] };
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(C.cols * C.tw, C.rows * C.th);
@@ -38,6 +38,11 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshS
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const models = await Promise.all(Array.from({ length: C.n }, (_, i) => loader.loadAsync('/__glb/' + i)));
+function objBox(root) {                                       // obrys veci bez kotviacich šnúr (diel „snury“ z gear.py): šnúry na parcele zasahujú aj mimo miesta, ktoré vec zaberá
+  const b = new THREE.Box3(); root.updateMatrixWorld(true);
+  (function walk(o, skip) { skip = skip || /^snury/.test(o.name); if (o.isMesh && !skip) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } o.children.forEach((k) => walk(k, skip)); })(root, false);
+  return b;
+}
 const stats = [];
 models.forEach((g, i) => {
   let tris = 0, meshes = 0;
@@ -45,31 +50,57 @@ models.forEach((g, i) => {
   if (C.neutral) g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (/^(lak |karoseria |strecha )/.test(m.name)) { m.color.set(C.neutral); m.metalness = 0.05; m.roughness = 0.55; } });
   if (C.sil) { const black = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }); g.scene.traverse((o) => { if (o.isMesh) { o.material = black; o.castShadow = false; } }); }
   g.scene.visible = false; scene.add(g.scene);
-  const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3());
+  const b = objBox(g.scene), s = b.getSize(new THREE.Vector3());
   stats.push({ name: C.names[i], tris: Math.round(tris), meshes, size: [s.x, s.y, s.z].map((v) => +v.toFixed(3)), box: [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => +v.toFixed(3)) });
 });
 if (C.sil) { scene.background = new THREE.Color(0xffffff); ground.visible = false; }
 renderer.setScissorTest(true);
 const viewOf = (v) => (/^-?[0-9.]+:/.test(v) ? v.split(':').map(Number) : (VIEW[v] || VIEW.front34));
-const boxes = models.map((m) => new THREE.Box3().setFromObject(m.scene)), groupH = Math.max(...boxes.map((b) => b.max.y));
-function needDist(b, v) {                                    // vzdialenosť, z ktorej sa celý model zmestí do dlaždice (s okrajom 8 %)
+const boxes = models.map((m) => objBox(m.scene)), groupH = Math.max(...boxes.map((b) => b.max.y));
+function needDist(b, v, cy0) {                                    // vzdialenosť, z ktorej sa celý model zmestí do dlaždice (s okrajom 8 %)
   const [az, el, fov] = viewOf(v), a = az * Math.PI / 180, e = el * Math.PI / 180, f = new THREE.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
   const r = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), f).normalize(), u = new THREE.Vector3().crossVectors(f, r), ty = Math.tan(fov * Math.PI / 360) * 0.92, tx = ty * C.tw / C.th;
   const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; let d = 0;
-  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x - cx, y - groupH / 2, z - cz); d = Math.max(d, p.dot(f) + Math.abs(p.dot(r)) / tx, p.dot(f) + Math.abs(p.dot(u)) / ty); }
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x - cx, y - (cy0 === undefined ? groupH / 2 : cy0), z - cz); d = Math.max(d, p.dot(f) + Math.abs(p.dot(r)) / tx, p.dot(f) + Math.abs(p.dot(u)) / ty); }
   return d;
 }
 const fitDist = {}; if (C.fit) for (const v of C.views) fitDist[v] = Math.max(...boxes.map((b) => needDist(b, v)));
 let t = 0;
 for (let i = 0; i < C.n; i++) {
   const g = models[i].scene; g.visible = true;
-  const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3()), sph = box.getBoundingSphere(new THREE.Sphere());
+  const box = objBox(g), ctr = box.getCenter(new THREE.Vector3()), sph = box.getBoundingSphere(new THREE.Sphere());
   sun.position.copy(ctr).addScaledVector(sunDir, sph.radius * 4); sun.target.position.copy(ctr);
   const sc = sun.shadow.camera, r = sph.radius * 1.6; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 0.1; sc.far = sph.radius * 9; sc.updateProjectionMatrix();
   for (const v of C.views) {
+    if (v === 'oside') {                                       // pravouhlý pohľad z pravého boku, mriežka po 10 cm; zvislé čiary = vzdialenosť od predku (m)
+      const len = box.max.x - box.min.x, top = box.max.y + 0.08, bot = -0.04;
+      let hw = len / 2 + 0.12, hh = hw * C.th / C.tw; if (hh < (top - bot) / 2) { hh = (top - bot) / 2; hw = hh * C.tw / C.th; }
+      const cy0 = bot + hh, cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.05, 100); cam.position.set(ctr.x, cy0, 30); cam.lookAt(ctr.x, cy0, 0);
+      const cx = (t % C.cols) * C.tw, cy = (C.rows - 1 - Math.floor(t / C.cols)) * C.th, L = (t % C.cols) * C.tw, T = Math.floor(t / C.cols) * C.th;
+      renderer.setViewport(cx, cy, C.tw, C.th); renderer.setScissor(cx, cy, C.tw, C.th); renderer.render(scene, cam);
+      const px = (x) => (x - (ctr.x - hw)) / (2 * hw) * C.tw, py = (z) => (cy0 + hh - z) / (2 * hh) * C.th;
+      let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + C.tw + '" height="' + C.th + '" style="position:absolute;left:' + L + 'px;top:' + T + 'px">';
+      for (let z = 0; z <= top + 1e-6; z += 0.1) { const y = py(z), b = Math.round(z * 10) % 5 === 0; svg += '<line x1="0" x2="' + C.tw + '" y1="' + y + '" y2="' + y + '" stroke="#f0f" stroke-opacity="' + (b ? 0.75 : 0.3) + '"/>' + (b ? '<text x="3" y="' + (y - 2) + '" font-size="11" font-family="sans-serif" fill="#a0a">' + z.toFixed(1) + '</text>' : ''); }
+      for (let k = 0; k <= Math.ceil(len * 10); k++) { const x = px(box.max.x - k / 10), b = k % 5 === 0; svg += '<line y1="0" y2="' + C.th + '" x1="' + x + '" x2="' + x + '" stroke="' + (k === 0 ? '#08f' : '#f0f') + '" stroke-opacity="' + (b ? 0.75 : 0.3) + '"/>' + (b ? '<text x="' + (x + 2) + '" y="' + (C.th - 4) + '" font-size="11" font-family="sans-serif" fill="#a0a">' + (k / 10).toFixed(1) + '</text>' : ''); }
+      document.body.insertAdjacentHTML('beforeend', svg + '</svg>');
+      if (!C.nolabel) { const l = document.createElement('div'); l.className = 'l'; l.textContent = C.names[i] + ' · ' + v; l.style.left = L + 8 + 'px'; l.style.top = T + 8 + 'px'; document.body.appendChild(l); }
+      t++; continue;
+    }
+    if (v === 'ofront' || v === 'orear') {                    // pravouhlý pohľad spredu / zozadu s mriežkou po 10 cm (poloha lôg a ŠPZ v metroch, os y ako v Blenderi)
+      const top = box.max.y + 0.08, bot = -0.04, hh = (top - bot) / 2, hw = hh * C.tw / C.th, sx = v === 'ofront' ? 1 : -1;
+      const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.05, 100); cam.position.set(ctr.x + sx * 30, bot + hh, 0); cam.lookAt(ctr.x, bot + hh, 0);
+      const cx = (t % C.cols) * C.tw, cy = (C.rows - 1 - Math.floor(t / C.cols)) * C.th, L = (t % C.cols) * C.tw, T = Math.floor(t / C.cols) * C.th;
+      renderer.setViewport(cx, cy, C.tw, C.th); renderer.setScissor(cx, cy, C.tw, C.th); renderer.render(scene, cam);
+      let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + C.tw + '" height="' + C.th + '" style="position:absolute;left:' + L + 'px;top:' + T + 'px">';
+      for (let z = 0; z <= top + 1e-6; z += 0.1) { const y = (top - z) / (2 * hh) * C.th, b = Math.round(z * 10) % 5 === 0; svg += '<line x1="0" x2="' + C.tw + '" y1="' + y + '" y2="' + y + '" stroke="' + (b ? '#e0f' : '#f0f') + '" stroke-opacity="' + (b ? 0.75 : 0.35) + '" stroke-width="1"/>' + (b || Math.round(z * 10) % 2 === 0 ? '<text x="3" y="' + (y - 2) + '" font-size="11" font-family="sans-serif" fill="#a0c">' + z.toFixed(1) + '</text>' : ''); }
+      for (let k = -Math.floor(hw * 10); k <= Math.floor(hw * 10); k++) { const yB = k / 10, x = (sx * yB + hw) / (2 * hw) * C.tw, b = k % 5 === 0; svg += '<line y1="0" y2="' + C.th + '" x1="' + x + '" x2="' + x + '" stroke="' + (k === 0 ? '#08f' : '#f0f') + '" stroke-opacity="' + (b ? 0.75 : 0.3) + '" stroke-width="1"/>' + (b ? '<text x="' + (x + 2) + '" y="' + (C.th - 4) + '" font-size="11" font-family="sans-serif" fill="#a0c">' + yB.toFixed(1) + '</text>' : ''); }
+      document.body.insertAdjacentHTML('beforeend', svg + '</svg>');
+      if (!C.nolabel) { const l = document.createElement('div'); l.className = 'l'; l.textContent = C.names[i] + ' · ' + v; l.style.left = L + 8 + 'px'; l.style.top = T + 8 + 'px'; document.body.appendChild(l); }
+      t++; continue;
+    }
     const [az, el, fov] = /^-?[0-9.]+:/.test(v) ? v.split(":").map(Number) : (VIEW[v] || VIEW.front34), a = az * Math.PI / 180, e = el * Math.PI / 180;
     const cam = new THREE.PerspectiveCamera(fov, C.tw / C.th, 0.05, 500), dist = sph.radius / Math.sin(fov * Math.PI / 360) * (v === "top" ? 0.74 : 0.6);
-    const aim = C.fit ? new THREE.Vector3(ctr.x, groupH / 2, ctr.z) : ctr, dd = C.fit ? fitDist[v] : dist;
+    const aim = C.fit ? new THREE.Vector3(ctr.x, groupH / 2, ctr.z) : ctr, dd = C.fit ? fitDist[v] : (C.fiteach ? needDist(box, v, ctr.y) : dist);   // --fiteach: každý model orámovaný podľa vlastného obrysu
     cam.position.set(aim.x + Math.cos(a) * Math.cos(e) * dd, aim.y + Math.sin(e) * dd, aim.z + Math.sin(a) * Math.cos(e) * dd); cam.lookAt(aim);
     const cx = (t % C.cols) * C.tw, cy = (C.rows - 1 - Math.floor(t / C.cols)) * C.th;
     renderer.setViewport(cx, cy, C.tw, C.th); renderer.setScissor(cx, cy, C.tw, C.th); renderer.render(scene, cam);

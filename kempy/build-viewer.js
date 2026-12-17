@@ -17,6 +17,8 @@ for (const k of ['name', 'pxPerM', 'origin', 'extent', 'boundary', 'types', 'par
 const cat = {}; for (const f of ['cars.json', 'campers.json', 'gear.json']) JSON.parse(fs.readFileSync(path.join(__dirname, 'models', f), 'utf8')).forEach((m) => { cat[m.id] = m; });
 const pm = path.join(dir, 'props.models.json'), placed = fs.existsSync(pm) ? JSON.parse(fs.readFileSync(pm, 'utf8')) : [];
 (slim.props || []).forEach((p, i) => { const m = cat[p.model || (placed[i] && placed[i].model)]; if (m) p.dims = [(m.Ltotal || m.L) / 1000, m.W / 1000]; });
+// rezervácia z hotových záberov (kempy/foto/publikuj.py): opis kamier ide do prehliadky, obrázky ostávajú v <slug>/fotky a načítajú sa podľa potreby
+const fj = path.join(dir, 'fotky', 'fotky.json'); if (fs.existsSync(fj)) slim.fotky = JSON.parse(fs.readFileSync(fj, 'utf8'));
 const tmp = path.join(dir, 'camp.viewer.json'); fs.writeFileSync(tmp, JSON.stringify(slim));
 esbuild.build({
   entryPoints: [path.join(__dirname, 'viewer', 'main.js')], bundle: true, minify: true, format: 'iife', target: ['es2020'],

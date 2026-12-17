@@ -4,6 +4,7 @@ from PIL import Image, ImageFilter, ImageChops
 import random
 src, dst = sys.argv[1], sys.argv[2]
 im = Image.open(src).convert('RGB'); w, h = im.size
+im = im.point([min(255, round(255 * (v / 255) ** .93 + 6 * (1 - v / 255) ** 2)) for v in range(256)] * 3)      # tiene svetlejšie, ako z dronu
 im = im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=55, threshold=2))
 # vineta: radiálny gradient, okraje o ~14 % tmavšie
 small = Image.new('L', (256, 256))
