@@ -71,8 +71,29 @@ const hero = fs.existsSync(path.join(dir, 'hero.webp')) ? 'hero.webp' : render;
 const heroM = fs.existsSync(path.join(dir, 'hero-m.webp')) ? 'hero-m.webp' : hero;
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+// preklady stránky a 3D prehliadky: kempy/i18n/*.json (spoločné) + kempy/<slug>/i18n*.json (texty kempu)
+// formát { "slovenský text": ["English", "Deutsch", "Polski"] }; kľúč s | sú tvary podľa čísla (EN a DE 2, PL 3), {x} sa musí zhodovať
+const LANGS = ['en', 'de', 'pl', 'cs'], I18N = { en: {}, de: {}, pl: {}, cs: {} }, i18nBad = [];   // poradie prekladov v slovníku: [en, de, pl, cs]
+const i18nFiles = [path.join(__dirname, 'i18n'), dir].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((n) => (d === dir ? /^i18n.*\.json$/ : /\.json$/).test(n)).map((n) => path.join(d, n)) : []));
+for (const file of i18nFiles) {
+  const t = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const [k, v] of Object.entries(t)) {
+    if (k.startsWith('//')) continue;
+    if (!Array.isArray(v) || v.length !== LANGS.length) { i18nBad.push(path.basename(file) + ': ' + k + ' (treba ' + LANGS.length + ' preklady)'); continue; }
+    const ph = (x) => [...new Set(String(x).match(/\{\w+\}/g) || [])].sort().join();
+    v.forEach((x, i) => {
+      const lang = LANGS[i];
+      if (ph(x) !== ph(k)) i18nBad.push(lang + ' ' + k + ': nesedí {…}');
+      if (k.includes('|') && x.split('|').length !== (lang === 'pl' || lang === 'cs' ? 3 : 2)) i18nBad.push(lang + ' ' + k + ': počet tvarov');
+      if (I18N[lang][k] != null && I18N[lang][k] !== x) i18nBad.push(lang + ' ' + k + ': dva rôzne preklady');
+      I18N[lang][k] = x;
+    });
+  }
+}
+if (i18nBad.length) { console.error('preklady:\n  ' + i18nBad.join('\n  ')); process.exit(1); }
 let html = tpl
   .replace('/*CAMP_DATA*/null', JSON.stringify(data).replace(/</g, '\\u003c'))
+  .replace('/*I18N_DATA*/null', () => JSON.stringify(I18N).replace(/</g, '\\u003c'))
   .replace(/\{\{NAME\}\}/g, esc(camp.name))
   .replace(/\{\{PLACE\}\}/g, esc(camp.place || ''))
   .replace(/\{\{SITE\}\}/g, SITE)

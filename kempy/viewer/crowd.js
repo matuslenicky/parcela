@@ -27,7 +27,8 @@ export function createCrowd(o) {
     const u = byId[unit]; if (!u || u.unit === 'cabin') return null;
     if (u.unit === 'zone') return SQUARE;
     if (plots[unit]) return plots[unit];
-    const raw = CAMP.parcels.find((p) => p.id === unit), ang = (raw.ang || 0) * Math.PI / 180;
+    const raw = CAMP.parcels.find((p) => p.id === unit); if (!raw) return null;   // chatka, ubytovňa (CAMP.lodges): budova, nie parcela
+    const ang = (raw.ang || 0) * Math.PI / 180;
     const P = { id: unit, key: unit, zone: false, c: u.c, ang, top: u.top, w: raw.w / S, h: raw.h / S };
     P.trunks = trunksOf(CAMP, u.c, ang, P);
     P.shape = P.w.toFixed(2) + 'x' + P.h.toFixed(2) + ':' + P.trunks.map((t) => t[0][0].toFixed(1) + ',' + t[0][1].toFixed(1)).join(';');   // rovnaké parcely bez stromov dajú rovnaký výsledok

@@ -47,7 +47,9 @@ obytne.forEach((r) => {                                                // autor 
   const e = Object.assign({}, i >= 0 ? base[i] : {}, r, { gen: 'obytne', author: z.author, license: z.license, src: z.src });
   if (i >= 0) base[i] = e; else base.push(e);
 });
-const offered = base.filter((c) => TAB[c.cat] && (!isVeh(c) || KEEPID.has(c.id)));
+/* vyradené z ponuky: bazény (pokyn používateľa 19. 12. 2026, „odober bazén z príslušenstva“); modely ostávajú v models/gear.json */
+const OFF = new Set(['intex183', 'intex244', 'intex305']);
+const offered = base.filter((c) => TAB[c.cat] && !OFF.has(c.id) && (!isVeh(c) || KEEPID.has(c.id)));
 const all = offered.filter((c) => !ONLY || ONLY.includes(c.id));
 // v ponuke sú veci pomenované druhom a veľkosťou (menší hatchback, väčšie SUV), nie značkou a modelom; NAME vyššie ostáva ako záznam, podľa čoho bol tvar postavený
 const SIZE = require('./models/size-names.js').sizeNames(offered.map((c) => ({ id: c.id, cat: c.cat, L: (c.Ltotal || c.L) / 1000, W: c.W / 1000 })));

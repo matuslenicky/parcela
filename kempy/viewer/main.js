@@ -43,6 +43,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { makeEnv } from './env.js';
 import { createRoom, registerModel } from './room.js';
 import { createCrowd } from './crowd.js';
+import { L, P } from './t.js';
 import { texturize, buildTrees, buildBuildings, waterize, hedgeize, waterTick, fadeTrees, trunkRadius } from './look.js';
 import { makeSky, makeGrass, makeGovernor } from './detail.js';
 import { buildContext } from './town.js';
@@ -71,7 +72,7 @@ const ICON = {
 };
 const ROOM_TILT = 0.92, ROOM_LOW = 1.45;   // izba parcely: začiatočný sklon pohľadu od zvislice (asi 53°) a najnižší sklon, takmer pri zemi
 /* tlačidlo 2D/3D: nápis hovorí, kam prepne; meno pre čítačku a hlasové ovládanie sa začína tým istým nápisom (WCAG 2.5.3) */
-const topLabel = (b, top) => { b.textContent = top ? '3D' : '2D'; b.setAttribute('aria-label', top ? '3D, šikmý pohľad' : '2D, pohľad zhora'); };
+const topLabel = (b, top) => { b.textContent = top ? '3D' : '2D'; b.setAttribute('aria-label', L(top ? '3D, šikmý pohľad' : '2D, pohľad zhora')); };
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
 function rectPts(c, w, h, ang) {      // rohy obdĺžnika v px plánu (ang v stupňoch, v smere hodinových ručičiek ako na obrázku)
@@ -97,24 +98,24 @@ function ringGeo(pts, w, y) {          // uzavretý pás okolo mnohouholníka
 
 function mount(host, api) {
   const touch = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const unitWord = (u) => (u.unit === 'cabin' ? 'Chatka' : u.unit === 'zone' ? 'Plocha' : 'Parcela');
+  const unitWord = (u) => L(u.unit === 'cabin' ? 'Chatka' : u.unit === 'zone' ? 'Plocha' : 'Parcela');
   /* rezervácia po kategóriách (api.cats): hore prepínač veľkosti parcely, pohľad vždy zhora, zvýraznené sú len miesta zvolenej
      kategórie (voľné žlté, obsadené červené), karta miesta má doplnky a cenu pobytu. Stránka bez api.cats má pôvodné správanie. */
   const CATS = typeof api.cats === 'function', NOCARD = api.card === false;
   host.classList.add('c3'); host.classList.toggle('c3-book-mode', CATS);
   host.innerHTML =
     '<div class="c3-stage"></div>'
-    + '<div class="c3-top">' + (CATS ? '<div class="c3-cats" role="group" aria-label="Veľkosť parcely"></div>' : '') + '<div class="c3-go"><select aria-label="' + (CATS ? 'Voľné parcely podľa čísla' : 'Prejsť na miesto') + '"><option value="">' + (CATS ? 'Číslo parcely…' : 'Prejsť na miesto…') + '</option></select></div></div>'
+    + '<div class="c3-top">' + (CATS ? '<div class="c3-cats" role="group" aria-label="' + L('Veľkosť parcely') + '"></div>' : '') + '<div class="c3-go"><select aria-label="' + (CATS ? L('Voľné parcely podľa čísla') : L('Prejsť na miesto')) + '"><option value="">' + (CATS ? L('Číslo parcely…') : L('Prejsť na miesto…')) + '</option></select></div></div>'
     + '<div class="c3-ctl">'
-    + (TOP ? '<div class="c3-seg"><button type="button" data-home>' + ico('map') + '<span>Celý kemp</span></button></div>' : '<div class="c3-seg" role="group" aria-label="Režim pohľadu"><button type="button" data-mode="map" aria-pressed="true">' + ico('map') + '<span>Prehľad</span></button><button type="button" data-mode="walk" aria-pressed="false">' + ico('walk') + '<span>Prechádzka</span></button>' + (CAMP.tour ? '<button type="button" data-mode="fly" aria-pressed="false">' + ico('play') + '<span>Prelet</span></button>' : '') + '</div>')
-    + '<div class="c3-stack c3-zoom"><button type="button" class="c3-zin" aria-label="Priblížiť">' + ico('plus') + '</button><button type="button" class="c3-zout" aria-label="Oddialiť">' + ico('minus') + '</button></div>'
+    + (TOP ? '<div class="c3-seg"><button type="button" data-home>' + ico('map') + '<span>' + L('Celý kemp') + '</span></button></div>' : '<div class="c3-seg" role="group" aria-label="' + L('Režim pohľadu') + '"><button type="button" data-mode="map" aria-pressed="true">' + ico('map') + '<span>' + L('Prehľad') + '</span></button><button type="button" data-mode="walk" aria-pressed="false">' + ico('walk') + '<span>' + L('Prechádzka') + '</span></button>' + (CAMP.tour ? '<button type="button" data-mode="fly" aria-pressed="false">' + ico('play') + '<span>' + L('Prelet') + '</span></button>' : '') + '</div>')
+    + '<div class="c3-stack c3-zoom"><button type="button" class="c3-zin" aria-label="' + L('Priblížiť') + '">' + ico('plus') + '</button><button type="button" class="c3-zout" aria-label="' + L('Oddialiť') + '">' + ico('minus') + '</button></div>'
     /* prehliadka zo záberov: otočenie po 45° a pohľad zhora aj tlačidlami (na dotyku sú aj jediným viditeľným návodom, že sa kemp dá otočiť) */
-    + (TOP && api.photos === true && CAMP.fotky ? '<div class="c3-stack c3-turn" role="group" aria-label="Otočenie pohľadu" hidden><button type="button" data-t="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-t="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button><button type="button" data-t="top" aria-label="2D, pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button></div>' : '')
-    + '<button type="button" class="c3-fwd" aria-label="Ísť dopredu" hidden>' + ico('up') + '</button>'
+    + (TOP && api.photos === true && CAMP.fotky ? '<div class="c3-stack c3-turn" role="group" aria-label="' + L('Otočenie pohľadu') + '" hidden><button type="button" data-t="l" aria-label="' + L('Otočiť pohľad doľava') + '">' + ico('rotl') + '</button><button type="button" data-t="r" aria-label="' + L('Otočiť pohľad doprava') + '">' + ico('rotr') + '</button><button type="button" data-t="top" aria-label="' + L('2D, pohľad zhora') + '" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button></div>' : '')
+    + '<button type="button" class="c3-fwd" aria-label="' + L('Ísť dopredu') + '" hidden>' + ico('up') + '</button>'
     + '</div>'
-    + '<div class="c3-card" hidden role="group" aria-label="Vybrané miesto">' + (CATS ? '<button type="button" class="c3-grip" tabindex="-1" aria-hidden="true"><span></span></button>' : '') + '<button type="button" class="c3-x" aria-label="Zavrieť kartu">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<button type="button" class="c3-more" aria-expanded="false"><b>Doplnky a zostava</b><em></em>' + ico('chev') + '</button><div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">Pokračovať k žiadosti</button><button type="button" class="btn btn-line c3-fit">Zariadiť parcelu v 3D</button>' : '<button type="button" class="btn btn-sign c3-fit">Zariadiť parcelu</button><button type="button" class="btn btn-line c3-book">Pokračovať k rezervácii</button>') + '</div>'
-    + '<div class="c3-sun" role="group" aria-label="Denná doba a slnko"><button type="button" data-h="8" aria-pressed="false">Ráno</button><button type="button" data-h="13" aria-pressed="true">Poludnie</button><button type="button" data-h="19" aria-pressed="false">Večer</button><input type="range" min="5" max="21" step="0.25" value="13" aria-label="Hodina dňa" aria-valuetext="13:00"><output>13:00</output></div>'
-    + '<p class="c3-hint"></p><p class="sr c3-say" role="status"></p><div class="c3-load" role="status">Načítavam 3D model kempu…</div>';
+    + '<div class="c3-card" hidden role="group" aria-label="' + L('Vybrané miesto') + '">' + (CATS ? '<button type="button" class="c3-grip" tabindex="-1" aria-hidden="true"><span></span></button>' : '') + '<button type="button" class="c3-x" aria-label="' + L('Zavrieť kartu') + '">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<button type="button" class="c3-more" aria-expanded="false"><b>' + L('Doplnky a zostava') + '</b><em></em>' + ico('chev') + '</button><div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">' + L('Pokračovať k žiadosti') + '</button><button type="button" class="btn btn-line c3-fit">' + L('Zariadiť parcelu v 3D') + '</button>' : '<button type="button" class="btn btn-sign c3-fit">' + L('Zariadiť parcelu') + '</button><button type="button" class="btn btn-line c3-book">' + L('Pokračovať k rezervácii') + '</button>') + '</div>'
+    + '<div class="c3-sun" role="group" aria-label="' + L('Denná doba a slnko') + '"><button type="button" data-h="8" aria-pressed="false">' + L('Ráno') + '</button><button type="button" data-h="13" aria-pressed="true">' + L('Poludnie') + '</button><button type="button" data-h="19" aria-pressed="false">' + L('Večer') + '</button><input type="range" min="5" max="21" step="0.25" value="13" aria-label="' + L('Hodina dňa') + '" aria-valuetext="13:00"><output>13:00</output></div>'
+    + '<p class="c3-hint"></p><p class="sr c3-say" role="status"></p><div class="c3-load" role="status">' + L('Načítavam 3D model kempu…') + '</div>';
   const $ = (s) => host.querySelector(s);
   const stage = $('.c3-stage'), card = $('.c3-card'), hint = $('.c3-hint'), pick = $('.c3-go select'), fwd = $('.c3-fwd');
   let sheetOpen = () => {};             // karta ako spodný list na telefóne (nastaví sa nižšie, ak je výber kategórií)
@@ -122,7 +123,7 @@ function mount(host, api) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); }
   catch (e) {                              // bez WebGL ostane len hláška: ovládanie by bolo pod ňou neviditeľné, ale dosiahnuteľné tabulátorom
-    host.innerHTML = '<div class="c3-load" role="alert">Tento prehliadač nevie zobraziť 3D grafiku (WebGL). ' + (CATS ? 'Zavrite prehliadku a parcelu si vyberte podľa čísla pod veľkosťami.' : 'Použite mapu vyššie.') + '</div>';
+    host.innerHTML = '<div class="c3-load" role="alert">' + L('Tento prehliadač nevie zobraziť 3D grafiku (WebGL).') + ' ' + L(CATS ? 'Zavrite prehliadku a parcelu si vyberte podľa čísla pod veľkosťami.' : 'Použite mapu vyššie.') + '</div>';
     return { ok: false, update() {}, pause() {}, resume() {} };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
@@ -327,10 +328,10 @@ function mount(host, api) {
     if (!TOP) grass = makeGrass(renderer, scene, [overlays, sky.mesh, holo.mesh].concat(nice ? [nice] : [], gear.glow ? [gear.glow] : []), { x0: Math.min(...bx) - 30, x1: Math.max(...bx) + 30, z0: Math.min(...bz) - 30, z1: Math.max(...bz) + 30 }); if (grass) grass.quality(grassQ);   /* zhora sa steblá nekreslia, trávnik je len kresba povrchu */
     const go = () => { ready = true; renderer.shadowMap.needsUpdate = true; $('.c3-load').remove(); startView(); if (solo) { fadeTrees(niceTrees, true); soloCam(true); } update(); gov.reset(); };   // prvé snímky s modelom (preklad shaderov) sa do plynulosti nepočítajú
     if (PH) {                            // prehliadka sa ukáže až so záberom prehľadu; keď nepríde do 12 s alebo sa nedá použiť, ostane živá
-      $('.c3-load').textContent = 'Načítavam zábery kempu…';
+      $('.c3-load').textContent = L('Načítavam zábery kempu…');
       Promise.race([PH.start(), new Promise((r) => setTimeout(() => r(false), 12000))]).then((ok) => { if (!ok && PH) { PH.show(false); scene.remove(PH.mesh); PH.dispose(); PH = null; } go(); });
     } else go();
-  }, (err) => { $('.c3-load').textContent = '3D model sa nepodarilo načítať.'; console.error(err); });
+  }, (err) => { $('.c3-load').textContent = L('3D model sa nepodarilo načítať.'); console.error(err); });
 
   /* ---------------- ovládanie: prehľad */
   const controls = new MapControls(camera, renderer.domElement);
@@ -372,14 +373,14 @@ function mount(host, api) {
   const walk = { x: CENTER.x, z: CENTER.z, yaw: 0, pitch: -0.06, keys: {}, go: null };
   function setHint() {
     hint.style.cssText = '';   // legenda nižšie ide do stĺpca: výzva nad farbami, šírka podľa dlhšieho riadku
-    if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = touch ? 'Ťahaním prsta do strán otočíte pohľad, nahor a nadol ho nakloníte, dvoma prstami priblížite.' : 'Ťahaním do strán otočíte pohľad, nahor a nadol ho nakloníte, kolieskom priblížite.'; return; }
-    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.style.cssText = 'flex-direction:column;align-items:flex-start'; hint.innerHTML = '<b style="font-weight:700">' + (touch ? 'Ťuknite' : 'Kliknite') + ' na miesto, ktoré chcete.</b><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px">' + (Array.isArray(api.legend)
-        ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(l[0]) + '</span>').join('')
-        : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>') + '</span>'; return; }
+    if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = L(touch ? 'Ťahaním prsta do strán otočíte pohľad, nahor a nadol ho nakloníte, dvoma prstami priblížite.' : 'Ťahaním do strán otočíte pohľad, nahor a nadol ho nakloníte, kolieskom priblížite.'); return; }
+    if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.style.cssText = 'flex-direction:column;align-items:flex-start'; hint.innerHTML = '<b style="font-weight:700">' + L(touch ? 'Ťuknite na miesto, ktoré chcete.' : 'Kliknite na miesto, ktoré chcete.') + '</b><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px">' + (Array.isArray(api.legend)
+        ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(L(l[0])) + '</span>').join('')
+        : '<span><i class="free"></i>' + L('Voľná') + '</span><span><i class="taken"></i>' + L('Obsadená') + '</span><span><i class="sel"></i>' + L('Váš výber') + '</span>') + '</span>'; return; }
     hint.classList.remove('c3-legend');
     hint.textContent = mode === 'walk'
-      ? (touch ? 'Ťahaním sa rozhliadnete. Ťuknutím na zem tam prejdete.' : 'Ťahaním sa rozhliadnete, kliknutím na zem tam prejdete. Šípky alebo W A S D: chôdza.')
-      : (touch ? 'Jeden prst posúva, dvoma prstami priblížite a otočíte, potiahnutím dvoch prstov nahor nakloníte. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
+      ? L(touch ? 'Ťahaním sa rozhliadnete. Ťuknutím na zem tam prejdete.' : 'Ťahaním sa rozhliadnete, kliknutím na zem tam prejdete. Šípky alebo W A S D: chôdza.')
+      : L(touch ? 'Jeden prst posúva, dvoma prstami priblížite a otočíte, potiahnutím dvoch prstov nahor nakloníte. Ťuknite na miesto.' : 'Ťahaním posúvate, kolieskom približujete, pravým tlačidlom otáčate. Kliknite na miesto.');
   }
   function update() {                      // stav jednotiek zo stránky -> farby v 3D
     if (!ready) return;
@@ -417,7 +418,7 @@ function mount(host, api) {
     catsEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === cur ? 'true' : 'false'));
     const lg = Array.isArray(api.legend) ? api.legend.join(';') : ''; if (lg !== legSig) { legSig = lg; setHint(); }   // skupina môže mať vlastnú legendu (plochy bez čísel)
     const free = list.filter((s) => s.on && !s.taken).map((s) => s.id), ps = cur + ':' + free.join(',');
-    if (ps !== pickSig) { pickSig = ps; pick.innerHTML = '<option value="">' + (free.length ? (byId[free[0]] && byId[free[0]].unit === 'zone' ? 'Plocha…' : 'Číslo parcely…') : 'Žiadna voľná parcela') + '</option>' + free.map((id) => '<option value="' + esc(id) + '">' + esc(unitWord(byId[id]) + ' ' + id) + '</option>').join(''); pick.disabled = !free.length; }
+    if (ps !== pickSig) { pickSig = ps; pick.innerHTML = '<option value="">' + L(free.length ? (byId[free[0]] && byId[free[0]].unit === 'zone' ? 'Plocha…' : 'Číslo parcely…') : 'Žiadna voľná parcela') + '</option>' + free.map((id) => '<option value="' + esc(id) + '">' + esc(unitWord(byId[id]) + ' ' + id) + '</option>').join(''); pick.disabled = !free.length; }
   }
   if (CATS) catsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; if (b.dataset.cat === api.cat()) focusCat(false); else api.setCat(b.dataset.cat); });
   /* náhľad zhora na zvolenú kategóriu: všetky jej parcely sa zmestia do obrazu (all = celý kemp) */
@@ -478,8 +479,8 @@ function mount(host, api) {
     { const ft = card.querySelector('.c3-fit'); if (ft.dataset.t === undefined) ft.dataset.t = ft.textContent; ft.textContent = i.fit || ft.dataset.t; }   // plocha bez čísla: „Vybrať, s čím prídete“
     if (CATS) {                            // riadok „Doplnky a zostava“ zbalenej karty na telefóne: koľko doplnkov je zapnutých
       const xs = (i.ok && i.extras) || [], on = xs.filter((x) => x.on).length, fit = !card.querySelector('.c3-fit').hidden, more = card.querySelector('.c3-more');
-      more.hidden = !xs.length && !fit; more.querySelector('b').textContent = xs.length ? (fit ? (byId[id].unit === 'zone' ? 'Doplnky a s čím prídete' : 'Doplnky a zostava') : 'Doplnky') : (byId[id].unit === 'zone' ? 'S čím prídete' : 'Zariadiť parcelu');
-      more.querySelector('em').textContent = xs.length ? (on === 0 ? 'žiadne' : on === 1 ? '1 zapnutý' : on < 5 ? on + ' zapnuté' : on + ' zapnutých') : '';
+      more.hidden = !xs.length && !fit; more.querySelector('b').textContent = L(xs.length ? (fit ? (byId[id].unit === 'zone' ? 'Doplnky a s čím prídete' : 'Doplnky a zostava') : 'Doplnky') : (byId[id].unit === 'zone' ? 'S čím prídete' : 'Zariadiť parcelu'));
+      more.querySelector('em').textContent = xs.length ? (on === 0 ? L('žiadne') : on + ' ' + P(on, 'zapnutý|zapnuté|zapnutých')) : '';
       if (card.dataset.id !== id) { card.dataset.id = id; sheetOpen(false, true); }   // iná parcela: karta začína zbalená
     }
     card.hidden = false;
@@ -547,7 +548,7 @@ function mount(host, api) {
   /* pohľad v izbe parcely sa dá otočiť aj tlačidlami: keď veci zaberú celú parcelu, ťahaním sa nedá chytiť prázdne miesto.
      Vzhľad berú z .c3r-acts (okrúhle tlačidlá vybranej veci), umiestnenie je tu (nižšie v <style>), aby ho netrebalo držať v troch šablónach. */
   const viewCtl = document.createElement('div');
-  viewCtl.className = 'c3r-acts c3r-view'; viewCtl.setAttribute('role', 'group'); viewCtl.setAttribute('aria-label', 'Pohľad na parcelu');
+  viewCtl.className = 'c3r-acts c3r-view'; viewCtl.setAttribute('role', 'group'); viewCtl.setAttribute('aria-label', L('Pohľad na parcelu'));
   viewCtl.style.cssText = 'grid-area:tool;justify-self:end;gap:4px;padding:5px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--sh-2)';
   /* Poloha ovládača a to, ako mu uhnú susedné vrstvy, závisí od veľkosti okna, preto je v <style> (stále jeden zdroj pre všetky šablóny).
      Bežne stojí zvislo v strede pravého okraja. Nízky telefón na výšku (aj iPhone s lištami Safari): nápoveď mu nechá voľný pravý okraj
@@ -567,8 +568,8 @@ function mount(host, api) {
       + '.c3 .c3-stack button:focus-visible{outline-offset:-3px;border-radius:12px}';   // rámik fokusu dovnútra: .c3-stack má overflow:hidden a vonkajší rámik orezal
     document.head.appendChild(st);
   }
-  viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button>'
-    + '<button type="button" data-v="top" aria-label="2D, pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button>';
+  viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="' + L('Otočiť pohľad doľava') + '">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="' + L('Otočiť pohľad doprava') + '">' + ico('rotr') + '</button>'
+    + '<button type="button" data-v="top" aria-label="' + L('2D, pohľad zhora') + '" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button>';
   host.querySelector('.c3r').appendChild(viewCtl);
   const topBtn = viewCtl.querySelector('[data-v="top"]');
   function syncView(top) { topLabel(topBtn, top); }
@@ -750,7 +751,7 @@ function mount(host, api) {
     const curve = new THREE.CatmullRomCurve3(CAMP.tour.map((p) => { const w = W(p); return new THREE.Vector3(w[0], EYE, w[1]); }), false, 'centripetal');
     fly = { curve, len: curve.getLength(), t: 0 }; walk.go = null; walk.pitch = -0.04;
     const b = host.querySelector('.c3-seg [data-mode="fly"]'); if (b) b.setAttribute('aria-pressed', 'true'); host.querySelector('.c3-seg [data-mode="walk"]').setAttribute('aria-pressed', 'false');
-    hint.textContent = 'Prelet kempom. Dotykom alebo klávesom ho zastavíte a pokračujete pešo.';
+    hint.textContent = L('Prelet kempom. Dotykom alebo klávesom ho zastavíte a pokračujete pešo.');
   }
   function stopFly() { if (!fly) return; fly = null; const b = host.querySelector('.c3-seg [data-mode="fly"]'); if (b) b.setAttribute('aria-pressed', 'false'); if (mode === 'walk') { host.querySelector('.c3-seg [data-mode="walk"]').setAttribute('aria-pressed', 'true'); setHint(); } }
   function flyStep(dt) {

@@ -5,9 +5,10 @@
 import * as THREE from 'three';
 import { CAT, byCat, fetchModel, corners, seat, polyOf as poly, cls, clash, validate as check, autoPlace as placeOne, arrange, trunksOf } from './kit.js';
 export { registerModel } from './kit.js';
+import { L, P as nP, dec } from './t.js';
 
 const TABS = [['auto', 'Autá'], ['obytne', 'Obytné'], ['stan', 'Stany'], ['doplnky', 'Doplnky'], ['kit', 'Na parcele']];
-const num = (n) => (Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, '').replace('.', ',');
+const num = (n) => dec((Math.round(n * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, '').replace('.', ','));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON = {
   back: '<path d="M15 5l-7 7 7 7"/>', rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
@@ -55,16 +56,16 @@ export function createRoom(o) {
   const { host, stage, scene, camera, renderer, controls, CAMP, api, touch } = o;
   const BASE = (api && api.catalogBase) || CAMP.catalogBase || '../katalog/', KEY = 'parcela-zostava:' + CAMP.name;
   const EXT = !!(api && typeof api.layout === 'function');   // zostavu drží stránka (Recepcia: pri rezervácii), nie úložisko prehliadača
-  const TX = Object.assign({ pick: 'Vyberte, s čím prídete.', none: 'Pokračovať bez zostavy', fits: 'Hotovo, zmestím sa' }, (api && api.roomText) || {});
+  const TX = Object.assign({ pick: L('Vyberte, s čím prídete.'), none: L('Pokračovať bez zostavy'), fits: L('Hotovo, zmestím sa') }, (api && api.roomText) || {});
   const ui = document.createElement('div'); ui.className = 'c3r'; ui.hidden = true;
   ui.innerHTML =
-    '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>Späť do kempu</span></button>'
-    + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">Hotovo</button></div>'
-    + '<div class="c3r-tool" hidden role="group" aria-label="Vybraná vec"><div class="c3r-th"><strong></strong><span class="chip"></span></div><p class="c3r-why"></p>'
-    + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="Otočiť o 90 stupňov">' + ico('rotr') + '</button>'
-    + '<button type="button" data-a="flip" aria-label="Dať na druhú stranu">' + ico('flip') + '</button>'
-    + '<button type="button" data-a="bin" aria-label="Odstrániť z parcely">' + ico('bin') + '</button></div></div>'
-    + '<div class="c3r-panel"><button type="button" class="c3r-grip" aria-expanded="true" aria-label="Katalóg vecí: zbaliť alebo rozbaliť"><span></span></button><div class="c3r-tabs" role="group" aria-label="Čo chcete pridať"></div><div class="c3r-subs" role="group" aria-label="Druh"></div><div class="c3r-cards"></div></div>'
+    '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>' + L('Späť do kempu') + '</span></button>'
+    + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">' + L('Hotovo') + '</button></div>'
+    + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><div class="c3r-th"><strong></strong><span class="chip"></span></div><p class="c3r-why"></p>'
+    + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="' + L('Otočiť o 90 stupňov') + '">' + ico('rotr') + '</button>'
+    + '<button type="button" data-a="flip" aria-label="' + L('Dať na druhú stranu') + '">' + ico('flip') + '</button>'
+    + '<button type="button" data-a="bin" aria-label="' + L('Odstrániť z parcely') + '">' + ico('bin') + '</button></div></div>'
+    + '<div class="c3r-panel"><button type="button" class="c3r-grip" aria-expanded="true" aria-label="' + L('Katalóg vecí: zbaliť alebo rozbaliť') + '"><span></span></button><div class="c3r-tabs" role="group" aria-label="' + L('Čo chcete pridať') + '"></div><div class="c3r-subs" role="group" aria-label="' + L('Druh') + '"></div><div class="c3r-cards"></div></div>'
     + '<p class="c3r-hint"></p><p class="sr c3r-say" role="status"></p>';
   host.appendChild(ui);
   const $ = (s) => ui.querySelector(s), tool = $('.c3r-tool'), cards = $('.c3r-cards'), tabsEl = $('.c3r-tabs'), subsEl = $('.c3r-subs'), panel = $('.c3r-panel');
@@ -131,7 +132,7 @@ export function createRoom(o) {
       if (it.color && it.paintMat) it.paintMat.color.set(it.color);
       if (it.host) { it.line.position.y = -it.obj.position.y + 0.03; it.fill.position.y = -it.obj.position.y + 0.025; }
       seat(it); items.filter((c) => c.host === it).forEach(seat); o.shadows(); refresh();
-    }).catch(() => { say('Model sa nepodarilo načítať. Skontrolujte pripojenie.'); });
+    }).catch(() => { say(L('Model sa nepodarilo načítať. Skontrolujte pripojenie.')); });
     if (it.host) { it.line.position.y = -(it.host.e.H + 0.04) * (e.att === 'roof' ? 1 : 0) + 0.03; it.fill.position.y = it.line.position.y - 0.005; }
     items.push(it); return it;
   }
@@ -152,13 +153,13 @@ export function createRoom(o) {
     let it;
     if (e.att) {
       const h = hostFor(e);
-      if (!h) { say(e.att === 'roof' ? 'Strešný stan patrí na auto. Najprv pridajte auto.' : 'Markíza a predstan patria ku karavanu alebo obytnému autu. Najprv ho pridajte.'); note(e.att === 'roof' ? 'Najprv pridajte auto, strešný stan sa položí naň.' : 'Najprv pridajte karavan alebo obytné auto.'); return null; }
+      if (!h) { say(L(e.att === 'roof' ? 'Strešný stan patrí na auto. Najprv pridajte auto.' : 'Markíza a predstan patria ku karavanu alebo obytnému autu. Najprv ho pridajte.')); note(L(e.att === 'roof' ? 'Najprv pridajte auto, strešný stan sa položí naň.' : 'Najprv pridajte karavan alebo obytné auto.')); return null; }
       it = make(e, { host: h });
       const free = (s) => { it.side = s; seat(it); items.forEach((b) => { b.poly = poly(b); }); return !it.poly.some((p) => Math.abs(p[0]) > P.w / 2 + 0.03 || Math.abs(p[1]) > P.h / 2 + 0.03) && !items.some((b) => clash(it, b)); };
       if (!free(1) && !free(-1)) free(1);                    // strana, na ktorej je miesto; inak pravá (dvere)
-    } else { it = make(e); const ok = autoPlace(it); if (!ok) note('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.'); }
-    select(it); changed(); say(e.n + (P.zone ? ' pridané na miesto.' : ' pridané na parcelu.'));
-    if (tightOf(it)) note(e.n + ' sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.');
+    } else { it = make(e); const ok = autoPlace(it); if (!ok) note(L('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
+    select(it); changed(); say(L(P.zone ? '{n} pridané na miesto.' : '{n} pridané na parcelu.', { n: L(e.n) }));
+    if (tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }
   function changed() { dirty = true; o.shadows(); refresh(); save(); if (!$('.c3r-hint').classList.contains('warn')) hint(); }
@@ -185,7 +186,7 @@ export function createRoom(o) {
   /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
      upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
   let quietT = 0;
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); clearTimeout(quietT); h.textContent = items.length ? (touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' Ťahaním myši otočíte pohľad.'); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
   /* pripomienka z kempu 15. 12. 2026: na niektoré M parcely sa dlhší karavan alebo obytné auto zmestí, ale ťažko sa naň cúva (P.rvMax z camp.json) */
   const tightOf = (it) => !!(P && P.rvMax && it && it.e.tab === 'obytne' && it.e.L > P.rvMax);
   function select(it) { sel = it || null; refresh(); }
@@ -193,43 +194,43 @@ export function createRoom(o) {
     if (!P) return;
     const ok = validate(), bad = items.filter((it) => it.bad).length, used = items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
     items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; it.fill.visible = !!it.bad; });
-    $('.c3r-title strong').textContent = P.word + ' ' + P.id;
-    $('.c3r-title span').textContent = (P.zone ? 'miesto cca ' : '') + num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · zabraté ' + Math.round(used) + ' z ' + Math.round(P.w * P.h) + ' m²' : '');
-    const done = $('.c3r-done'), long = !items.length ? TX.none : ok ? TX.fits : bad === 1 ? '1 vec sa nezmestí' : bad + ' veci sa nezmestia';
-    done.textContent = slim.matches ? (!items.length ? (TX.noneShort || 'Preskočiť') : ok ? (TX.fitsShort || 'Hotovo') : bad === 1 ? '1 sa nezmestí' : bad + ' sa nezmestia') : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
+    $('.c3r-title strong').textContent = L(P.word) + ' ' + P.id;
+    $('.c3r-title span').textContent = (P.zone ? L('miesto cca') + ' ' : '') + num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · ' + L('zabraté {a} z {b} m²', { a: Math.round(used), b: Math.round(P.w * P.h) }) : '');
+    const done = $('.c3r-done'), long = !items.length ? TX.none : ok ? TX.fits : nP(bad, '{n} vec sa nezmestí|{n} veci sa nezmestia|{n} vecí sa nezmestí').replace('{n}', bad);
+    done.textContent = slim.matches ? (!items.length ? (TX.noneShort || L('Preskočiť')) : ok ? (TX.fitsShort || L('Hotovo')) : nP(bad, '{n} sa nezmestí|{n} sa nezmestia|{n} sa nezmestí').replace('{n}', bad)) : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
     done.setAttribute('aria-label', long);
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
     tool.hidden = !sel;
     if (sel) {
-      tool.querySelector('strong').textContent = sel.e.n;
-      const tight = !sel.bad && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = sel.bad ? 'Nezmestí sa' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'; chip.className = 'chip ' + (sel.bad ? 'no' : tight ? 'wait' : 'ok');
-      tool.querySelector('.c3r-why').textContent = sel.bad || (tight ? 'Sem s ním zacúvate len s moverom.' : num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · pripojené: ' + sel.host.e.n : ''));
+      tool.querySelector('strong').textContent = L(sel.e.n);
+      const tight = !sel.bad && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = L(sel.bad ? 'Nezmestí sa' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'); chip.className = 'chip ' + (sel.bad ? 'no' : tight ? 'wait' : 'ok');
+      tool.querySelector('.c3r-why').textContent = sel.bad || (tight ? L('Sem s ním zacúvate len s moverom.') : num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · ' + L('pripojené: {n}', { n: L(sel.host.e.n) }) : ''));
       tool.querySelector('[data-a="flip"]').hidden = !sel.host;
       tool.querySelector('[data-a="rotr"]').hidden = !!sel.host;
     }
     tabsEl.querySelector('[data-t="kit"]').textContent = onWord() + (items.length ? ' (' + items.length + ')' : '');
     if (tab === 'kit') renderCards();
   }
-  const onWord = () => (P && P.zone ? 'Na mieste' : 'Na parcele');
+  const onWord = () => L(P && P.zone ? 'Na mieste' : 'Na parcele');
   function renderTabs() {
     if (P && P.noRv && tab === 'obytne') tab = 'auto';   // stanová lúka: karavany a obytné autá tam nesmú, záložka sa neukáže
-    tabsEl.innerHTML = TABS.filter(([k]) => !(P && P.noRv && k === 'obytne')).map(([k, n]) => '<button type="button" data-t="' + k + '" aria-pressed="' + (k === tab) + '">' + (k === 'kit' ? onWord() : n) + '</button>').join('');
+    tabsEl.innerHTML = TABS.filter(([k]) => !(P && P.noRv && k === 'obytne')).map(([k, n]) => '<button type="button" data-t="' + k + '" aria-pressed="' + (k === tab) + '">' + (k === 'kit' ? onWord() : L(n)) + '</button>').join('');
     const subs = tab === 'kit' ? [] : [...new Set(CAT.filter((e) => e.tab === tab).map((e) => e.sub))];
     if (!subs.includes(sub)) sub = subs[0] || '';
-    subsEl.innerHTML = subs.map((s) => '<button type="button" data-s="' + esc(s) + '" aria-pressed="' + (s === sub) + '">' + esc(s) + '</button>').join(''); subsEl.hidden = subs.length < 2;
+    subsEl.innerHTML = subs.map((s) => '<button type="button" data-s="' + esc(s) + '" aria-pressed="' + (s === sub) + '">' + esc(L(s)) + '</button>').join(''); subsEl.hidden = subs.length < 2;
     renderCards(); refresh();
   }
   function renderCards() {
     if (tab === 'kit') {
       cards.className = 'c3r-cards kit';
-      cards.innerHTML = items.length ? '<ul>' + items.map((it) => '<li class="' + (it.bad ? 'bad' : '') + (it === sel ? ' on' : '') + '"><button type="button" class="c3r-pick" data-u="' + it.uid + '"><img src="' + BASE + 't/' + it.e.id + '.webp" alt="" width="64" height="44"><span><b>' + esc(it.e.n) + '</b><i>' + (it.bad ? esc(it.bad) : num(it.e.L) + ' × ' + num(it.e.W) + ' m') + '</i></span></button><button type="button" class="c3r-rm" data-u="' + it.uid + '" aria-label="Odstrániť: ' + esc(it.e.n) + '">' + ico('bin') + '</button></li>').join('') + '</ul>'
-        : '<p class="c3r-empty">' + (P && P.zone ? 'Miesto je zatiaľ prázdne. V záložkách vyššie vyberte, s čím prídete: auto, ' + (P.noRv ? '' : 'karavan, ') + 'stan a všetko, čo si beriete.' : 'Parcela je zatiaľ prázdna. V záložkách vyššie vyberte auto, karavan, stan a všetko, čo si beriete.') + '</p>';
+      cards.innerHTML = items.length ? '<ul>' + items.map((it) => '<li class="' + (it.bad ? 'bad' : '') + (it === sel ? ' on' : '') + '"><button type="button" class="c3r-pick" data-u="' + it.uid + '"><img src="' + BASE + 't/' + it.e.id + '.webp" alt="" width="64" height="44"><span><b>' + esc(L(it.e.n)) + '</b><i>' + (it.bad ? esc(it.bad) : num(it.e.L) + ' × ' + num(it.e.W) + ' m') + '</i></span></button><button type="button" class="c3r-rm" data-u="' + it.uid + '" aria-label="' + esc(L('Odstrániť: {n}', { n: L(it.e.n) })) + '">' + ico('bin') + '</button></li>').join('') + '</ul>'
+        : '<p class="c3r-empty">' + L(P && P.zone ? (P.noRv ? 'Miesto je zatiaľ prázdne. V záložkách vyššie vyberte, s čím prídete: auto, stan a všetko, čo si beriete.' : 'Miesto je zatiaľ prázdne. V záložkách vyššie vyberte, s čím prídete: auto, karavan, stan a všetko, čo si beriete.') : 'Parcela je zatiaľ prázdna. V záložkách vyššie vyberte auto, karavan, stan a všetko, čo si beriete.') + '</p>';
       return;
     }
     cards.className = 'c3r-cards';
     const shown = CAT.filter((e) => e.tab === tab && (!sub || e.sub === sub)), cr = [...new Map(shown.filter((e) => e.src).map((e) => [e.src.a, e.src])).values()];
-    cards.innerHTML = shown.map((e) => '<button type="button" class="c3r-card" data-id="' + e.id + '"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(e.n) + '</b><i>' + num(e.L) + ' × ' + num(e.W) + ' m</i><span class="c3r-add">' + ico('plus') + '</span></button>').join('')
-      + (cr.length ? '<p class="c3r-src">3D modely podľa skutočných vozidiel: ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, upravené)</p>' : '');
+    cards.innerHTML = shown.map((e) => '<button type="button" class="c3r-card" data-id="' + e.id + '"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(L(e.n)) + '</b><i>' + num(e.L) + ' × ' + num(e.W) + ' m</i><span class="c3r-add">' + ico('plus') + '</span></button>').join('')
+      + (cr.length ? '<p class="c3r-src">' + L('3D modely podľa skutočných vozidiel:') + ' ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, ' + L('upravené') + ')</p>' : '');
     cards.scrollTop = 0; cards.scrollLeft = 0;
   }
   tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });
@@ -237,20 +238,20 @@ export function createRoom(o) {
   cards.addEventListener('click', (ev) => {
     const c = ev.target.closest('.c3r-card'), rm = ev.target.closest('.c3r-rm'), pk = ev.target.closest('.c3r-pick');
     if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
-    else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(n + ' odstránené.'); } }
+    else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(L('{n} odstránené.', { n: L(n) })); } }
     else if (pk) select(items.find((x) => x.uid === +pk.dataset.u));
   });
   function act(a) {
     if (!sel) return;
     if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; seat(sel); }
     else if (a === 'flip') { sel.side = -sel.side; seat(sel); }
-    else if (a === 'bin') { const n = sel.e.n; removeItem(sel); say(n + ' odstránené.'); }
+    else if (a === 'bin') { const n = sel.e.n; removeItem(sel); say(L('{n} odstránené.', { n: L(n) })); }
     changed();
   }
   tool.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) act(b.dataset.a); });
   $('.c3r-back').addEventListener('click', () => o.exit(false));
   $('.c3r-done').addEventListener('click', () => {
-    if (!validate()) { const b = items.find((it) => it.bad); select(b); note(P.zone ? 'Zostava sa na miesto ' + num(P.w) + ' × ' + num(P.h) + ' m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.' : 'Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.'); return; }
+    if (!validate()) { const b = items.find((it) => it.bad); select(b); note(P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.')); return; }
     o.exit(true);
   });
   const onKey = (ev) => {

@@ -9,6 +9,8 @@ kempy/*/
 kempy/models/out/
 kempy/models/real-src/
 !kempy/katalog/
+# preklady stránok pre hostí (EN/DE/PL), spoločné pre všetky kempy; texty konkrétneho kempu sú v kempy/<slug>/i18n*.json
+!kempy/i18n/
 
 # fotorealistické zábery (Blender Cycles): skripty v gite, stiahnuté CC0 modely a výstupy len na disku
 !kempy/foto/

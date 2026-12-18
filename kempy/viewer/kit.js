@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAW from './catalog.json';
+import { L } from './t.js';
 
 /* jednoduché ovládanie izby: štyri druhy vecí (prístrešky a výbava sú spolu „Doplnky“) */
 export const CAT = RAW.map((e) => (e.tab === 'pristresok' || e.tab === 'vybava' ? Object.assign({}, e, { tab: 'doplnky' }) : e));
@@ -150,7 +151,7 @@ export function validate(K) {
   items.forEach((it) => { it.poly = polyOf(it); });
   items.forEach((it) => {
     const out = outOf(P, it.poly), hit = items.find((b) => clash(it, b)), tree = !out && !hit && it.e.att !== 'roof' && trunks.some((t) => overlap(it.poly, t));
-    it.bad = out ? 'Prečnieva cez hranicu parcely.' : hit ? 'Prekrýva sa: ' + hit.e.n + '.' : tree ? 'Na tomto mieste stojí strom.' : '';
+    it.bad = out ? L('Prečnieva cez hranicu parcely.') : hit ? L('Prekrýva sa: {n}.', { n: L(hit.e.n) }) : tree ? L('Na tomto mieste stojí strom.') : '';
   });
   return items.every((it) => !it.bad);
 }
