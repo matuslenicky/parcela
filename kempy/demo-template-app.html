@@ -73,6 +73,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 img, svg { display: block; max-width: 100%; }
 a { color: var(--link); text-underline-offset: .18em; }
 :focus-visible { outline: 3px solid var(--sign); outline-offset: 2px; }
+/* tmavý režim: farba značky je na tmavom pozadí slabá (aj 1,95 : 1), rámik fokusu má svetlú farbu odkazov */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :focus-visible, :root:not([data-theme="light"]) .opt:has(input:focus-visible) { outline-color: var(--link); } }
+:root[data-theme="dark"] :focus-visible, :root[data-theme="dark"] .opt:has(input:focus-visible) { outline-color: var(--link); }
 h1, h2, h3 { margin: 0; font-family: var(--font-d); }
 p { margin: 0; }
 [hidden] { display: none !important; }

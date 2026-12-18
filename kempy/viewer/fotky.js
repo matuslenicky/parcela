@@ -54,13 +54,13 @@ vec4 tile(sampler2D t, vec4 r, vec2 uv) {
   return vec4(c, ok);
 }
 void main() {
-  if (uMode > 0.5) {
+  if (uMode > 0.5) {               // alfa = dôvera pixelu; kde má jeden obraz len výplň alebo podklad, prednosť má skutočný pixel druhého aj na začiatku prelínania
     vec2 s = gl_FragCoord.xy / uRes;
     vec4 a = texture2D(uA, s), b = texture2D(uB, s);
-    float wb = b.a * uMix, wa = a.a * (1.0 - uMix), w = wa + wb;
+    float wa = a.a * (1.0 - uMix * b.a), wb = b.a * (1.0 - (1.0 - uMix) * a.a), w = wa + wb;
     vec3 col = w > 0.0001 ? (a.rgb * wa + b.rgb * wb) / w : vec3(0.62, 0.66, 0.58);
     float da = texture2D(uDA, s).r, db = texture2D(uDB, s).r;
-    gl_FragDepth = ((uMix < 0.5 && a.a > 0.5) || b.a < 0.5) ? da : db;
+    gl_FragDepth = wa >= wb ? da : db;
     gl_FragColor = vec4(col, 1.0);
     return;
   }
@@ -87,16 +87,24 @@ void main() {
 }`;
 /* reliéf záberu: mriežka v súradniciach obrazu, každý vrchol tam, kde bod zachytila kamera záberu (mapa výšok);
    trojuholníky cez skok v hĺbke (okraj koruny, strecha pred trávnikom) sa v hlavnej vrstve vynechajú, aby sa obraz neťahal ako záves;
-   kreslia sa len ako výplň pod ňou (FILL, bez hĺbky, nízka dôvera): pri pohľade blízko záberu sú presné, bez nich mali hrany zuby v tvare mriežky */
+   kreslia sa len ako výplň pod ňou (FILL, bez hĺbky, dôvera podľa natiahnutia): pri pohľade blízko záberu sú presné, bez nich mali hrany zuby v tvare mriežky.
+   vAcc = ako presne výplň sedí z terajšej kamery: o koľko css px je skok na obrazovke dlhší než jedna bunka v rovnakej vzdialenosti (z kamery záberu ~0);
+   krátke natiahnutie v jemnej kresbe (koruny) nevidno, pás dlhší než ~25 px ustúpi podkladu z prehľadu, ak je, inak má takmer nulovú dôveru a prednosť dostane druhý záber */
 const RELIEF_VS = `
 uniform sampler2D uHgt;
 uniform vec3 uE, uR, uU, uF;
 uniform float uTan, uVmax, uStep;
+uniform vec2 uPx;
 varying vec2 vUv;
 varying float vJump;
+#ifdef FILL
+varying float vAcc;
+vec2 scr(vec3 w) { vec4 c = projectionMatrix * viewMatrix * vec4(w, 1.0); return c.w > 1e-4 ? c.xy / c.w * uPx : vec2(1e7); }
+#endif
+vec3 dir(vec2 q) { return normalize(uF + (q.x * 2.0 - 1.0) * uTan * uR + (q.y * 2.0 - 1.0) * uTan * uU); }
 vec3 rec(vec2 q) {
   float s = textureLod(uHgt, q, 0.0).r, h = uVmax * s * s;
-  vec3 d = normalize(uF + (q.x * 2.0 - 1.0) * uTan * uR + (q.y * 2.0 - 1.0) * uTan * uU);
+  vec3 d = dir(q);
   float t = d.y < -0.003 ? (h - uE.y) / d.y : 4000.0;
   return uE + d * min(t, 4000.0);
 }
@@ -104,18 +112,28 @@ void main() {
   vUv = uv;
   vec3 p = rec(uv);
   vec3 a = rec(uv + vec2(uStep, 0.0)), b = rec(uv - vec2(uStep, 0.0)), c = rec(uv + vec2(0.0, uStep)), e = rec(uv - vec2(0.0, uStep));
-  vJump = max(max(distance(a, p), distance(b, p)), max(distance(c, p), distance(e, p))) / max(distance(p, uE), 0.1);
+  float dp = distance(p, uE);
+  vJump = max(max(distance(a, p), distance(b, p)), max(distance(c, p), distance(e, p))) / max(dp, 0.1);
+#ifdef FILL
+  vec2 sp = scr(p);
+  float sj = max(max(length(scr(a) - sp), length(scr(b) - sp)), max(length(scr(c) - sp), length(scr(e) - sp)));
+  float s0 = max(length(scr(uE + dir(uv + vec2(uStep, 0.0)) * dp) - sp), length(scr(uE + dir(uv + vec2(0.0, uStep)) * dp) - sp));
+  vAcc = 1.0 - smoothstep(12.0, 40.0, sj - s0);
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const RELIEF_FS = `
 uniform sampler2D uCol;
-uniform float uCut, uAlpha;
+uniform float uCut, uAlpha, uKeep;
 varying vec2 vUv;
 varying float vJump;
+#ifdef FILL
+varying float vAcc;
+#endif
 void main() {
 #ifdef FILL
-  if (vJump <= uCut) discard;
-  gl_FragColor = vec4(texture2D(uCol, vUv).rgb, 0.06);    // výplň cez skok v hĺbke: pri pohľade blízko záberu presná, inak ustúpi dobrým pixelom druhého záberu
+  if (vJump <= uCut || (uKeep < 0.5 && vAcc < 0.5)) discard;
+  gl_FragColor = vec4(texture2D(uCol, vUv).rgb, max(vAcc, 0.01));   // výplň cez skok v hĺbke: dôvera podľa toho, ako veľmi je z terajšej kamery natiahnutá
 #else
   if (vJump > uCut) discard;
   gl_FragColor = vec4(texture2D(uCol, vUv).rgb, uAlpha);   // alfa = dôvera: podklad z prehľadu (0,15) pri zložení ustúpi skutočným pixelom druhého záberu
@@ -242,7 +260,7 @@ export function createPhotos(o) {
   const N = coarse ? 192 : 288, grid = new THREE.PlaneGeometry(1, 1, N, N);
   function reliefMat(cut, under) {
     const u = { uHgt: { value: null }, uCol: { value: null }, uE: { value: new THREE.Vector3() }, uR: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3() }, uF: { value: new THREE.Vector3() },
-      uTan: { value: 1 }, uVmax: { value: VMAX }, uStep: { value: 1 / N }, uCut: { value: cut }, uAlpha: { value: under ? 0.15 : 1 } };
+      uTan: { value: 1 }, uVmax: { value: VMAX }, uStep: { value: 1 / N }, uCut: { value: cut }, uAlpha: { value: under ? 0.15 : 1 }, uKeep: { value: 1 }, uPx: { value: new THREE.Vector2(1, 1) } };
     return new THREE.ShaderMaterial({ uniforms: u, vertexShader: RELIEF_VS, fragmentShader: RELIEF_FS, side: THREE.DoubleSide, depthTest: !under, depthWrite: !under, toneMapped: false });
   }
   const fillMat = (m) => new THREE.ShaderMaterial({ uniforms: m.uniforms, defines: { FILL: 1 }, vertexShader: RELIEF_VS, fragmentShader: RELIEF_FS, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
@@ -264,7 +282,7 @@ export function createPhotos(o) {
 
   /* ---------- stav: stojan P, azimut a, náklon t, výrez (F = strana celého obrazu pohľadu v css px, (uc, vc) = bod obrazu v strede voľnej časti).
      drag = otáčanie ťahom, tilt = náklon ťahom, tr = prechod, ov = natočenie prehľadu pri odchode k miestu (návrat doň). */
-  const st = { on: false, P: OVR, k: 0, a: angOf(OVR, 0), t: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, all: null, corners: null, tr: null, drag: null, tilt: null, last: null, back: null, size: '', ov: null };
+  const st = { on: false, P: OVR, k: 0, a: angOf(OVR, 0), t: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, all: null, corners: null, tr: null, drag: null, tilt: null, last: null, back: null, size: '', ov: null, seq: 0, wait: 0, path: null, want: null };
   const vw = { cw: 1, ch: 1, fr: { x0: 0, y0: 0, x1: 1, y1: 1 } };
   function measure() { vw.cw = canvas.clientWidth || 1; vw.ch = canvas.clientHeight || 1; vw.fr = (o.free && o.free()) || { x0: 0, y0: 0, x1: vw.cw, y1: vw.ch }; }
   const fcx = () => (vw.fr.x0 + vw.fr.x1) / 2, fcy = () => (vw.fr.y0 + vw.fr.y1) / 2;
@@ -325,7 +343,11 @@ export function createPhotos(o) {
   /* čo je práve na obraze (aj uprostred prechodu): z toho začína ďalší prechod */
   function current() {
     const T = st.tr;
-    if (T) { const t = clamp((performance.now() - T.t0) / T.dur, 0, 1), m = T.flat ? 0 : T.mix(t), cap = (m < 0.5 ? T.ca : T.cb) || T.ca || OV; return { pose: st.last || poseNow(), cap, s: have(cap.name) }; }
+    if (T) {
+      const t = clamp((performance.now() - T.t0) / T.dur, 0, 1), m = T.flat ? 0 : T.mix(t); let cap = (m < 0.5 ? T.ca : T.cb) || T.ca || OV;
+      if (T.aAt && !T.flat) { const n = near2(st.P, T.aAt(ease(t))); cap = st.P.caps[n.w < 0.5 ? n.a : n.b]; }
+      return { pose: st.last || poseNow(), cap, s: have(cap.name) };
+    }
     measure(); const cap = capNow(); return { pose: poseNow(), cap, s: have(cap.name) };
   }
   /* prelet medzi prehľadom a miestom: vzdialenosť od miesta sa mení geometricky (miesto rastie rovnomerne, nie až na konci), smer sa otáča po guli */
@@ -335,6 +357,12 @@ export function createPhotos(o) {
     return (t) => a.clone().applyQuaternion(new THREE.Quaternion().slerp(q, t)).multiplyScalar(Math.exp(lerp(Math.log(da), Math.log(db), t))).add(C);
   }
   function run(T) { T.t0 = performance.now(); st.tr = T; }
+  /* zastaví dobeh otáčania tam, kde práve je: ďalší ťah alebo klik pokračuje odtiaľ (predtým sa počas dobehu stratil) */
+  function halt() {
+    const T = st.tr; if (!T || !T.aAt) return null;
+    const t = clamp((performance.now() - T.t0) / T.dur, 0, 1);
+    st.tr = null; st.a = T.aAt(ease(t)); measure(); follow(viewNow(), T.A); return T;
+  }
 
   /* ---------- vykreslenie (main.js ho volá pred renderer.render) */
   function frame(now) {
@@ -348,7 +376,8 @@ export function createPhotos(o) {
     if (T) {
       const t = calm.matches ? 1 : clamp((now - T.t0) / T.dur, 0, 1), e = T.lin ? t : ease(t);
       putPose(T.pose ? T.pose(e) : mixPose(T.a, T.b, e, T.arc));
-      if (T.flat) { if (T.sa) single(T.ca, T.sa); else drawPair(T.ca, T.sa, null, null, 0); }
+      if (T.draw) T.draw(e);
+      else if (T.flat) { if (T.sa) single(T.ca, T.sa); else drawPair(T.ca, T.sa, null, null, 0); }
       else drawPair(T.ca, T.sa, T.cb, T.sb, T.mix(t));
       if (t >= 1) { st.tr = null; if (T.done) T.done(); }
       return;
@@ -401,7 +430,7 @@ export function createPhotos(o) {
     const one = (rt, cap, s, rel, und) => {
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
       und.visible = !!us && !cap.ov; if (und.visible) setCap(und.material.uniforms, uc, us);
-      rel.visible = rel.fill.visible = !!(s && s.hgt); if (rel.visible) setCap(rel.material.uniforms, cap, s);
+      rel.visible = rel.fill.visible = !!(s && s.hgt); if (rel.visible) { const u = rel.material.uniforms; setCap(u, cap, s); u.uKeep.value = und.visible ? 0 : 1; u.uPx.value.set(rt.width / 2 / dpr(), rt.height / 2 / dpr()); }
       renderer.render(rel.parent, camera);
     };
     const cc = renderer.getClearColor(new THREE.Color()), ca0 = renderer.getClearAlpha(), rt0 = renderer.getRenderTarget();
@@ -455,41 +484,53 @@ export function createPhotos(o) {
     if (P.top) get(P.top.name);
   }
   function inUse(name) {                 // textúra, ktorá sa práve kreslí alebo hneď bude (nesmie sa uvoľniť)
-    const T = st.tr; if (T && ((T.ca && T.ca.name === name) || (T.cb && T.cb.name === name))) return true;
+    const T = st.tr; if (T && ((T.ca && T.ca.name === name) || (T.cb && T.cb.name === name) || (T.ks && T.ks.some((k) => st.P.caps[k].name === name)))) return true;
+    if (st.path && st.path.includes(name)) return true;
     const P = st.P, n = near2(P, st.a); if (P.caps[n.a].name === name || P.caps[n.b].name === name || (P.top && P.top.name === name) || name === OV.name) return true;
     const o = st.ov; return !!(o && (OVR.caps[nearestK(OVR, o.a)].name === name || (OVR.top && OVR.top.name === name)));
   }
-  function spinTo(k, dir, A) {           // dobeh otáčania po kruhu na záber k
-    const P = st.P, a0 = st.a; let a1 = a0 + wrap(angOf(P, k) - a0); if (dir > 0 && a1 <= a0 + 1) a1 += 360; if (dir < 0 && a1 >= a0 - 1) a1 -= 360;
-    A = A || anchor(); const n0 = near2(P, a0), ca = P.caps[n0.w < 0.5 ? n0.a : n0.b];
-    return get(P.caps[k].name).then(() => {
-      if (st.P !== P || st.t > 0) return;
+  function ringPath(P, a0, a1) {          // zábery na kruhu, ktoré otáčanie z a0 do a1 použije
+    const ks = new Set(), lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+    for (let a = lo; ; a += 15) { const n = near2(P, Math.min(a, hi)); ks.add(n.a); ks.add(n.b); if (a >= hi) break; }
+    return [...ks];
+  }
+  function spinTo(k, dir, A) {           // dobeh otáčania po kruhu na záber k; obraz sa skladá podľa uhla ako pri ťahu, takže sa dá kedykoľvek prerušiť
+    /* dir vynúti smer okolo kruhu; cieľ v mieste, kde obraz stojí (klik späť hneď po prvom), ostane na mieste, nie otočenie dookola */
+    const P = st.P, a0 = st.a; let a1 = a0 + wrap(angOf(P, k) - a0); if (dir > 0 && a1 < a0 - 1e-3) a1 += 360; if (dir < 0 && a1 > a0 + 1e-3) a1 -= 360;
+    A = A || anchor(); const n0 = near2(P, a0), ca = P.caps[n0.w < 0.5 ? n0.a : n0.b], ks = ringPath(P, a0, a1), my = ++st.seq;
+    st.path = ks.map((q) => P.caps[q].name); st.wait = my; st.want = { my, P, k, A, a1 }; const end = () => { if (st.wait === my) st.wait = 0; };
+    return Promise.all(ks.map((q) => get(P.caps[q].name))).then(() => {
+      end(); if (my !== st.seq || st.P !== P || st.t > 0 || st.drag || st.tilt) return;
       measure(); st.k = k;
-      run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), ca, sa: have(ca.name), cb: P.caps[k], sb: have(P.caps[k].name),
-        pose: (e) => poseAt(lerp(a0, a1, e), 0, A), mix: (t) => smooth(0.1, 0.9, t), done: () => { st.a = angOf(P, k); follow(P.caps[k], A); preload(P, k); } });
-    });
+      const aAt = (e) => lerp(a0, a1, e), pair = (q) => [P.caps[q], have(P.caps[q].name)];
+      run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), k, A, a1, ks, aAt, ca, sa: have(ca.name), cb: P.caps[k], sb: have(P.caps[k].name),
+        pose: (e) => poseAt(aAt(e), 0, A), mix: (t) => smooth(0.1, 0.9, t),
+        draw: (e) => { const n = near2(P, aAt(e)); drawPair(...pair(n.a), ...(n.w ? pair(n.b) : [null, null]), n.w); },
+        done: () => { st.a = angOf(P, k); follow(P.caps[k], A); preload(P, k); } });
+    }, end);
   }
   function rollTo(a1, A) {               // zhora: pootočenie obrazu (presné, kamera stojí v oku záberu)
-    const P = st.P, a0 = st.a; A = A || anchor(); const c = P.top;
-    run({ dur: clamp(Math.abs(a1 - a0) * 8, 200, 600), flat: true, ca: c, sa: have(c.name), pose: (e) => poseAt(lerp(a0, a1, e), 1, A), done: () => { st.a = a1; follow(viewNow(), A); } });
+    const P = st.P, a0 = st.a; A = A || anchor(); const c = P.top, aAt = (e) => lerp(a0, a1, e); st.seq++;
+    run({ dur: clamp(Math.abs(a1 - a0) * 8, 200, 600), flat: true, A, a1, aAt, ca: c, sa: have(c.name), pose: (e) => poseAt(aAt(e), 1, A), done: () => { st.a = a1; follow(viewNow(), A); } });
   }
   function tiltGo(t1) {                  // dobeh náklonu na kruh (0) alebo zhora (1); zhora nadol sa natočenie stočí k najbližšiemu záberu na kruhu
     const P = st.P; if (!P.top) return Promise.resolve(false);
     const g = st.tilt || { aTop: st.a, aRing: st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a, A: anchor() }; st.tilt = null;
-    const t0 = st.t, k = nearestK(P, g.aRing), ca = P.caps[k], aAt = (t) => lerpA(g.aRing, g.aTop, t);
+    const t0 = st.t, k = nearestK(P, g.aRing), ca = P.caps[k], aAt = (t) => lerpA(g.aRing, g.aTop, t), my = ++st.seq;
+    st.wait = my; st.want = { my, P, tilt: true }; const end = () => { if (st.wait === my) st.wait = 0; return false; };
     return Promise.all([get(ca.name), get(P.top.name)]).then(() => {
-      if (st.P !== P) return false;
+      end(); if (my !== st.seq || st.P !== P || st.drag || st.tilt) return false;
       measure(); st.t = t0;
       run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca, sa: have(ca.name), cb: P.top, sb: have(P.top.name),
         pose: (e) => { const t = lerp(t0, t1, e); return poseAt(aAt(t), t, g.A); }, mix: (t) => smooth(0.15, 0.85, lerp(t0, t1, ease(t))),
         done: () => { st.t = t1; st.a = aAt(t1); st.k = k; follow(viewNow(), g.A); if (!t1) preload(P, k); } });
       return true;
-    });
+    }, end);
   }
 
   /* ---------- rozhranie pre main.js */
   const api = {
-    base: BASE, get on() { return st.on; }, get kind() { return st.P.ov ? 'o' : 'p'; }, get place() { return st.P.ov ? null : st.P.id; }, get moving() { return !!st.tr || !!st.drag || !!st.tilt; },
+    base: BASE, get on() { return st.on; }, get kind() { return st.P.ov ? 'o' : 'p'; }, get place() { return st.P.ov ? null : st.P.id; }, get moving() { return !!st.tr || !!st.drag || !!st.tilt || !!st.wait; },
     get top() { return st.t >= 1; },                       // pohľad zhora
     get canTilt() { return !!st.P.top; },                  // je záber zhora
     get canTurn() { return st.t >= 1 ? !!st.P.top : st.P.ring.length > 1; },
@@ -566,7 +607,14 @@ export function createPhotos(o) {
     },
     /* otočenie o jeden záber (dir > 0: kamera ide doľava, ako „Otočiť pohľad doľava“); zhora pootočenie o 45° */
     rotate(dir) {
-      const P = st.P; if (!st.on || st.tr || st.drag || st.tilt) return;
+      const P = st.P; if (!st.on || st.drag || st.tilt || (st.t > 0 && st.t < 1)) return;   // náklon (aj čakajúci na záber zhora) sa nepreruší
+      const w = !st.tr && st.wait && st.want && st.want.my === st.wait && st.want.P === P ? st.want : null;   // čaká sa na sťahovanie záberov
+      if (w && w.tilt) return;             // čakajúci náklon sa nepreruší
+      if (st.tr || w) {                    // klik počas otáčania: z miesta, kde obraz práve je (pri čakaní od čakajúceho cieľa), o záber ďalej od cieľa (alebo späť)
+        const T = w || halt(); if (!T) return;
+        if (st.t >= 1) { rollTo(T.a1 + (dir > 0 ? 45 : -45), T.A); return; }
+        const i = P.ring.indexOf(T.k); if (i >= 0) spinTo(P.ring[(i + (dir > 0 ? 1 : -1) + P.ring.length) % P.ring.length], dir, T.A); return;
+      }
       if (st.t >= 1) { if (P.top) rollTo(st.a + (dir > 0 ? 45 : -45)); return; }
       if (P.ring.length < 2) return; const k0 = onCap(P, st.a) != null ? onCap(P, st.a) : nearestK(P, st.a), i = P.ring.indexOf(k0);
       spinTo(P.ring[(i + (dir > 0 ? 1 : -1) + P.ring.length) % P.ring.length], dir);
@@ -598,9 +646,10 @@ export function createPhotos(o) {
     },
     /* otáčanie ťahom (do strán): na kruhu medzi zábermi, po pustení dobehne na najbližší záber; zhora voľne. deg = o koľko stupňov od začiatku ťahu */
     rotStart() {
-      const P = st.P; if (!st.on || st.tr || st.tilt || (st.t > 0 && st.t < 1)) return false;
+      const P = st.P; if (!st.on || st.tilt || (st.t > 0 && st.t < 1) || (st.tr && !st.tr.aAt)) return false;
       if (st.t >= 1 ? !P.top : P.ring.length < 2) return false;
-      st.drag = { a0: st.a, v: 0, tm: performance.now(), A: anchor() }; return true;
+      const T = halt(); st.seq++;
+      st.drag = { a0: st.a, v: 0, tm: performance.now(), A: T ? T.A : anchor() }; return true;
     },
     rotMove(deg) {
       const g = st.drag; if (!g) return; const P = st.P, now = performance.now(), a = g.a0 + deg;
@@ -619,7 +668,7 @@ export function createPhotos(o) {
       const P = st.P; if (!st.on || st.tr || st.drag || !P.top) return false;
       if (st.t <= 0 && onCap(P, st.a) == null) return false;
       const aRing = st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a;
-      st.tilt = { t0: st.t, aTop: st.a, aRing, A: anchor(), v: 0, tm: performance.now() }; get(P.top.name); get(P.caps[nearestK(P, aRing)].name); return true;
+      st.seq++; st.tilt = { t0: st.t, aTop: st.a, aRing, A: anchor(), v: 0, tm: performance.now() }; get(P.top.name); get(P.caps[nearestK(P, aRing)].name); return true;
     },
     tiltMove(d) {
       const g = st.tilt; if (!g) return; const now = performance.now(), t = clamp(g.t0 + d, 0, 1);
@@ -631,7 +680,7 @@ export function createPhotos(o) {
     dragStart() { return api.rotStart(); }, dragMove(dx) { if (st.drag) api.rotMove(dx * 150 / Math.max(420, vw.cw)); }, dragEnd() { api.rotEnd(); },
     preloadPlace(id, list) { const P = PL[id]; if (P && st.on) { measure(); get(P.caps[bestK(P, list)].name); } },
     state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
-      moving: !!st.tr || !!st.drag || !!st.tilt, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
+      moving: !!st.tr || !!st.drag || !!st.tilt || !!st.wait, tr: !!st.tr, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
     dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, undA, undB, filA, filB].forEach((m) => m.material.dispose()); },
   };
   return api;

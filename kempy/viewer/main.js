@@ -70,6 +70,8 @@ const ICON = {
   rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
 };
 const ROOM_TILT = 0.92, ROOM_LOW = 1.45;   // izba parcely: začiatočný sklon pohľadu od zvislice (asi 53°) a najnižší sklon, takmer pri zemi
+/* tlačidlo 2D/3D: nápis hovorí, kam prepne; meno pre čítačku a hlasové ovládanie sa začína tým istým nápisom (WCAG 2.5.3) */
+const topLabel = (b, top) => { b.textContent = top ? '3D' : '2D'; b.setAttribute('aria-label', top ? '3D, šikmý pohľad' : '2D, pohľad zhora'); };
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
 function rectPts(c, w, h, ang) {      // rohy obdĺžnika v px plánu (ang v stupňoch, v smere hodinových ručičiek ako na obrázku)
@@ -107,7 +109,7 @@ function mount(host, api) {
     + (TOP ? '<div class="c3-seg"><button type="button" data-home>' + ico('map') + '<span>Celý kemp</span></button></div>' : '<div class="c3-seg" role="group" aria-label="Režim pohľadu"><button type="button" data-mode="map" aria-pressed="true">' + ico('map') + '<span>Prehľad</span></button><button type="button" data-mode="walk" aria-pressed="false">' + ico('walk') + '<span>Prechádzka</span></button>' + (CAMP.tour ? '<button type="button" data-mode="fly" aria-pressed="false">' + ico('play') + '<span>Prelet</span></button>' : '') + '</div>')
     + '<div class="c3-stack c3-zoom"><button type="button" class="c3-zin" aria-label="Priblížiť">' + ico('plus') + '</button><button type="button" class="c3-zout" aria-label="Oddialiť">' + ico('minus') + '</button></div>'
     /* prehliadka zo záberov: otočenie po 45° a pohľad zhora aj tlačidlami (na dotyku sú aj jediným viditeľným návodom, že sa kemp dá otočiť) */
-    + (TOP && api.photos === true && CAMP.fotky ? '<div class="c3-stack c3-turn" role="group" aria-label="Otočenie pohľadu" hidden><button type="button" data-t="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-t="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button><button type="button" data-t="top" aria-pressed="false" aria-label="Pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button></div>' : '')
+    + (TOP && api.photos === true && CAMP.fotky ? '<div class="c3-stack c3-turn" role="group" aria-label="Otočenie pohľadu" hidden><button type="button" data-t="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-t="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button><button type="button" data-t="top" aria-label="2D, pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button></div>' : '')
     + '<button type="button" class="c3-fwd" aria-label="Ísť dopredu" hidden>' + ico('up') + '</button>'
     + '</div>'
     + '<div class="c3-card" hidden role="group" aria-label="Vybrané miesto">' + (CATS ? '<button type="button" class="c3-grip" tabindex="-1" aria-hidden="true"><span></span></button>' : '') + '<button type="button" class="c3-x" aria-label="Zavrieť kartu">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<button type="button" class="c3-more" aria-expanded="false"><b>Doplnky a zostava</b><em></em>' + ico('chev') + '</button><div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">Pokračovať k žiadosti</button><button type="button" class="btn btn-line c3-fit">Zariadiť parcelu v 3D</button>' : '<button type="button" class="btn btn-sign c3-fit">Zariadiť parcelu</button><button type="button" class="btn btn-line c3-book">Pokračovať k rezervácii</button>') + '</div>'
@@ -566,10 +568,10 @@ function mount(host, api) {
     document.head.appendChild(st);
   }
   viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button>'
-    + '<button type="button" data-v="top" aria-pressed="false" aria-label="Pohľad kolmo zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button>';
+    + '<button type="button" data-v="top" aria-label="2D, pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button>';
   host.querySelector('.c3r').appendChild(viewCtl);
   const topBtn = viewCtl.querySelector('[data-v="top"]');
-  function syncView(top) { topBtn.setAttribute('aria-pressed', top ? 'true' : 'false'); topBtn.textContent = top ? '3D' : '2D'; }   // nápis hovorí, kam tlačidlo prepne
+  function syncView(top) { topLabel(topBtn, top); }
   function orbitBy(dAz, pol) {            // otočenie okolo parcely o uhol, prípadne na daný sklon
     const t = controls.target, sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(t)), a0 = sph.theta, p0 = sph.phi, p1 = pol == null ? p0 : pol;
     const step = (k) => { sph.theta = a0 + dAz * k; sph.phi = Math.max(0.02, p0 + (p1 - p0) * k); camera.position.setFromSpherical(sph).add(t); };
@@ -767,7 +769,7 @@ function mount(host, api) {
     const on = phOn() && mode === 'map', sig = on ? +PH.canTurn + ':' + +PH.canTilt + ':' + +PH.top : '-'; if (sig === turnSig) return; turnSig = sig;
     turnEl.hidden = !on || (!PH.canTurn && !PH.canTilt); if (!on) return;
     turnEl.querySelectorAll('[data-t="l"], [data-t="r"]').forEach((b) => { b.disabled = !PH.canTurn; });
-    const tb = turnEl.querySelector('[data-t="top"]'); tb.hidden = !PH.canTilt; tb.textContent = PH.top ? '3D' : '2D'; tb.setAttribute('aria-pressed', PH.top ? 'true' : 'false');
+    const tb = turnEl.querySelector('[data-t="top"]'); tb.hidden = !PH.canTilt; topLabel(tb, PH.top);
   }
   /* spodný list stránky (api.cover) prekryje na nízkom okne a malom telefóne ovládače vpravo: prekrytá skupina sa skryje celá, aby z nej
      netrčal odrezaný kus a fokus klávesnice neodchádzal pod list (WCAG 2.4.11). Po zbalení listu sa vráti. */
