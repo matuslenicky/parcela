@@ -86,7 +86,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 /* reliéf záberu: mriežka v súradniciach obrazu, každý vrchol tam, kde bod zachytila kamera záberu (mapa výšok);
-   trojuholníky cez skok v hĺbke (okraj koruny, strecha pred trávnikom) sa vynechajú, aby sa obraz neťahal ako záves */
+   trojuholníky cez skok v hĺbke (okraj koruny, strecha pred trávnikom) sa v hlavnej vrstve vynechajú, aby sa obraz neťahal ako záves;
+   kreslia sa len ako výplň pod ňou (FILL, bez hĺbky, nízka dôvera): pri pohľade blízko záberu sú presné, bez nich mali hrany zuby v tvare mriežky */
 const RELIEF_VS = `
 uniform sampler2D uHgt;
 uniform vec3 uE, uR, uU, uF;
@@ -112,8 +113,13 @@ uniform float uCut, uAlpha;
 varying vec2 vUv;
 varying float vJump;
 void main() {
+#ifdef FILL
+  if (vJump <= uCut) discard;
+  gl_FragColor = vec4(texture2D(uCol, vUv).rgb, 0.06);    // výplň cez skok v hĺbke: pri pohľade blízko záberu presná, inak ustúpi dobrým pixelom druhého záberu
+#else
   if (vJump > uCut) discard;
   gl_FragColor = vec4(texture2D(uCol, vUv).rgb, uAlpha);   // alfa = dôvera: podklad z prehľadu (0,15) pri zložení ustúpi skutočným pixelom druhého záberu
+#endif
 }`;
 
 /* o: { renderer, camera, man (camp.json fotky), free() -> {x0, y0, x1, y1} voľná časť plátna v css px (nezakrytá panelmi) }
@@ -239,11 +245,14 @@ export function createPhotos(o) {
       uTan: { value: 1 }, uVmax: { value: VMAX }, uStep: { value: 1 / N }, uCut: { value: cut }, uAlpha: { value: under ? 0.15 : 1 } };
     return new THREE.ShaderMaterial({ uniforms: u, vertexShader: RELIEF_VS, fragmentShader: RELIEF_FS, side: THREE.DoubleSide, depthTest: !under, depthWrite: !under, toneMapped: false });
   }
+  const fillMat = (m) => new THREE.ShaderMaterial({ uniforms: m.uniforms, defines: { FILL: 1 }, vertexShader: RELIEF_VS, fragmentShader: RELIEF_FS, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
   function setCap(u, cap, s) { u.uE.value.copy(cap.E); u.uR.value.copy(cap.r); u.uU.value.copy(cap.u); u.uF.value.copy(cap.f); u.uTan.value = cap.tan; u.uCol.value = s.col; u.uHgt.value = s.hgt; }
   const relA = new THREE.Mesh(grid, reliefMat(0.09, false)), relB = new THREE.Mesh(grid, reliefMat(0.09, false)), undA = new THREE.Mesh(grid, reliefMat(99, true)), undB = new THREE.Mesh(grid, reliefMat(99, true));
-  [relA, relB, undA, undB].forEach((m) => { m.frustumCulled = false; });
-  undA.renderOrder = undB.renderOrder = -1;
-  const sceneA = new THREE.Scene(), sceneB = new THREE.Scene(); sceneA.add(undA, relA); sceneB.add(undB, relB);
+  const filA = new THREE.Mesh(grid, fillMat(relA.material)), filB = new THREE.Mesh(grid, fillMat(relB.material));   // zdieľa uniformy s hlavnou vrstvou
+  [relA, relB, undA, undB, filA, filB].forEach((m) => { m.frustumCulled = false; });
+  undA.renderOrder = undB.renderOrder = -1; filA.renderOrder = filB.renderOrder = -0.5;   // podklad, výplň, potom hlavná vrstva (prepíše výplň všade, kde je)
+  relA.fill = filA; relB.fill = filB;
+  const sceneA = new THREE.Scene(), sceneB = new THREE.Scene(); sceneA.add(undA, filA, relA); sceneB.add(undB, filB, relB);
   let rtA = null, rtB = null; const bsz = new THREE.Vector2();
   function targets() {
     renderer.getDrawingBufferSize(bsz); const w = Math.max(1, bsz.x), h = Math.max(1, bsz.y);
@@ -392,7 +401,7 @@ export function createPhotos(o) {
     const one = (rt, cap, s, rel, und) => {
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
       und.visible = !!us && !cap.ov; if (und.visible) setCap(und.material.uniforms, uc, us);
-      rel.visible = !!(s && s.hgt); if (rel.visible) setCap(rel.material.uniforms, cap, s);
+      rel.visible = rel.fill.visible = !!(s && s.hgt); if (rel.visible) setCap(rel.material.uniforms, cap, s);
       renderer.render(rel.parent, camera);
     };
     const cc = renderer.getClearColor(new THREE.Color()), ca0 = renderer.getClearAlpha(), rt0 = renderer.getRenderTarget();
@@ -623,7 +632,7 @@ export function createPhotos(o) {
     preloadPlace(id, list) { const P = PL[id]; if (P && st.on) { measure(); get(P.caps[bestK(P, list)].name); } },
     state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
       moving: !!st.tr || !!st.drag || !!st.tilt, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
-    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, undA, undB].forEach((m) => m.material.dispose()); },
+    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, undA, undB, filA, filB].forEach((m) => m.material.dispose()); },
   };
   return api;
 }
