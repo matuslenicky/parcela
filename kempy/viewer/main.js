@@ -106,6 +106,8 @@ function mount(host, api) {
     + '<div class="c3-ctl">'
     + (TOP ? '<div class="c3-seg"><button type="button" data-home>' + ico('map') + '<span>Celý kemp</span></button></div>' : '<div class="c3-seg" role="group" aria-label="Režim pohľadu"><button type="button" data-mode="map" aria-pressed="true">' + ico('map') + '<span>Prehľad</span></button><button type="button" data-mode="walk" aria-pressed="false">' + ico('walk') + '<span>Prechádzka</span></button>' + (CAMP.tour ? '<button type="button" data-mode="fly" aria-pressed="false">' + ico('play') + '<span>Prelet</span></button>' : '') + '</div>')
     + '<div class="c3-stack c3-zoom"><button type="button" class="c3-zin" aria-label="Priblížiť">' + ico('plus') + '</button><button type="button" class="c3-zout" aria-label="Oddialiť">' + ico('minus') + '</button></div>'
+    /* prehliadka zo záberov: otočenie po 45° a pohľad zhora aj tlačidlami (na dotyku sú aj jediným viditeľným návodom, že sa kemp dá otočiť) */
+    + (TOP && api.photos === true && CAMP.fotky ? '<div class="c3-stack c3-turn" role="group" aria-label="Otočenie pohľadu" hidden><button type="button" data-t="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-t="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button><button type="button" data-t="top" aria-pressed="false" aria-label="Pohľad zhora" style="font-weight:700;font-size:.8125rem;letter-spacing:.02em">2D</button></div>' : '')
     + '<button type="button" class="c3-fwd" aria-label="Ísť dopredu" hidden>' + ico('up') + '</button>'
     + '</div>'
     + '<div class="c3-card" hidden role="group" aria-label="Vybrané miesto">' + (CATS ? '<button type="button" class="c3-grip" tabindex="-1" aria-hidden="true"><span></span></button>' : '') + '<button type="button" class="c3-x" aria-label="Zavrieť kartu">' + ico('close') + '</button><div class="c3-tip"></div>' + (CATS ? '<button type="button" class="c3-more" aria-expanded="false"><b>Doplnky a zostava</b><em></em>' + ico('chev') + '</button><div class="c3-ex" hidden></div><p class="c3-total" hidden></p><button type="button" class="btn btn-sign c3-book">Pokračovať k žiadosti</button><button type="button" class="btn btn-line c3-fit">Zariadiť parcelu v 3D</button>' : '<button type="button" class="btn btn-sign c3-fit">Zariadiť parcelu</button><button type="button" class="btn btn-line c3-book">Pokračovať k rezervácii</button>') + '</div>'
@@ -368,7 +370,7 @@ function mount(host, api) {
   const walk = { x: CENTER.x, z: CENTER.z, yaw: 0, pitch: -0.06, keys: {}, go: null };
   function setHint() {
     hint.style.cssText = '';   // legenda nižšie ide do stĺpca: výzva nad farbami, šírka podľa dlhšieho riadku
-    if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = touch ? 'Ťahaním prsta otočíte pohľad, dvoma prstami priblížite.' : 'Ťahaním otočíte pohľad, kolieskom priblížite.'; return; }
+    if (solo && mode === 'map') { hint.classList.remove('c3-legend'); hint.textContent = touch ? 'Ťahaním prsta do strán otočíte pohľad, nahor a nadol ho nakloníte, dvoma prstami priblížite.' : 'Ťahaním do strán otočíte pohľad, nahor a nadol ho nakloníte, kolieskom priblížite.'; return; }
     if (CATS && mode !== 'walk') { hint.classList.add('c3-legend'); hint.style.cssText = 'flex-direction:column;align-items:flex-start'; hint.innerHTML = '<b style="font-weight:700">' + (touch ? 'Ťuknite' : 'Kliknite') + ' na miesto, ktoré chcete.</b><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px">' + (Array.isArray(api.legend)
         ? api.legend.map((l) => '<span><i style="background:' + esc(l[1]) + (l[2] ? ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.32)' : '') + '"></i>' + esc(l[0]) + '</span>').join('')
         : '<span><i class="free"></i>Voľná</span><span><i class="taken"></i>Obsadená</span><span><i class="sel"></i>Váš výber</span>') + '</span>'; return; }
@@ -558,7 +560,9 @@ function mount(host, api) {
       + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
       + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}}'
       + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}'
-      + '.c3:has(.c3-card:not([hidden])) .c3-legend>b{display:none}';
+      + '.c3:has(.c3-card:not([hidden])) .c3-legend>b{display:none}'
+      + '.c3-turn button:disabled{opacity:.38;cursor:default}'   // otočenie prehľadu: smer, ktorý ešte nemá záber
+      + '.c3 .c3-stack button:focus-visible{outline-offset:-3px;border-radius:12px}';   // rámik fokusu dovnútra: .c3-stack má overflow:hidden a vonkajší rámik orezal
     document.head.appendChild(st);
   }
   viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="Otočiť pohľad doľava">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="Otočiť pohľad doprava">' + ico('rotr') + '</button>'
@@ -573,17 +577,9 @@ function mount(host, api) {
   }
   viewCtl.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || mode !== 'room') return;
-    if (PH && PH.on && PH.place === roomId) {
-      if (b.dataset.v === 'top') {
-        if (!phLive) {                     // zo záberu do živého pohľadu zhora: kamera začne tam, kde stál záber
-          const u = byId[roomId]; phLive = true; liveLight(); camera.clearViewOffset(); size(); controls.target.set(u.c[0], 0, u.c[1]); controls.enabled = true; orbitCtl(3); controls.update(); orbitBy(0, 0.02); syncView(true);
-        } else {                           // späť na záber, ktorý je najbližšie k smeru živej kamery
-          const u = byId[roomId], a = Math.atan2(camera.position.x - u.c[0], -(camera.position.z - u.c[1])) * 180 / Math.PI; phLive = false; anim = null; controls.enabled = false;
-          PH.toPlace(roomId, { a, jump: true }); photoLight(); syncView(false);
-        }
-        return;
-      }
-      if (!phLive) { PH.rotate(b.dataset.v === 'l' ? 1 : -1); return; }
+    if (PH && PH.on && PH.place === roomId && !phLive) {   // zábery: otočenie na susedný záber, 2D = záber zhora (17. 12. 2026: žiadne živé 3D)
+      if (b.dataset.v === 'top') PH.tiltTo(!PH.top); else PH.rotate(b.dataset.v === 'l' ? 1 : -1);
+      return;
     }
     if (b.dataset.v === 'top') { const top = controls.getPolarAngle() > 0.12; orbitBy(0, top ? 0.02 : ROOM_TILT); syncView(top); }   // podľa skutočného sklonu, nie podľa nápisu
     else orbitBy(b.dataset.v === 'l' ? -Math.PI / 4 : Math.PI / 4);
@@ -697,6 +693,7 @@ function mount(host, api) {
   }
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (mode === 'room') { down = null; return; }         // v izbe parcely má ukazovateľ room.js
+    if (e.button > 0) { down = null; return; }            // pravé tlačidlo otáča pohľad, miesto nevyberá
     stopFly();
     if (e.isPrimary) fingers.clear();
     fingers.add(e.pointerId);
@@ -761,6 +758,27 @@ function mount(host, api) {
   }
   const zoom = (k) => { const v = camera.position.clone().sub(controls.target); v.setLength(clamp(v.length() * k, controls.minDistance, controls.maxDistance)); camera.position.copy(controls.target).add(v); };
   $('.c3-zin').addEventListener('click', () => (phOn() ? PH.zoom(1.45) : zoom(0.7))); $('.c3-zout').addEventListener('click', () => (phOn() ? PH.zoom(0.69) : zoom(1.4)));
+  /* otočenie prehľadu zo záberov tlačidlami; stav (2D/3D, čo sa dá) sa zosúladí každý snímok, lebo sa mení aj ťahom */
+  const turnEl = $('.c3-turn'); let turnSig = '';
+  if (turnEl) turnEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !phOn() || b.disabled) return; PH.warm(); if (b.dataset.t === 'top') PH.tiltTo(!PH.top); else PH.rotate(b.dataset.t === 'l' ? 1 : -1); });
+  function syncTurn() {
+    if (mode === 'room' && PH && PH.on && PH.place === roomId && !phLive && (topBtn.textContent === '3D') !== PH.top) syncView(PH.top);   // izba: nápis 2D/3D podľa záberu
+    if (!turnEl) return;
+    const on = phOn() && mode === 'map', sig = on ? +PH.canTurn + ':' + +PH.canTilt + ':' + +PH.top : '-'; if (sig === turnSig) return; turnSig = sig;
+    turnEl.hidden = !on || (!PH.canTurn && !PH.canTilt); if (!on) return;
+    turnEl.querySelectorAll('[data-t="l"], [data-t="r"]').forEach((b) => { b.disabled = !PH.canTurn; });
+    const tb = turnEl.querySelector('[data-t="top"]'); tb.hidden = !PH.canTilt; tb.textContent = PH.top ? '3D' : '2D'; tb.setAttribute('aria-pressed', PH.top ? 'true' : 'false');
+  }
+  /* spodný list stránky (api.cover) prekryje na nízkom okne a malom telefóne ovládače vpravo: prekrytá skupina sa skryje celá, aby z nej
+     netrčal odrezaný kus a fokus klávesnice neodchádzal pod list (WCAG 2.4.11). Po zbalení listu sa vráti. */
+  const sheetCtl = typeof api.cover === 'function' ? [$('.c3-zoom'), turnEl].filter(Boolean) : [];
+  function syncSheet() {
+    if (!sheetCtl.length) return; const c = api.cover();
+    sheetCtl.forEach((el) => {
+      const r = el.getBoundingClientRect(), under = !!c && r.height > 0 && r.bottom > c.top + 1 && r.left < c.right && r.right > c.left;
+      if (under !== (el.style.visibility === 'hidden')) el.style.visibility = under ? 'hidden' : '';
+    });
+  }
   $('.c3-x').addEventListener('click', () => { card.hidden = true; cardId = null; });
   /* karta na telefóne a na nízkom okne je spodný list s úchytom (apple-design): zbalená ukáže parcelu, cenu a hlavné tlačidlo,
      rozbalená aj doplnky a zariadenie parcely. Úchyt sa ťahá 1:1 s prstom, po pustení rozhodne premietnutý koniec pohybu
@@ -825,6 +843,7 @@ function mount(host, api) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt); streamTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
+    syncTurn(); syncSheet();               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
     if (mode === 'walk') {
       if (fly) flyStep(dt);
       const k = walk.keys, fx = Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
@@ -870,26 +889,62 @@ function mount(host, api) {
     const u = on && PH.place && byId[PH.place];
     catcher.visible = !!u && (mode === 'room' || !!solo); if (u) catcher.position.set(u.c[0], u.top + 0.002, u.c[1]);
   }
-  /* fotky: ťahanie posúva prehľad, pri mieste otáča okolo neho; koliesko a dva prsty približujú */
+  /* fotky (17. 12. 2026: kemp otáčateľný do strán aj nahor a nadol, len zo záberov). Prehľad: ťah posúva, pravé tlačidlo myši otáča (do strán)
+     a nakláňa (nahor a nadol), koliesko približuje. Pri mieste otáča a nakláňa každý ťah. Dva prsty ako v touchmap.js pri živom prehľade:
+     roztiahnutie približuje, posun posúva, pootočenie (od 7°) otáča a spoločný zvislý ťah oboch prstov nakláňa (nadol = viac zhora). */
   if (PH) {
     const el = renderer.domElement, ptr = new Map(); let one = null, two = null;
-    const pair = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+    const pair = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ang: Math.atan2(b[1] - a[1], b[0] - a[0]), p: [a.slice(), b.slice()] }; };
+    const tiltPx = () => Math.max(220, el.clientHeight * 0.45);   // ťah o túto výšku = celý náklon od šikmého pohľadu po pohľad zhora
+    const endOne = () => { if (one && one.mode === 'rot') PH.rotEnd(); if (one && one.mode === 'tilt') PH.tiltEnd(); one = null; };
+    const endTwo = () => { if (two && two.rot) PH.rotEnd(); if (two && two.kind === 'tilt') PH.tiltEnd(); two = null; };
+    el.addEventListener('contextmenu', (e) => { if (phOn()) e.preventDefault(); });   // pravé tlačidlo otáča, ponuka prehliadača by ťah prerušila
     el.addEventListener('pointerdown', (e) => {
-      if (!phOn() || e.button > 0) return;
-      ptr.set(e.pointerId, [e.clientX, e.clientY]);
-      if (ptr.size === 1) one = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, spin: false };
-      else if (ptr.size === 2) { if (one && one.spin) PH.dragEnd(); one = null; two = pair(); }
+      if (!phOn() || (e.button !== 0 && e.button !== 2)) return;
+      PH.warm(); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptr.size === 1) one = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, mode: null, turn: e.button === 2 || PH.kind === 'p' };
+      else if (ptr.size === 2) { endOne(); two = Object.assign(pair(), { kind: null, twist: 0, rot: false }); two.s = two.p; two.y0 = two.y; }
     });
+    /* dva prsty sa spracujú raz za snímku, keď sa už pohli oba: prehliadač posiela pohyb každého prsta zvlášť a pri rýchlom
+       ťahu by sa medzi nimi zdalo, že sa prsty pootočili (spoločný ťah nadol by sa zaradil ako otáčanie namiesto náklonu) */
+    let twoRaf = 0;
+    const twoFlush = () => { if (twoRaf) { cancelAnimationFrame(twoRaf); twoRaf = 0; twoStep(); } };
+    function twoStep() {
+      twoRaf = 0; if (!two || ptr.size < 2 || !phOn()) return;
+      const r = el.getBoundingClientRect(), q = pair();
+      if (!two.kind) {                   // rozhodnutie podľa prvých ~12 px: náklon (oba prsty spolu zvislo) alebo mapa (priblíženie, otočenie, posun)
+        const m0 = [q.p[0][0] - two.s[0][0], q.p[0][1] - two.s[0][1]], m1 = [q.p[1][0] - two.s[1][0], q.p[1][1] - two.s[1][1]], go = Math.max(Math.hypot(m0[0], m0[1]), Math.hypot(m1[0], m1[1]));
+        if (go > 12) {
+          const spread = Math.abs(q.d - Math.hypot(two.s[1][0] - two.s[0][0], two.s[1][1] - two.s[0][1]));
+          two.kind = m0[1] * m1[1] > 0 && Math.abs(m0[1]) > 2 * Math.abs(m0[0]) && Math.abs(m1[1]) > 2 * Math.abs(m1[0]) && spread < go * 0.5 && PH.tiltStart() ? 'tilt' : 'map';
+        }
+      }
+      if (two.kind === 'tilt') PH.tiltMove((q.y - two.y0) / tiltPx());
+      else if (two.kind === 'map') {
+        PH.zoom(q.d / two.d, q.x - r.left, q.y - r.top); PH.pan(q.x - two.x, q.y - two.y);
+        let da = q.ang - two.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; two.twist += da;
+        if (!two.rot && Math.abs(two.twist) > 0.12) two.rot = PH.rotStart();   // od zapnutia otočí aj o pootočenie, ktoré sa nazbieralo pred ním
+        if (two.rot) PH.rotMove(-two.twist * 180 / Math.PI);                 // prsty v smere hodín = kemp v smere hodín
+      }
+      Object.assign(two, { d: q.d, x: q.x, y: q.y, ang: q.ang });
+    }
     el.addEventListener('pointermove', (e) => {
       if (!phOn() || !ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
-      if (two && ptr.size >= 2) { const r = el.getBoundingClientRect(), q = pair(); PH.zoom(q.d / two.d, q.x - r.left, q.y - r.top); PH.pan(q.x - two.x, q.y - two.y); two = q; return; }
+      if (two && ptr.size >= 2) { if (!twoRaf) twoRaf = requestAnimationFrame(twoStep); return; }
       if (!one) return;
-      if (!one.moved && Math.hypot(e.clientX - one.x, e.clientY - one.y) > 6) { one.moved = true; if (PH.kind === 'p') one.spin = PH.dragStart(); try { el.setPointerCapture(e.pointerId); } catch (er) { /* starší prehliadač */ } }
+      const dx = e.clientX - one.x, dy = e.clientY - one.y;
+      if (!one.moved && Math.hypot(dx, dy) > 6) {
+        one.moved = true; try { el.setPointerCapture(e.pointerId); } catch (er) { /* starší prehliadač */ }
+        if (one.turn) one.mode = Math.abs(dy) > Math.abs(dx) * 1.2 && PH.tiltStart() ? 'tilt' : PH.rotStart() ? 'rot' : PH.kind === 'o' ? 'pan' : null;   // prevažujúci smer: nahor a nadol nakláňa, do strán otáča
+        else one.mode = 'pan';
+      }
       if (!one.moved) return;
-      if (one.spin) PH.dragMove(e.clientX - one.x); else PH.pan(e.clientX - one.lx, e.clientY - one.ly);
+      if (one.mode === 'rot') PH.rotMove(dx * 150 / Math.max(420, el.clientWidth));
+      else if (one.mode === 'tilt') PH.tiltMove(dy / tiltPx());
+      else if (one.mode === 'pan') PH.pan(e.clientX - one.lx, e.clientY - one.ly);
       one.lx = e.clientX; one.ly = e.clientY;
     });
-    const end = (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); if (one && one.spin) PH.dragEnd(); one = null; if (ptr.size < 2) two = null; };
+    const end = (e) => { if (!ptr.has(e.pointerId)) return; if (two) twoFlush(); ptr.delete(e.pointerId); if (!ptr.size) endOne(); if (ptr.size < 2 && two) { endTwo(); one = null; } };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('wheel', (e) => { if (!phOn()) return; e.preventDefault(); const r = el.getBoundingClientRect(); PH.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   }

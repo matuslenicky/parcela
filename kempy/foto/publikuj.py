@@ -23,9 +23,12 @@ def prevod(meno, vysky=True):
         if novsi(a, b): Image.open(a).convert('L').save(b, 'PNG', optimize=True)
 
 if not hotovy('kemp'): sys.exit('prehľad kempu (kemp.jpg + kemp.v.png) ešte nie je vyrenderovaný')
-prevod('kemp')
-P = M['prehlad']; P['img'] = 'kemp'; g = P.get('diely')
-diely = [('kemp-%d%d' % (i, j)) for j in range(g['n']) for i in range(g['n'])] if g else []
+# prehľad: smery k = 0…7 dookola a 8 zhora (pohlady.py: smery), každý s podrobnými dielmi; na web ide každý hotový smer (prehliadka otáča len medzi nimi)
+P = M['prehlad']; P['img'] = 'kemp'
+SM = P.get('smery') or [{'img': 'kemp', 'eye': P['eye'], 'diely': P.get('diely')}]
+P['have'] = [k for k, s in enumerate(SM) if hotovy(s['img'])]
+for k in P['have']: prevod(SM[k]['img'])
+diely = [('%s-%d%d' % (SM[k]['img'], i, j)) for k in P['have'] if SM[k].get('diely') for j in range(SM[k]['diely']['n']) for i in range(SM[k]['diely']['n'])]
 M['diely'] = [d for d in diely if hotovy(d)]
 for d in M['diely']: prevod(d, False)
 # miesto ide na web až so všetkými smermi: s jedným záberom sa v izbe nedá otáčať pohľadom (tlačidlá otáčania nič neurobia),
@@ -48,10 +51,10 @@ if os.path.exists(OB):
     M['obloha'] = {'img': 'obloha.hdr', 'E': o['slnko']['E'], 'rgb': o['slnko']['rgb'], 'ev': 0.4, 'k': 1}
 json.dump(M, open(os.path.join(DST, 'fotky.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 # z webu preč všetko, na čo fotky.json neodkazuje (neúplné miesta, prerobené zábery); zdroje ostávajú v out/rez
-ref = {'kemp.webp', 'kemp.v.png'} | {d + '.webp' for d in M['diely']} | {'%s-%d%s' % (mid.lower(), k, e) for mid, m in miesta.items() for k in m['have'] for e in ('.webp', '.v.png')}
+ref = {SM[k]['img'] + e for k in P['have'] for e in ('.webp', '.v.png')} | {d + '.webp' for d in M['diely']} | {'%s-%d%s' % (mid.lower(), k, e) for mid, m in miesta.items() for k in m['have'] for e in ('.webp', '.v.png')}
 zmaz = [f for f in os.listdir(DST) if f.endswith(('.webp', '.v.png')) and f not in ref]
 for f in zmaz: os.remove(os.path.join(DST, f))
 if caka: print('neúplné, ostávajú živé 3D:', ', '.join(caka))
 if zmaz: print('odstránené z webu (bez odkazu vo fotky.json):', len(zmaz))
 vel = sum(os.path.getsize(os.path.join(DST, f)) for f in os.listdir(DST))
-print('nových %d, miest %d (záberov %d), dielov %d, spolu %.1f MB' % (nove, len(miesta), sum(len(m['have']) for m in miesta.values()), len(M['diely']), vel / 1e6))
+print('nových %d, smerov prehľadu %s, miest %d (záberov %d), dielov %d, spolu %.1f MB' % (nove, P['have'], len(miesta), sum(len(m['have']) for m in miesta.values()), len(M['diely']), vel / 1e6))

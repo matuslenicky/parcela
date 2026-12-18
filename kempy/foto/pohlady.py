@@ -3,8 +3,12 @@
 #                     protiľahlé pohľady, bočné pohľady a nakoniec uhlopriečky (prerušená dávka pokračuje tam, kde skončila)
 # a opis pre prehliadku kempy/foto/out/pohlady/fotky.json (polohy kamier v sústave prehliadky: x východ, y hore, z juh).
 # Súradnice scény: metre, x východ, y sever, z hore. Výšky v mape výšok sú nad trávnikom (GZ = 1,2 cm, v prehliadke zanedbané).
+# Smery k (17. 12. 2026, pokyn „chcem ten kemp otáčateľný a použiteľný v kvalite fotiek“): k = 0…7 dookola po 45° (k = 0 z juhu, az = 180 + 45 k),
+# k = 8 zhora. Prehľad kempu má všetkých 9 (k = 0 je pôvodný „kemp“, ďalšie „kemp1“…„kemp8“), každé miesto tiež (<id>-8 = zhora).
+# Pôvodné kamery k = 0…7 a poradie v dávkach ostávajú, nové zábery sú na konci dávok (hotové sa preskočia).
+# POHLADY_OUT=<priečinok> zapíše výstup inam (porovnanie s doterajšími zoznamami).
 import json, math, os
-HERE = os.path.dirname(os.path.abspath(__file__)); KEMP = os.path.join(os.path.dirname(HERE), 'pullmann'); OUT = os.path.join(HERE, 'out', 'pohlady'); os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__)); KEMP = os.path.join(os.path.dirname(HERE), 'pullmann'); OUT = os.environ.get('POHLADY_OUT') or os.path.join(HERE, 'out', 'pohlady'); os.makedirs(OUT, exist_ok=True)
 D = json.load(open(os.path.join(KEMP, 'camp.json'), encoding='utf-8')); S, O = D['pxPerM'], D['origin']
 P = lambda p: ((p[0] - O[0]) / S, -(p[1] - O[1]) / S)
 SLNKO = {'az': 215.0, 'el': 47.9}                # render.py --sun 215; výška slnka v HDRI podľa logu scena.py
@@ -22,20 +26,30 @@ def premietni(eye, ciel, tan, p):              # bod scény -> (u zľava, v zdol
 xs = [p[0] for p in D['boundary']]; ys = [p[1] for p in D['boundary']]
 STRED, PSKLON, PDIST, PTAN, PRES = P(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)), 56, 250, .64, 2048
 POKO = oko(STRED, 180, PSKLON, PDIST); PCIEL = [*STRED, 0]
-def prehlad(meno, res, samples, **k): return {'meno': meno, 'oko': POKO, 'ciel': PCIEL, 'fov': round(2 * math.degrees(math.atan(PTAN)), 4), 'res': res, 'samples': samples, 'near': 30, 'far': 2500, **k}
+# zhora: presne kolmá kamera nemá smer „hore“, preto 1° od kolmice z juhu (sever hore, ako pri k = 0). Záber pokryje kruh okolo celého kempu,
+# aby pri otáčaní pohľadu zhora nikde nechýbal obraz.
+ZSKLON = 89
+PR = max(math.hypot(P(p)[0] - STRED[0], P(p)[1] - STRED[1]) for p in D['boundary'])
+ZDIST = round(PR * 1.08 / PTAN, 1)
+def poko(k): return oko(STRED, 180, ZSKLON, ZDIST) if k == 8 else POKO if k == 0 else oko(STRED, 180 + 45 * k, PSKLON, PDIST)
+def pmeno(k): return 'kemp' if k == 0 else 'kemp%d' % k
+def prehlad(meno, res, samples, eye=None, **k): return {'meno': meno, 'oko': eye or POKO, 'ciel': PCIEL, 'fov': round(2 * math.degrees(math.atan(PTAN)), 4), 'res': res, 'samples': samples, 'near': 30, 'far': 2500, **k}
 # podrobné diely: mriežka n × n nad obrysom kempu (s okrajom), každý diel 2048 px; hranice dielov sú celé pixely plného obrazu
-uv = [premietni(POKO, PCIEL, PTAN, (*P(p), 0)) for p in D['boundary']]
-U0, U1, V0, V1 = min(q[0] for q in uv) - .03, max(q[0] for q in uv) + .03, min(q[1] for q in uv) - .03, max(q[1] for q in uv) + .03
 DN, DPX = 2, 2048
-DRES = int(round(DN * DPX / max(U1 - U0, V1 - V0)))
-DX0, DY0 = int(round((U0 + U1) / 2 * DRES - DN * DPX / 2)), int(round((V0 + V1) / 2 * DRES - DN * DPX / 2))      # ľavý dolný roh mriežky v px
-def diely(samples):
-    out = []
+def mriezka(eye):
+    uv = [premietni(eye, PCIEL, PTAN, (*P(p), 0)) for p in D['boundary']]
+    U0, U1, V0, V1 = min(q[0] for q in uv) - .03, max(q[0] for q in uv) + .03, min(q[1] for q in uv) - .03, max(q[1] for q in uv) + .03
+    res = int(round(DN * DPX / max(U1 - U0, V1 - V0)))
+    return {'n': DN, 'px': DPX, 'res': res, 'x0': int(round((U0 + U1) / 2 * res - DN * DPX / 2)), 'y0': int(round((V0 + V1) / 2 * res - DN * DPX / 2))}   # x0, y0 = ľavý dolný roh mriežky v px
+G0 = mriezka(POKO); DRES, DX0, DY0 = G0['res'], G0['x0'], G0['y0']
+def diely(samples, k=0):
+    eye = poko(k); g = mriezka(eye); out = []
     for j in range(DN):
         for i in range(DN):
-            x0, y0 = DX0 + i * DPX, DY0 + j * DPX
-            out.append(prehlad('kemp-%d%d' % (i, j), [DRES, DRES], samples, vyrez=[x0 / DRES, (x0 + DPX) / DRES, y0 / DRES, (y0 + DPX) / DRES]))
+            x0, y0 = g['x0'] + i * DPX, g['y0'] + j * DPX
+            out.append(prehlad('%s-%d%d' % (pmeno(k), i, j), [g['res'], g['res']], samples, eye=eye if k else None, vyrez=[x0 / g['res'], (x0 + DPX) / g['res'], y0 / g['res'], (y0 + DPX) / g['res']]))
     return out
+PORADIE = (8, 4, 2, 6, 1, 3, 5, 7)          # nové smery prehľadu: najprv zhora a protiľahlý, potom boky a uhlopriečky; diely až po všetkých celkoch
 # ---- jednotlivé miesta: 8 pohľadov dookola pod uhlom 46°, odstup 2,75 × polovica uhlopriečky (najmenej 14 m); širší záber (tan 0,75),
 #      aby sa parcela zmestila aj na telefón na výšku; koruny stromov medzi kamerou a miestom kamera nevidí (tieň ostane)
 SKLON, MTAN, MRES, MSAMP = 46, .75, 1440, 16
@@ -51,29 +65,31 @@ def miesta():                                  # id, stred, uhol, polomer, obrys
         out.append((p['id'], P(q['c']), q.get('ang') or 0, math.hypot(q['w'], q['h']) / 2 / S, obrys(q)))
     return out
 def vzdial(m): return max(14.0, m[3] * 2.75)
-def kamera(m, k):
+def kamera(m, k):                             # k = 8: zhora z tej istej vzdialenosti (hore na obraze je smer, kam sa pozerá k = 0)
     i, c, ang, r, ob = m; d = vzdial(m)
-    return {'meno': '%s-%d' % (i.lower(), k), 'oko': oko(c, 180 + ang + 45 * k, SKLON, d), 'ciel': [*c, 0], 'fov': round(2 * math.degrees(math.atan(MTAN)), 4), 'res': [MRES, MRES], 'samples': MSAMP,
+    return {'meno': '%s-%d' % (i.lower(), k), 'oko': oko(c, 180 + ang, ZSKLON, d) if k == 8 else oko(c, 180 + ang + 45 * k, SKLON, d), 'ciel': [*c, 0], 'fov': round(2 * math.degrees(math.atan(MTAN)), 4), 'res': [MRES, MRES], 'samples': MSAMP,
             'near': round(d * .25, 2), 'far': round(d * 12, 1), 'volne': [[round(v, 2) for v in q] for q in ob]}
 if __name__ == '__main__':
     M = miesta(); V = lambda e: [round(e[0], 3), round(e[2], 3), round(-e[1], 3)]                  # scéna -> prehliadka
     # Blender s plnými detailmi celého kempu naraz potrebuje vyše 9 GB: dávky sú preto po štvrtinách kempu (kamera scény v strede štvrtiny,
     # plné detaily do 2,2 × bežnej vzdialenosti) a prehľad zvlášť. davka.py ich spustí za sebou.
     px = lambda q: (round(q[0] * S + O[0]), round(-q[1] * S + O[1]))
-    davky = [{'meno': 'rez-0', 'cam': px(STRED), 'zabery': [prehlad('kemp', [PRES, PRES], 24)] + diely(24)}]
+    davky = [{'meno': 'rez-0', 'cam': px(STRED), 'zabery': [prehlad('kemp', [PRES, PRES], 24)] + diely(24)
+              + [prehlad(pmeno(k), [PRES, PRES], 24, eye=poko(k)) for k in PORADIE] + [z for k in PORADIE for z in diely(24, k)]}]
     for qi, (sx, sy) in enumerate(((-1, 1), (1, 1), (-1, -1), (1, -1))):
         G = [m for m in M if (m[1][0] >= STRED[0]) == (sx > 0) and (m[1][1] >= STRED[1]) == (sy > 0)]
         if not G: continue
         c = (sum(m[1][0] for m in G) / len(G), sum(m[1][1] for m in G) / len(G))
-        davky.append({'meno': 'rez-%d' % (qi + 1), 'cam': px(c), 'zabery': [kamera(m, k) for ks in ((0, 4), (2, 6), (1, 3, 5, 7)) for k in ks for m in G], 'miesta': [m[0] for m in G]})
+        davky.append({'meno': 'rez-%d' % (qi + 1), 'cam': px(c), 'zabery': [kamera(m, k) for ks in ((0, 4), (2, 6), (1, 3, 5, 7), (8,)) for k in ks for m in G], 'miesta': [m[0] for m in G]})
     for d in davky: zapis(d['meno'], d['zabery'], typ='jpg')
     json.dump([{k: d[k] for k in ('meno', 'cam', 'miesta') if k in d} | {'n': len(d['zabery'])} for d in davky], open(os.path.join(OUT, 'davky.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     zoznam = [z for d in davky for z in d['zabery']]
     print([(d['meno'], d['cam'], len(d['zabery'])) for d in davky])
     json.dump({'slnko': SLNKO, 'vmax': 40,
-               'prehlad': {'eye': V(POKO), 'ciel': V(PCIEL), 'tan': PTAN, 'res': PRES, 'diely': {'n': DN, 'px': DPX, 'res': DRES, 'x0': DX0, 'y0': DY0}},
+               'prehlad': {'eye': V(POKO), 'ciel': V(PCIEL), 'tan': PTAN, 'res': PRES, 'diely': {'n': DN, 'px': DPX, 'res': DRES, 'x0': DX0, 'y0': DY0},
+                           'smery': [{'img': pmeno(k), 'eye': V(poko(k)), 'diely': mriezka(poko(k))} for k in range(9)]},
                'tan': MTAN, 'res': MRES,
-               'miesta': {m[0]: {'c': [round(m[1][0], 3), round(-m[1][1], 3)], 'eye': [V(kamera(m, k)['oko']) for k in range(8)]} for m in M}},
+               'miesta': {m[0]: {'c': [round(m[1][0], 3), round(-m[1][1], 3)], 'eye': [V(kamera(m, k)['oko']) for k in range(9)]} for m in M}},
               open(os.path.join(OUT, 'fotky.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    print(len(M), 'miest, zaberov', len(zoznam), 'diely', DN, 'x', DN, 'po', DPX, 'px, plny obraz', DRES, 'px, roh', DX0, DY0, 'uv', round(U0, 3), round(U1, 3), round(V0, 3), round(V1, 3))
+    print(len(M), 'miest, zaberov', len(zoznam), 'diely', DN, 'x', DN, 'po', DPX, 'px, plny obraz', DRES, 'px, roh', DX0, DY0, '| zhora z', ZDIST, 'm, polomer kempu', round(PR, 1), 'm, diely zhora', mriezka(poko(8)))
     print('vzdialenosti', sorted(set(round(vzdial(m), 1) for m in M)))

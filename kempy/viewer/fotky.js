@@ -1,5 +1,5 @@
 /* Rezervácia v 3D z hotových záberov (kempy/foto: pohlady.py určí kamery, zabery.py ich vyrenderuje v Blenderi, publikuj.py ich pripraví pre web).
-   Kemp je prehľad z juhu (jeden záber + podrobné diely pre priblíženie), každé miesto má až 8 záberov dookola. Ku každému záberu patrí mapa výšok
+   Prehľad kempu aj každé miesto majú 8 záberov dookola a jeden zhora (prehľad navyše podrobné diely pre priblíženie). Ku každému záberu patrí mapa výšok
    (výška bodu nad trávnikom), z ktorej sa pre každý pixel dá spočítať, kde v priestore leží. Kamera prehliadky preto stojí vždy presne tam, kde stála
    kamera záberu: posun a priblíženie len vyberajú časť obrazu (setViewOffset), takže živé vrstvy (farebné plochy parciel, čísla, veci hosťa v izbe
    parcely) sedia na obraze na pixel. Obraz zapisuje aj hĺbku, takže živú vec za živým plotom alebo pod korunou zakryje to, čo je pred ňou.
@@ -116,33 +116,67 @@ void main() {
   gl_FragColor = vec4(texture2D(uCol, vUv).rgb, uAlpha);   // alfa = dôvera: podklad z prehľadu (0,15) pri zložení ustúpi skutočným pixelom druhého záberu
 }`;
 
-/* o: { renderer, camera, man (camp.json fotky), free() -> {x0, y0, x1, y1} voľná časť plátna v css px (nezakrytá panelmi) } */
+/* o: { renderer, camera, man (camp.json fotky), free() -> {x0, y0, x1, y1} voľná časť plátna v css px (nezakrytá panelmi) }
+   Otočný stojan (17. 12. 2026, „chcem ten kemp otáčateľný a použiteľný v kvalite fotiek“): prehľad kempu aj každé miesto majú zábery
+   dookola (k = 0…7 po 45°, k = 0 z juhu) a zhora (k = 8). Pohľad je daný azimutom a (odkiaľ sa kamera pozerá, od severu v smere hodín)
+   a náklonom t (0 = šikmo z kruhu, 1 = zhora).
+   - do strán: kamera ide po kruhu, medzi zábermi sa kreslia dva susedné ako reliéf; po pustení dobehne na najbližší záber
+   - zhora: kamera stojí v oku záberu zhora a len sa pootočí okolo osi pohľadu, obraz je preto presný pri každom natočení
+   - náklon: oblúk od záberu na kruhu k záberu zhora, oba sa prelínajú ako reliéf
+   V prehľade ostáva pri otáčaní a nakláňaní bod zeme v strede voľnej časti plátna na mieste a v rovnakej mierke (px na meter),
+   kemp sa teda otáča okolo toho, na čo sa hosť práve pozerá. Pri mieste je tým bodom stred miesta. */
 export function createPhotos(o) {
   const { renderer, camera, man } = o, canvas = renderer.domElement;
   const BASE = new URL(man.dir || 'fotky/', SCRIPT || location.href).href, EXT = man.ext || 'webp', VMAX = man.vmax || 40, TAN = man.tan || 0.75;
   const coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)');
-  /* ---------- zábery */
-  const PO = man.prehlad, OV = capture(PO.eye, PO.ciel, PO.tan);
-  OV.name = PO.img || 'kemp'; OV.res = PO.res || 2048; OV.near = 20; OV.far = 4000;
-  const TILES = [];
-  if (PO.diely) {
-    const g = PO.diely;
-    for (let j = 0; j < g.n; j++) for (let i = 0; i < g.n; i++) {
-      const name = 'kemp-' + i + j; if (!(man.diely || []).includes(name)) continue;
-      const x0 = g.x0 + i * g.px, y0 = g.y0 + j * g.px; TILES.push({ name, rect: [x0 / g.res, y0 / g.res, (x0 + g.px) / g.res, (y0 + g.px) / g.res] });
-    }
+  /* ---------- otočné stojany: c = stred, caps[k] = kamery záberov, ring = vyrenderované smery dookola, top = záber zhora (ak je) */
+  const DIELY = new Set(man.diely || []);
+  function rigOf(id, c, eyes, tan, names, have, ov) {
+    const e0 = eyes[0], a0 = Math.atan2(e0[0] - c.x, -(e0[2] - c.z)) / D2R, dh = Math.hypot(e0[0] - c.x, e0[2] - c.z);
+    const caps = eyes.map((e, k) => Object.assign(capture(e, [c.x, 0, c.z], tan), { name: names[k], k, ov }));
+    const hv = [...new Set(have)].filter((k) => k < eyes.length).sort((a, b) => a - b);
+    return { id, c, a0, dh, h: e0[1], tan, caps, ov, ring: hv.filter((k) => k < 8), top: hv.includes(8) && caps[8] ? caps[8] : null };
   }
-  const TRES = TILES.length ? PO.diely.res : OV.res;
+  const PO = man.prehlad, SM = PO.smery || [{ img: PO.img || 'kemp', eye: PO.eye, diely: PO.diely }];
+  const OVR = rigOf('', new THREE.Vector3(PO.ciel[0], 0, PO.ciel[2]), SM.map((s) => s.eye), PO.tan, SM.map((s, k) => s.img || (k ? 'kemp' + k : 'kemp')), PO.have || [0], true);
+  if (!OVR.ring.length) OVR.ring = [0];
+  OVR.caps.forEach((cp, k) => {                // podrobné diely každého smeru prehľadu (mriežka n × n v plnom rozlíšení), len vyrenderované
+    const g = SM[k].diely || (k === 0 ? PO.diely : null); cp.res = PO.res || 2048; cp.near = 20; cp.far = 4000; cp.tiles = [];
+    if (g) for (let j = 0; j < g.n; j++) for (let i = 0; i < g.n; i++) {
+      const name = cp.name + '-' + i + j; if (!DIELY.has(name)) continue;
+      const x0 = g.x0 + i * g.px, y0 = g.y0 + j * g.px; cp.tiles.push({ name, rect: [x0 / g.res, y0 / g.res, (x0 + g.px) / g.res, (y0 + g.px) / g.res] });
+    }
+    cp.tres = cp.tiles.length ? g.res : cp.res;
+  });
+  const OV = OVR.caps[0];                      // pôvodný prehľad z juhu: podklad, kým iný záber nie je načítaný
   const PL = {};
   Object.keys(man.miesta || {}).forEach((id) => {
     const m = man.miesta[id]; if (!m.have || !m.have.length) return;
-    const c = new THREE.Vector3(m.c[0], 0, m.c[1]), e0 = m.eye[0];
-    const a0 = Math.atan2(e0[0] - c.x, -(e0[2] - c.z)) / D2R, dh = Math.hypot(e0[0] - c.x, e0[2] - c.z);
-    const P = PL[id] = { id, c, a0, dh, h: e0[1], have: m.have.slice().sort((a, b) => a - b), caps: m.eye.map((e) => capture(e, [c.x, 0, c.z], TAN)) };
-    P.caps.forEach((cp, k) => { cp.name = id.toLowerCase() + '-' + k; cp.near = Math.max(0.3, dh * 0.03); cp.far = dh * 40; });
+    const P = rigOf(id, new THREE.Vector3(m.c[0], 0, m.c[1]), m.eye, TAN, m.eye.map((_, k) => id.toLowerCase() + '-' + k), m.have, false);
+    if (!P.ring.length) return;
+    P.caps.forEach((cp) => { cp.near = Math.max(0.3, P.dh * 0.03); cp.far = P.dh * 40; });
+    PL[id] = P;
   });
   const angOf = (P, k) => P.a0 + 45 * k;
   const eyeAt = (P, a) => new THREE.Vector3(P.c.x + Math.sin(a * D2R) * P.dh, P.h, P.c.z - Math.cos(a * D2R) * P.dh);
+  const onCap = (P, a) => { const k = P.ring.find((q) => Math.abs(wrap(a - angOf(P, q))) < 1e-3); return k === undefined ? null : k; };
+  const lerpA = (a, b, t) => a + wrap(b - a) * t;
+  /* ---------- pohľady: presný záber alebo kamera medzi zábermi (r, u, f, E, tan ako pri zábere; uvOf s ňou počíta rovnako) */
+  function capQ(E, Q, tan) {
+    return { E, Q, tan, r: new THREE.Vector3(1, 0, 0).applyQuaternion(Q), u: new THREE.Vector3(0, 1, 0).applyQuaternion(Q), f: new THREE.Vector3(0, 0, -1).applyQuaternion(Q) };
+  }
+  function ringView(P, a) { const k = onCap(P, a); return k != null ? P.caps[k] : capture(eyeAt(P, a).toArray(), [P.c.x, 0, P.c.z], P.tan); }
+  function topView(P, a) {                     // záber zhora pootočený tak, aby hore na obraze bol smer, ktorým sa pozerá kamera z azimutu a
+    const T = P.top; if (Math.abs(wrap(a - angOf(P, 0))) < 1e-3) return T;
+    const f = T.f, w = new THREE.Vector3(-Math.sin(a * D2R), 0, Math.cos(a * D2R)), u = w.addScaledVector(f, -w.dot(f)).normalize(), r = new THREE.Vector3().crossVectors(f, u);
+    return capQ(T.E.clone(), new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, f.clone().negate())), T.tan);
+  }
+  function viewAt(P, a, t) {
+    if (!(t > 0) || !P.top) return ringView(P, a);
+    if (t >= 1) return topView(P, a);
+    const A = ringView(P, a), B = topView(P, a);
+    return capQ(zoomArc(P.c, A.E, B.E)(t), A.Q.clone().slerp(B.Q, t), P.tan);
+  }
 
   /* ---------- textúry: farba s mipmapami (rozmazaný okraj, zmenšenie), mapa výšok bez nich */
   const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
@@ -156,30 +190,34 @@ export function createPhotos(o) {
       } catch (e) { no(e); }
     }, undefined, no));
   }
-  const store = new Map(); let tick = 0;
-  const KEEP = coarse ? 6 : 12;          // koľko záberov miest drží grafická karta (každý asi 11 MB)
+  /* grafická karta drží len posledné zábery: miest (~11 MB), smerov prehľadu (~22 MB) a podrobných dielov (~22 MB) */
+  const store = new Map(), cpu = new Map(); let tick = 0;
+  const KEEP = { p: coarse ? 6 : 12, o: coarse ? 3 : 6, t: coarse ? 4 : 8 };
+  const OVN = new Set(OVR.caps.map((c) => c.name));
+  const poolOf = (name) => (OVN.has(name) ? 'o' : /^kemp\d?-\d\d$/.test(name) ? 't' : 'p');
   function get(name, height = true) {
     let s = store.get(name);
     if (!s) {
-      s = { name, used: ++tick };
+      s = { name, used: ++tick, pool: poolOf(name) };
       s.p = Promise.all([texLoad(BASE + name + '.' + EXT, true), height ? texLoad(BASE + name + '.v.png', false) : null]).then(([col, hgt]) => { s.col = col; s.hgt = hgt; s.ok = true; return s; });
       s.p.catch(() => { if (store.get(name) === s) store.delete(name); });
       store.set(name, s);
-      const old = [...store.values()].filter((x) => x.ok && /-\d$/.test(x.name)).sort((a, b) => a.used - b.used);
-      while (old.length > KEEP) { const x = old.shift(); if (inUse(x.name)) continue; x.col.dispose(); if (x.hgt) x.hgt.dispose(); store.delete(x.name); }
+      const old = [...store.values()].filter((x) => x.ok && x.pool === s.pool).sort((a, b) => a.used - b.used);
+      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; x.col.dispose(); if (x.hgt) x.hgt.dispose(); store.delete(x.name); cpu.delete(x.name); }
     }
     s.used = ++tick; return s.p;
   }
   const have = (name) => { const s = store.get(name); return s && s.ok ? s : null; };
 
-  /* výšky prehľadu aj v pamäti procesora: ťuk trafí to, čo je na obraze (strecha chatky, nie trávnik pod ňou).
+  /* výšky záberov prehľadu aj v pamäti procesora: ťuk trafí to, čo je na obraze (strecha chatky, nie trávnik pod ňou).
      Ak sa obraz nedá prečítať (stránka otvorená z disku), nedá sa ani nahrať do WebGL: prehliadka ostane živá. */
-  let hgtCpu = null;
-  function cpuHeights(img) {
-    const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+  function cpuOf(cap) {
+    let c = cpu.get(cap.name); if (c) return c;
+    const s = have(cap.name); if (!s || !s.hgt) return null;
+    const img = s.hgt.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
-    hgtCpu = { a, w, h };
+    c = { a, w, h }; cpu.set(cap.name, c); return c;
   }
 
   /* ---------- obraz na pozadí (celé plátno) */
@@ -215,19 +253,24 @@ export function createPhotos(o) {
     rtA = mk(); rtB = mk();
   }
 
-  /* ---------- stav: kde kamera stojí a ktorú časť obrazu ukazuje.
-     F = strana celého záberu v css px, (uc, vc) = bod záberu, ktorý leží v strede voľnej časti plátna, a = uhol kamery okolo miesta. */
-  const st = { on: false, kind: 'o', id: null, k: 0, a: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, fitAll: 0, tr: null, drag: null, last: null, back: null, size: '' };
+  /* ---------- stav: stojan P, azimut a, náklon t, výrez (F = strana celého obrazu pohľadu v css px, (uc, vc) = bod obrazu v strede voľnej časti).
+     drag = otáčanie ťahom, tilt = náklon ťahom, tr = prechod, ov = natočenie prehľadu pri odchode k miestu (návrat doň). */
+  const st = { on: false, P: OVR, k: 0, a: angOf(OVR, 0), t: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, all: null, corners: null, tr: null, drag: null, tilt: null, last: null, back: null, size: '', ov: null };
   const vw = { cw: 1, ch: 1, fr: { x0: 0, y0: 0, x1: 1, y1: 1 } };
   function measure() { vw.cw = canvas.clientWidth || 1; vw.ch = canvas.clientHeight || 1; vw.fr = (o.free && o.free()) || { x0: 0, y0: 0, x1: vw.cw, y1: vw.ch }; }
   const fcx = () => (vw.fr.x0 + vw.fr.x1) / 2, fcy = () => (vw.fr.y0 + vw.fr.y1) / 2;
   const dpr = () => renderer.getPixelRatio();
-  const capNow = () => (st.kind === 'o' ? OV : PL[st.id].caps[st.k]);
-  function limits() {                   // najmenšia a najväčšia strana záberu na plátne
-    if (st.kind === 'o') return [Math.min(Math.max(vw.cw, vw.ch), st.fitAll || 1e9) * 0.98, Math.max(vw.cw, TRES * 1.6 / dpr())];
+  const viewNow = () => viewAt(st.P, st.a, st.t);
+  function capNow() {                   // záber, ktorý je práve na obraze (pri náklone ten bližší)
+    const P = st.P;
+    if (st.t > 0 && P.top) return st.t >= 1 || st.t > 0.5 ? P.top : P.caps[nearestK(P, st.a)];
+    const n = near2(P, st.a); return P.caps[n.w < 0.5 ? n.a : n.b];
+  }
+  function limits(v) {                  // najmenšia a najväčšia strana obrazu na plátne
+    if (st.P.ov) return [Math.min(Math.max(vw.cw, vw.ch), st.all ? fitPoints(v, st.all, 12).F : 1e9) * 0.98, Math.max(vw.cw, (v.tres || OV.tres) * 1.6 / dpr())];
     const f = st.fit || 1000; return [f * 0.8, Math.max(f * 1.25, Math.min(f * 2.6, 1440 * 2.4 / dpr()))];
   }
-  /* výrez: záber pokryje celé plátno, ak je dosť veľký; inak aspoň voľnú časť; inak je v jej strede */
+  /* výrez: obraz pokryje celé plátno, ak je dosť veľký; inak aspoň voľnú časť; inak je v jej strede */
   function windowOf(F, uc, vc) {
     let x = uc * F - fcx(), y = (1 - vc) * F - fcy();
     const { x0, y0, x1, y1 } = vw.fr;
@@ -235,15 +278,14 @@ export function createPhotos(o) {
     if (F >= vw.ch) y = clamp(y, 0, F - vw.ch); else if (F >= y1 - y0) y = clamp(y, -y0, F - y1); else y = F / 2 - (y0 + y1) / 2;
     return { x, y };
   }
-  function settle() {                   // obmedzenia priblíženia a posunu; (uc, vc) podľa skutočného výrezu
-    const [lo, hi] = limits(); st.F = clamp(st.F, lo, hi);
+  function settle(v) {                  // obmedzenia priblíženia a posunu; (uc, vc) podľa skutočného výrezu
+    const [lo, hi] = limits(v || viewNow()); st.F = clamp(st.F, lo, hi);
     const w = windowOf(st.F, st.uc, st.vc); st.uc = (w.x + fcx()) / st.F; st.vc = 1 - (w.y + fcy()) / st.F; return w;
   }
-  /* póza kamery: poloha, otočenie, uhol záberu a výrez (z = F / výška plátna; sx, sy = kde je stred plátna v zábere, od jeho stredu) */
-  function poseNow() {
-    const w = settle(), ov = st.kind === 'o', P = ov ? null : PL[st.id];
-    const E = ov ? OV.E.clone() : eyeAt(P, st.a), Q = ov ? OV.Q.clone() : capture(E.toArray(), P.c.toArray(), TAN).Q;
-    return { E, Q, tan: ov ? OV.tan : TAN, z: st.F / vw.ch, sx: (w.x + vw.cw / 2) / st.F - 0.5, sy: (w.y + vw.ch / 2) / st.F - 0.5, near: ov ? OV.near : P.caps[0].near, far: ov ? OV.far : P.caps[0].far };
+  /* póza kamery: poloha, otočenie, uhol záberu a výrez (z = F / výška plátna; sx, sy = kde je stred plátna v obraze, od jeho stredu) */
+  function poseNow(v) {
+    v = v || viewNow(); const w = settle(v), c0 = st.P.caps[0];
+    return { E: v.E.clone(), Q: v.Q.clone(), tan: v.tan, z: st.F / vw.ch, sx: (w.x + vw.cw / 2) / st.F - 0.5, sy: (w.y + vw.ch / 2) / st.F - 0.5, near: c0.near, far: c0.far };
   }
   function putPose(p) {
     const F = p.z * vw.ch, x = (p.sx + 0.5) * F - vw.cw / 2, y = (p.sy + 0.5) * F - vw.ch / 2;
@@ -254,12 +296,28 @@ export function createPhotos(o) {
     return { E: arc ? arc(t) : a.E.clone().lerp(b.E, t), Q: new THREE.Quaternion().slerpQuaternions(a.Q, b.Q, t), tan: lerp(a.tan, b.tan, t), z: Math.exp(lerp(Math.log(a.z), Math.log(b.z), t)),
       sx: lerp(a.sx, b.sx, t), sy: lerp(a.sy, b.sy, t), near: Math.exp(lerp(Math.log(a.near), Math.log(b.near), t)), far: Math.max(a.far, b.far) };
   }
+  /* kotva otáčania a náklonu: bod zeme v strede voľnej časti (pri mieste jeho stred) a mierka v px na meter hĺbky */
+  const depthOf = (v, G) => Math.max(0.5, (G.x - v.E.x) * v.f.x + (G.y - v.E.y) * v.f.y + (G.z - v.E.z) * v.f.z);
+  function groundAt(v, px, py) {
+    const w = windowOf(st.F, st.uc, st.vc), x = (w.x + px) / st.F * 2 - 1, y = (1 - (w.y + py) / st.F) * 2 - 1;
+    const d = v.f.clone().addScaledVector(v.r, x * v.tan).addScaledVector(v.u, y * v.tan);
+    return d.y < -0.02 ? v.E.clone().addScaledVector(d, -v.E.y / d.y) : null;
+  }
+  function anchor() {
+    measure(); const v = viewNow(); settle(v);
+    const G = st.P.ov ? groundAt(v, fcx(), fcy()) || st.P.c.clone() : st.P.c.clone();
+    return { G, ppm: st.F / (2 * v.tan * depthOf(v, G)) };
+  }
+  function follow(v, A) { const [u, q] = uvOf(v, A.G); st.F = A.ppm * 2 * v.tan * depthOf(v, A.G); st.uc = u; st.vc = q; settle(v); }
+  function poseAt(a, t, A) {            // póza pri azimute a a náklone t s kotvou A (stav sa nemení)
+    const keep = { a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc }; st.a = a; st.t = t;
+    const v = viewNow(); follow(v, A); const p = poseNow(v); Object.assign(st, keep); return p;
+  }
   /* čo je práve na obraze (aj uprostred prechodu): z toho začína ďalší prechod */
   function current() {
     const T = st.tr;
-    if (T) { const t = clamp((performance.now() - T.t0) / T.dur, 0, 1), m = T.flat ? 0 : T.mix(t), cap = m < 0.5 ? T.ca : T.cb; return { pose: st.last || poseNow(), cap: cap || OV, s: have((cap || OV).name) }; }
-    measure(); const cap = st.drag ? PL[st.id].caps[near2(PL[st.id], st.a).w < 0.5 ? near2(PL[st.id], st.a).a : near2(PL[st.id], st.a).b] : capNow();
-    return { pose: poseNow(), cap, s: have(cap.name) };
+    if (T) { const t = clamp((performance.now() - T.t0) / T.dur, 0, 1), m = T.flat ? 0 : T.mix(t), cap = (m < 0.5 ? T.ca : T.cb) || T.ca || OV; return { pose: st.last || poseNow(), cap, s: have(cap.name) }; }
+    measure(); const cap = capNow(); return { pose: poseNow(), cap, s: have(cap.name) };
   }
   /* prelet medzi prehľadom a miestom: vzdialenosť od miesta sa mení geometricky (miesto rastie rovnomerne, nie až na konci), smer sa otáča po guli */
   function zoomArc(C, A, B) {
@@ -272,68 +330,82 @@ export function createPhotos(o) {
   /* ---------- vykreslenie (main.js ho volá pred renderer.render) */
   function frame(now) {
     measure();
-    if (st.kind === 'p' && st.fit) {                     // iná veľkosť plátna alebo voľnej časti: miesto sa znova zmestí
+    const P = st.P;
+    if (!P.ov && st.fit) {                // iná veľkosť plátna alebo voľnej časti: miesto sa znova zmestí
       const sig = Math.round(vw.fr.x1 - vw.fr.x0) + 'x' + Math.round(vw.fr.y1 - vw.fr.y0);
-      if (sig !== st.size) { const f0 = st.fit; st.size = sig; st.fit = placeFit(PL[st.id], st.corners); if (f0) st.F *= st.fit / f0; }
+      if (sig !== st.size) { const f0 = st.fit; st.size = sig; st.fit = placeFit(P, st.corners); if (f0) st.F *= st.fit / f0; }
     }
     const T = st.tr;
     if (T) {
-      const t = calm.matches ? 1 : clamp((now - T.t0) / T.dur, 0, 1), p = mixPose(T.a, T.b, T.lin ? t : ease(t), T.arc);
-      putPose(p);
+      const t = calm.matches ? 1 : clamp((now - T.t0) / T.dur, 0, 1), e = T.lin ? t : ease(t);
+      putPose(T.pose ? T.pose(e) : mixPose(T.a, T.b, e, T.arc));
       if (T.flat) { if (T.sa) single(T.ca, T.sa); else drawPair(T.ca, T.sa, null, null, 0); }
       else drawPair(T.ca, T.sa, T.cb, T.sb, T.mix(t));
       if (t >= 1) { st.tr = null; if (T.done) T.done(); }
       return;
     }
-    if (st.drag && st.kind === 'p') {   // otáčanie ťahom: dva najbližšie zábery z pohybujúcej sa kamery
-      const P = PL[st.id], n = near2(P, st.a); putPose(poseNow());
-      if (n.w === 0 && have(P.caps[n.a].name)) { single(P.caps[n.a], have(P.caps[n.a].name)); return; }   // kým sa kamera nepohla, presný záber
-      drawPair(P.caps[n.a], have(P.caps[n.a].name), P.caps[n.b], have(P.caps[n.b].name), n.w); return;
+    putPose(poseNow());
+    if (st.t >= 1 && P.top) { const s = have(P.top.name); if (s) { single(P.top, s); return; } get(P.top.name); }
+    else if (st.t > 0 && P.top) {        // náklon: záber na kruhu a záber zhora z kamery na oblúku medzi nimi
+      const ca = P.caps[nearestK(P, st.tilt ? st.tilt.aRing : st.a)];
+      drawPair(ca, have(ca.name), P.top, have(P.top.name), smooth(0.15, 0.85, st.t)); return;
+    } else {                             // na kruhu: presný záber, medzi zábermi dva najbližšie
+      const n = near2(P, st.a), sa = have(P.caps[n.a].name);
+      if (n.w === 0) { if (sa) { single(P.caps[n.a], sa); return; } get(P.caps[n.a].name); }
+      else { drawPair(P.caps[n.a], sa, P.caps[n.b], have(P.caps[n.b].name), n.w); return; }
     }
-    const cap = capNow(), s = have(cap.name); putPose(poseNow());
-    if (s) single(cap, s); else drawPair(OV, have(OV.name), null, null, 0);
+    drawPair(OV, have(OV.name), null, null, 0);
   }
   function single(cap, s) {
     U.uMode.value = 0; U.uCol.value = s.col; U.uHgt.value = s.hgt || (have(OV.name) || {}).hgt; U.uE.value.copy(cap.E); U.uR.value.copy(cap.r); U.uU.value.copy(cap.u); U.uF.value.copy(cap.f); U.uTan.value = cap.tan;
-    let tiles = 0;
-    if (cap === OV && TILES.length && camera.view && camera.view.fullHeight * dpr() > OV.res * 0.9) {   // priblížený prehľad: ostré diely, kde sú už načítané
-      const want = visibleTiles();
-      TILES.forEach((t, i) => {
-        const r = U['uTR' + i].value, ts = have(t.name);
-        if (want.includes(t) && !ts) get(t.name, false);
-        if (ts) { U['uT' + i].value = ts.col; r.set(t.rect[0], t.rect[1], t.rect[2], t.rect[3]); tiles = 1; } else r.set(-1, 0, 0, 0);
-      });
+    let tiles = 0, list = [];
+    if (cap.tiles && cap.tiles.length && camera.view && camera.view.fullHeight * dpr() > cap.res * 0.9) {   // priblížený prehľad: ostré diely, kde sú už načítané
+      const want = visibleTiles(cap); want.forEach((t) => { if (!have(t.name)) get(t.name, false); });
+      list = want.filter((t) => have(t.name)).slice(0, 4);
+    }
+    for (let i = 0; i < 4; i++) {
+      const r = U['uTR' + i].value, t = list[i];
+      if (t) { U['uT' + i].value = have(t.name).col; r.set(t.rect[0], t.rect[1], t.rect[2], t.rect[3]); tiles = 1; } else r.set(-1, 0, 0, 0);
     }
     U.uTiles.value = tiles; sync();
   }
-  function visibleTiles() {              // diely, ktoré zasahujú do plátna
-    const v = camera.view, F = v.fullHeight, u0 = v.offsetX / F, u1 = (v.offsetX + v.width) / F, v1 = 1 - v.offsetY / F, v0 = 1 - (v.offsetY + v.height) / F;
-    return TILES.filter((t) => t.rect[0] < u1 && t.rect[2] > u0 && t.rect[1] < v1 && t.rect[3] > v0);
+  const NDC = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]];
+  function visibleTiles(cap) {           // diely, ktoré zasahujú do plátna (aj pri pootočenom pohľade zhora), najväčší presah prvý
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const p = new THREE.Vector3();
+    NDC.forEach(([x, y]) => { p.set(x, y, 0.5).unproject(camera); const [u, v] = uvOf(cap, p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+    return cap.tiles.map((t) => ({ t, o: Math.max(0, Math.min(u1, t.rect[2]) - Math.max(u0, t.rect[0])) * Math.max(0, Math.min(v1, t.rect[3]) - Math.max(v0, t.rect[1])) }))
+      .filter((x) => x.o > 0).sort((a, b) => b.o - a.o).map((x) => x.t);
   }
   function sync() {
     U.uInvProj.value.copy(camera.projectionMatrixInverse); U.uCamWorld.value.copy(camera.matrixWorld);
     U.uViewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     renderer.getDrawingBufferSize(bsz); U.uRes.value.copy(bsz);
   }
+  function underCap() {                  // podklad pod reliéfom miesta: smer prehľadu, z ktorého hosť prišiel (inak pôvodný z juhu)
+    const o = st.ov;
+    if (o && o.t >= 1 && OVR.top && have(OVR.top.name)) return OVR.top;
+    if (o) { const c = OVR.caps[nearestK(OVR, o.a)]; if (have(c.name)) return c; }
+    return have(OV.name) ? OV : null;
+  }
   function drawPair(ca, sa, cb, sb, w) {   // dva zábery ako reliéf do vlastných obrazov, potom ich zloženie
-    targets(); const ov = have(OV.name);
+    targets(); const uc = underCap(), us = uc && have(uc.name);
     const one = (rt, cap, s, rel, und) => {
       renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false);
-      und.visible = !!ov && cap !== OV; if (und.visible) setCap(und.material.uniforms, OV, ov);
+      und.visible = !!us && !cap.ov; if (und.visible) setCap(und.material.uniforms, uc, us);
       rel.visible = !!(s && s.hgt); if (rel.visible) setCap(rel.material.uniforms, cap, s);
       renderer.render(rel.parent, camera);
     };
     const cc = renderer.getClearColor(new THREE.Color()), ca0 = renderer.getClearAlpha(), rt0 = renderer.getRenderTarget();
-    const A = sa ? [ca, sa] : [OV, ov], B = cb && sb ? [cb, sb] : A;
+    const A = sa ? [ca, sa] : [OV, have(OV.name)], B = cb && sb ? [cb, sb] : A;
     one(rtA, A[0], A[1], relA, undA); if (B !== A) one(rtB, B[0], B[1], relB, undB);
     renderer.setRenderTarget(rt0); renderer.setClearColor(cc, ca0);
     U.uMode.value = 1; U.uA.value = rtA.texture; U.uB.value = (B !== A ? rtB : rtA).texture; U.uDA.value = rtA.depthTexture; U.uDB.value = (B !== A ? rtB : rtA).depthTexture; U.uMix.value = B !== A ? w : 0; sync();
   }
-  function near2(P, a) {                 // vyrenderované zábery tesne pred a za uhlom a a váha druhého
-    const hv = P.have; if (hv.length === 1) return { a: hv[0], b: hv[0], w: 0 };
+  function near2(P, a) {                 // vyrenderované zábery na kruhu tesne pred a za uhlom a a váha druhého
+    const hv = P.ring, k0 = onCap(P, a); if (hv.length === 1) return { a: hv[0], b: hv[0], w: 0 };
+    if (k0 != null) return { a: k0, b: k0, w: 0 };
     let ia = 0, fa = 1e9, ib = 0, fb = 1e9;
     hv.forEach((k, i) => { const f = fwd(a - angOf(P, k)), g = fwd(angOf(P, k) - a); if (f < fa) { fa = f; ia = i; } if (g > 0 && g < fb) { fb = g; ib = i; } });
-    if (fa < 1e-6) return { a: hv[ia], b: hv[ia], w: 0 };
     return { a: hv[ia], b: hv[ib], w: fa / (fa + fb) };
   }
 
@@ -344,10 +416,10 @@ export function createPhotos(o) {
     const fw = Math.max(40, vw.fr.x1 - vw.fr.x0 - 2 * pad), fh = Math.max(40, vw.fr.y1 - vw.fr.y0 - 2 * pad);
     return { F: Math.min(fw / Math.max(1e-4, u1 - u0), fh / Math.max(1e-4, v1 - v0)), uc: (u0 + u1) / 2, vc: (v0 + v1) / 2 };
   }
-  function winTo(F, uc, vc, jump, dur, done) {   // posun a priblíženie toho istého záberu (kamera stojí, obraz je stále presný)
+  function winTo(F, uc, vc, jump, dur, done) {   // posun a priblíženie toho istého pohľadu (kamera stojí, obraz je stále presný)
     if (jump || calm.matches) { st.tr = null; st.F = F; st.uc = uc; st.vc = vc; settle(); if (done) done(); return; }
     const cur = current(), keep = { F: st.F, uc: st.uc, vc: st.vc }; st.F = F; st.uc = uc; st.vc = vc; const b = poseNow(), end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, keep);
-    run({ dur, flat: true, a: cur.pose, b, ca: capNow(), sa: have(capNow().name), done: () => { Object.assign(st, end); if (done) done(); } });
+    const c = capNow(); run({ dur, flat: true, a: cur.pose, b, ca: c, sa: have(c.name), done: () => { Object.assign(st, end); if (done) done(); } });
   }
   function corners(P, list) {            // rohy miesta a výška vecí na ňom
     const pts = list || [[P.c.x - 5, P.c.z - 5], [P.c.x + 5, P.c.z - 5], [P.c.x + 5, P.c.z + 5], [P.c.x - 5, P.c.z + 5]];
@@ -356,135 +428,202 @@ export function createPhotos(o) {
   function extent(cap, pts) {            // šírka a výška miesta v zábere, súmerne okolo stredu záberu (stred miesta ostáva v strede voľnej časti)
     let du = 0, dv = 0; pts.forEach((p) => { const [u, v] = uvOf(cap, p); du = Math.max(du, Math.abs(u - 0.5)); dv = Math.max(dv, Math.abs(v - 0.5)); }); return [du * 2, dv * 2];
   }
-  function placeFit(P, list) {           // strana záberu, pri ktorej sa miesto s kótami zmestí do voľnej časti vo všetkých pohľadoch
+  function placeFit(P, list) {           // strana obrazu, pri ktorej sa miesto s kótami zmestí do voľnej časti vo všetkých pohľadoch (zhora pri každom natočení)
     const pts = corners(P, list), fw = Math.max(60, vw.fr.x1 - vw.fr.x0 - 24), fh = Math.max(60, vw.fr.y1 - vw.fr.y0 - 24);
-    return Math.min(...P.have.map((k) => { const [w, h] = extent(P.caps[k], pts); return Math.min(fw / w, fh / h); }));
+    const fits = P.ring.map((k) => { const [w, h] = extent(P.caps[k], pts); return Math.min(fw / w, fh / h); });
+    if (P.top) { let r = 0; pts.forEach((p) => { const [u, v] = uvOf(P.top, p); r = Math.max(r, Math.hypot(u - 0.5, v - 0.5)); }); fits.push(Math.min(fw, fh) / Math.max(1e-4, 2 * r)); }
+    return Math.min(...fits);
   }
   function bestK(P, list) {              // prvý pohľad: miesto čo najväčšie vo voľnej časti, pri podobnom skôr z juhu (odkiaľ je prehľad)
     const pts = corners(P, list), fw = Math.max(60, vw.fr.x1 - vw.fr.x0), fh = Math.max(60, vw.fr.y1 - vw.fr.y0);
-    let best = P.have[0], bs = -1;
-    P.have.forEach((k) => { const [w, h] = extent(P.caps[k], pts), s = Math.min(fw / w, fh / h) * (1 + 0.12 * Math.cos((angOf(P, k) - 180) * D2R)); if (s > bs) { bs = s; best = k; } });
+    let best = P.ring[0], bs = -1;
+    P.ring.forEach((k) => { const [w, h] = extent(P.caps[k], pts), s = Math.min(fw / w, fh / h) * (1 + 0.12 * Math.cos((angOf(P, k) - 180) * D2R)); if (s > bs) { bs = s; best = k; } });
     return best;
   }
-  function nearestK(P, a) { let best = P.have[0], bd = 1e9; P.have.forEach((k) => { const d = Math.abs(wrap(a - angOf(P, k))); if (d < bd) { bd = d; best = k; } }); return best; }
-  function preload(P, k) {               // susedné zábery dopredu, aby otáčanie nečakalo
-    const i = P.have.indexOf(k), n = P.have.length; (coarse ? [1, -1] : [1, -1, 2, -2]).forEach((d) => { if (n > Math.abs(d)) get(P.caps[P.have[(i + d + n * 4) % n]].name); });
+  function nearestK(P, a) { let best = P.ring[0], bd = 1e9; P.ring.forEach((k) => { const d = Math.abs(wrap(a - angOf(P, k))); if (d < bd) { bd = d; best = k; } }); return best; }
+  function preload(P, k) {               // susedné zábery a záber zhora dopredu, aby otáčanie a náklon nečakali
+    const i = P.ring.indexOf(k), n = P.ring.length; (coarse ? [1, -1] : [1, -1, 2, -2]).forEach((d) => { if (i >= 0 && n > Math.abs(d)) get(P.caps[P.ring[(i + d + n * 4) % n]].name); });
+    if (P.top) get(P.top.name);
   }
-  function inUse(name) { const T = st.tr; return !!((T && ((T.ca && T.ca.name === name) || (T.cb && T.cb.name === name))) || (st.kind === 'p' && PL[st.id] && PL[st.id].caps[st.k].name === name)); }
-  function spinTo(P, k, dir) {           // dobeh otáčania na záber k oblúkom okolo miesta
-    const a0 = st.a; let a1 = a0 + wrap(angOf(P, k) - a0); if (dir > 0 && a1 <= a0 + 1) a1 += 360; if (dir < 0 && a1 >= a0 - 1) a1 -= 360;
-    const n0 = near2(P, a0), ca = P.caps[n0.w < 0.5 ? n0.a : n0.b];
+  function inUse(name) {                 // textúra, ktorá sa práve kreslí alebo hneď bude (nesmie sa uvoľniť)
+    const T = st.tr; if (T && ((T.ca && T.ca.name === name) || (T.cb && T.cb.name === name))) return true;
+    const P = st.P, n = near2(P, st.a); if (P.caps[n.a].name === name || P.caps[n.b].name === name || (P.top && P.top.name === name) || name === OV.name) return true;
+    const o = st.ov; return !!(o && (OVR.caps[nearestK(OVR, o.a)].name === name || (OVR.top && OVR.top.name === name)));
+  }
+  function spinTo(k, dir, A) {           // dobeh otáčania po kruhu na záber k
+    const P = st.P, a0 = st.a; let a1 = a0 + wrap(angOf(P, k) - a0); if (dir > 0 && a1 <= a0 + 1) a1 += 360; if (dir < 0 && a1 >= a0 - 1) a1 -= 360;
+    A = A || anchor(); const n0 = near2(P, a0), ca = P.caps[n0.w < 0.5 ? n0.a : n0.b];
     return get(P.caps[k].name).then(() => {
-      if (st.kind !== 'p' || st.id !== P.id) return;
-      measure(); const from = poseNow(); st.a = a1; const to = poseNow(); st.k = k;
-      run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), a: from, b: to, ca, sa: have(ca.name), cb: P.caps[k], sb: have(P.caps[k].name),
-        arc: (t) => eyeAt(P, lerp(a0, a1, t)), mix: (t) => smooth(0.1, 0.9, t), done: () => { st.a = angOf(P, k); preload(P, k); } });
+      if (st.P !== P || st.t > 0) return;
+      measure(); st.k = k;
+      run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), ca, sa: have(ca.name), cb: P.caps[k], sb: have(P.caps[k].name),
+        pose: (e) => poseAt(lerp(a0, a1, e), 0, A), mix: (t) => smooth(0.1, 0.9, t), done: () => { st.a = angOf(P, k); follow(P.caps[k], A); preload(P, k); } });
+    });
+  }
+  function rollTo(a1, A) {               // zhora: pootočenie obrazu (presné, kamera stojí v oku záberu)
+    const P = st.P, a0 = st.a; A = A || anchor(); const c = P.top;
+    run({ dur: clamp(Math.abs(a1 - a0) * 8, 200, 600), flat: true, ca: c, sa: have(c.name), pose: (e) => poseAt(lerp(a0, a1, e), 1, A), done: () => { st.a = a1; follow(viewNow(), A); } });
+  }
+  function tiltGo(t1) {                  // dobeh náklonu na kruh (0) alebo zhora (1); zhora nadol sa natočenie stočí k najbližšiemu záberu na kruhu
+    const P = st.P; if (!P.top) return Promise.resolve(false);
+    const g = st.tilt || { aTop: st.a, aRing: st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a, A: anchor() }; st.tilt = null;
+    const t0 = st.t, k = nearestK(P, g.aRing), ca = P.caps[k], aAt = (t) => lerpA(g.aRing, g.aTop, t);
+    return Promise.all([get(ca.name), get(P.top.name)]).then(() => {
+      if (st.P !== P) return false;
+      measure(); st.t = t0;
+      run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca, sa: have(ca.name), cb: P.top, sb: have(P.top.name),
+        pose: (e) => { const t = lerp(t0, t1, e); return poseAt(aAt(t), t, g.A); }, mix: (t) => smooth(0.15, 0.85, lerp(t0, t1, ease(t))),
+        done: () => { st.t = t1; st.a = aAt(t1); st.k = k; follow(viewNow(), g.A); if (!t1) preload(P, k); } });
+      return true;
     });
   }
 
   /* ---------- rozhranie pre main.js */
   const api = {
-    base: BASE, get on() { return st.on; }, get kind() { return st.kind; }, get place() { return st.kind === 'p' ? st.id : null; }, get moving() { return !!st.tr || !!st.drag; },
+    base: BASE, get on() { return st.on; }, get kind() { return st.P.ov ? 'o' : 'p'; }, get place() { return st.P.ov ? null : st.P.id; }, get moving() { return !!st.tr || !!st.drag || !!st.tilt; },
+    get top() { return st.t >= 1; },                       // pohľad zhora
+    get canTilt() { return !!st.P.top; },                  // je záber zhora
+    get canTurn() { return st.t >= 1 ? !!st.P.top : st.P.ring.length > 1; },
     mesh: back, PL, has: (id) => !!PL[id],
     /* načíta prehľad (výšky aj do pamäte procesora); false = fotky sa nedajú použiť, prehliadka ostane živá */
-    start() { return get(OV.name).then((s) => { cpuHeights(s.hgt.image); st.on = true; back.visible = true; return true; }).catch((e) => { console.warn('fotky kempu:', e && e.message); return false; }); },
-    show(on) { back.visible = !!on && st.on; if (!on) { st.tr = null; st.drag = null; } },
+    start() { return get(OV.name).then(() => { if (!cpuOf(OV)) throw new Error('výšky prehľadu'); st.on = true; back.visible = true; return true; }).catch((e) => { console.warn('fotky kempu:', e && e.message); return false; }); },
+    /* susedné smery a záber zhora sa sťahujú až pri prvom dotyku plátna (prvé načítanie stránky ostáva ľahké) */
+    warm() { if (st.on && !st.warm) { st.warm = true; preload(st.P, onCap(st.P, st.a) != null ? onCap(st.P, st.a) : nearestK(st.P, st.a)); } },
+    show(on) { back.visible = !!on && st.on; if (!on) { st.tr = null; st.drag = null; st.tilt = null; } },
     frame,
     /* prehľad: body [x, z, (výška)] sa zmestia do voľnej časti plátna; all = body celého kempu (dolná hranica oddialenia) */
     frameOverview(pts, opt = {}) {
-      measure(); st.fitAll = fitPoints(OV, opt.all || pts, 12).F;
-      const f = fitPoints(OV, pts, opt.pad != null ? opt.pad : 14);
-      if (st.kind === 'p') { api.toOverview(pts, opt); return; }
+      measure(); st.all = opt.all || pts;
+      if (!st.P.ov) { api.toOverview(pts, opt); return; }
+      const f = fitPoints(viewNow(), pts, opt.pad != null ? opt.pad : 14);
       let F = f.F * (opt.zoom || 1); if (opt.atLeast) F = Math.max(F, st.F);
       winTo(F, f.uc, f.vc, !!opt.jump, opt.dur || 700);
     },
     /* posun prehľadu tak, aby bod (x, z) bol v strede voľnej časti; priblíženie ostáva */
-    panOverview(x, z, jump) { if (st.kind !== 'o') return; measure(); const [u, v] = uvOf(OV, new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
-    /* miesto: prelet k jeho záberu. opt.corners = rohy miesta [[x, z], …], opt.k = konkrétny pohľad */
+    panOverview(x, z, jump) { if (!st.P.ov) return; measure(); const [u, v] = uvOf(viewNow(), new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
+    /* miesto: prelet k jeho záberu. opt.corners = rohy miesta [[x, z], …], opt.k = konkrétny pohľad, opt.a = pohľad najbližšie k azimutu.
+       Z otočeného prehľadu ostane smer (najbližší záber miesta), z pohľadu zhora sa ide na miesto tiež zhora. */
     toPlace(id, opt = {}) {
       const P = PL[id]; if (!P || !st.on) return Promise.resolve(false);
       measure();
-      if (st.back && st.back.id === id && performance.now() - st.back.t < 450) {   // návrat hneď po odchode (izba -> žiadosť): bez preletu tam a späť
+      if (st.back && st.back.P === P && performance.now() - st.back.t < 450) {   // návrat hneď po odchode (izba -> žiadosť): bez preletu tam a späť
         Object.assign(st, st.back.st); st.tr = null; st.back = null; return Promise.resolve(true);
       }
-      const want = opt.a != null ? nearestK(P, opt.a) : opt.k != null && P.have.includes(opt.k) ? opt.k : null;
-      if (st.kind === 'p' && st.id === id && !st.tr) {
-        if (want != null && want !== st.k) { if (opt.jump || calm.matches) { st.k = want; st.a = angOf(P, want); get(P.caps[want].name); preload(P, want); } else spinTo(P, want, 0); }
+      let k = opt.a != null ? nearestK(P, opt.a) : opt.k != null && P.ring.includes(opt.k) ? opt.k : null;
+      if (st.P === P && !st.tr) {
+        if (k != null && st.t <= 0 && k !== onCap(P, st.a)) { if (opt.jump || calm.matches) { st.k = k; st.a = angOf(P, k); get(P.caps[k].name); preload(P, k); } else spinTo(k, 0); }
         return Promise.resolve(true);
       }
       st.corners = opt.corners || null;
-      const k = want != null ? want : bestK(P, st.corners);
-      const fromKind = st.kind;
-      return get(P.caps[k].name).then((s) => {
-        measure(); const cur = current();
-        st.kind = 'p'; st.id = id; st.k = k; st.a = angOf(P, k); st.fit = placeFit(P, st.corners); st.size = ''; st.F = st.fit; st.uc = 0.5; st.vc = 0.5; st.drag = null; st.tr = null; st.back = null;
+      const fromOv = st.P.ov, turned = fromOv && (st.t > 0 || nearestK(OVR, st.a) !== 0);
+      let t1 = 0;
+      if (k == null) { if (turned) { k = nearestK(P, st.a); if (st.t >= 1 && P.top) t1 = 1; } else k = bestK(P, st.corners); }
+      const a1 = t1 ? st.a : angOf(P, k), tc = t1 ? P.top : P.caps[k];
+      return get(tc.name).then((s) => {
+        if (!st.on) return false;
+        measure(); const cur = current(), was = { P: st.P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc };
+        if (fromOv) st.ov = { a: st.a, t: st.t };
+        Object.assign(st, { P, k, a: a1, t: t1, size: '', uc: 0.5, vc: 0.5, drag: null, tilt: null, tr: null, back: null }); st.fit = placeFit(P, st.corners); st.F = st.fit;
         const to = poseNow(); preload(P, k);
         if (opt.jump || calm.matches) return true;
-        if (fromKind === 'o') {          // z prehľadu: najprv sa obraz priblíži k miestu (presne), potom prelet
-          const keep = { kind: st.kind, id: st.id, k: st.k, a: st.a, F: st.F, uc: st.uc, vc: st.vc };
-          st.kind = 'o'; st.id = null; const [u, v] = uvOf(OV, P.c), f = fitPoints(OV, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
-          st.F = Math.max(cur.pose.z * vw.ch, Math.min(f.F * 0.45, limits()[1])); st.uc = u; st.vc = v; const mid = poseNow(); Object.assign(st, keep);
-          run({ dur: 380, flat: true, a: cur.pose, b: mid, ca: OV, sa: have(OV.name),
-            done: () => run({ dur: 1000, a: mid, b: to, ca: OV, sa: have(OV.name), cb: P.caps[k], sb: s, arc: zoomArc(P.c, mid.E, to.E), mix: (t) => smooth(0.2, 0.8, t) }) });
+        if (fromOv) {                    // z prehľadu: najprv sa obraz priblíži k miestu (presne), potom prelet
+          const keep = { P: st.P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc };
+          Object.assign(st, was); const v = viewNow(), [u, q] = uvOf(v, P.c), f = fitPoints(v, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
+          st.F = Math.max(cur.pose.z * vw.ch, Math.min(f.F * 0.45, limits(v)[1])); st.uc = u; st.vc = q; const mid = poseNow(v); Object.assign(st, keep);
+          run({ dur: 380, flat: true, a: cur.pose, b: mid, ca: cur.cap, sa: cur.s,
+            done: () => run({ dur: 1000, a: mid, b: to, ca: cur.cap, sa: cur.s, cb: tc, sb: s, arc: zoomArc(P.c, mid.E, to.E), mix: (t) => smooth(0.2, 0.8, t) }) });
         } else {
           const lift = Math.min(40, cur.pose.E.distanceTo(to.E) * 0.2), A = cur.pose.E.clone(), B = to.E.clone();
-          run({ dur: 1100, a: cur.pose, b: to, ca: cur.cap, sa: cur.s, cb: P.caps[k], sb: s, arc: (t) => A.clone().lerp(B, ease(t)).setY(lerp(A.y, B.y, ease(t)) + Math.sin(Math.PI * t) * lift), mix: (t) => smooth(0.25, 0.85, t) });
+          run({ dur: 1100, a: cur.pose, b: to, ca: cur.cap, sa: cur.s, cb: tc, sb: s, arc: (t) => A.clone().lerp(B, ease(t)).setY(lerp(A.y, B.y, ease(t)) + Math.sin(Math.PI * t) * lift), mix: (t) => smooth(0.25, 0.85, t) });
         }
         return true;
       });
     },
-    /* späť na prehľad: prelet nad miesto (presne v obraze prehľadu) a potom výrez s bodmi pts */
+    /* späť na prehľad (v natočení, z ktorého hosť k miestu prišiel): prelet nad miesto (presne v obraze prehľadu) a potom výrez s bodmi pts */
     toOverview(pts, opt = {}) {
-      measure(); st.fitAll = fitPoints(OV, opt.all || pts, 12).F;
-      if (st.kind !== 'p') { api.frameOverview(pts, opt); return; }
-      const cur = current(), P = PL[st.id]; st.back = { id: st.id, t: performance.now(), st: { kind: 'p', id: st.id, k: st.k, a: st.a, F: st.F, uc: st.uc, vc: st.vc, fit: st.fit, corners: st.corners } };
-      const f = fitPoints(OV, pts, 14), [u, v] = uvOf(OV, P.c), pf = fitPoints(OV, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
-      st.kind = 'o'; st.id = null; st.drag = null; st.tr = null;
-      st.F = Math.min(pf.F * 0.45, limits()[1]); st.uc = u; st.vc = v; const mid = poseNow(), midS = { F: st.F, uc: st.uc, vc: st.vc };
-      st.F = f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS);
+      measure(); st.all = opt.all || pts;
+      if (st.P.ov) { api.frameOverview(pts, opt); return; }
+      const cur = current(), P = st.P, o = st.ov || { a: angOf(OVR, 0), t: 0 };
+      st.back = { P, t: performance.now(), st: { P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc, fit: st.fit, corners: st.corners } };
+      const top = o.t >= 1 && !!OVR.top;
+      Object.assign(st, { P: OVR, a: top ? o.a : angOf(OVR, nearestK(OVR, o.a)), t: top ? 1 : 0, drag: null, tilt: null, tr: null }); st.k = nearestK(OVR, st.a);
+      const v = viewNow(), oc = capNow(), f = fitPoints(v, pts, 14), [u, q] = uvOf(v, P.c), pf = fitPoints(v, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
+      st.F = Math.min(pf.F * 0.45, limits(v)[1]); st.uc = u; st.vc = q; const mid = poseNow(v), midS = { F: st.F, uc: st.uc, vc: st.vc };
+      st.F = f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(v); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS);
       if (opt.jump || calm.matches) { Object.assign(st, end); return; }
-      run({ dur: 900, a: cur.pose, b: mid, ca: cur.cap, sa: cur.s, cb: OV, sb: have(OV.name), arc: zoomArc(P.c, cur.pose.E, mid.E), mix: (t) => smooth(0.2, 0.8, t),
+      const go = () => run({ dur: 900, a: cur.pose, b: mid, ca: cur.cap, sa: cur.s, cb: oc, sb: have(oc.name), arc: zoomArc(P.c, cur.pose.E, mid.E), mix: (t) => smooth(0.2, 0.8, t),
         done: () => winTo(end.F, end.uc, end.vc, false, 520) });
+      if (have(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); get(oc.name).then(go, go); }
     },
-    rotate(dir) {                        // otočenie okolo miesta na susedný vyrenderovaný záber (dir > 0: kamera ide doľava, ako „Otočiť pohľad doľava“)
-      if (st.kind !== 'p' || st.tr || st.drag) return; const P = PL[st.id], i = P.have.indexOf(st.k); if (P.have.length < 2) return;
-      spinTo(P, P.have[(i + (dir > 0 ? 1 : -1) + P.have.length) % P.have.length], dir);
+    /* otočenie o jeden záber (dir > 0: kamera ide doľava, ako „Otočiť pohľad doľava“); zhora pootočenie o 45° */
+    rotate(dir) {
+      const P = st.P; if (!st.on || st.tr || st.drag || st.tilt) return;
+      if (st.t >= 1) { if (P.top) rollTo(st.a + (dir > 0 ? 45 : -45)); return; }
+      if (P.ring.length < 2) return; const k0 = onCap(P, st.a) != null ? onCap(P, st.a) : nearestK(P, st.a), i = P.ring.indexOf(k0);
+      spinTo(P.ring[(i + (dir > 0 ? 1 : -1) + P.ring.length) % P.ring.length], dir);
     },
+    /* náklon tlačidlom: zhora (true) alebo šikmo (false) */
+    tiltTo(top) { if (!st.on || st.tr || st.drag || st.tilt || !st.P.top) return Promise.resolve(false); if ((st.t >= 1) === !!top) return Promise.resolve(true); return tiltGo(top ? 1 : 0); },
     zoom(f, cx, cy) {                    // priblíženie okolo bodu plátna (css px); bez bodu okolo stredu voľnej časti
       if (!st.on || st.tr) return; measure();
-      const px = cx != null ? cx : fcx(), py = cy != null ? cy : fcy(), w = windowOf(st.F, st.uc, st.vc);
-      const u = (w.x + px) / st.F, v = 1 - (w.y + py) / st.F, [lo, hi] = limits(), F = clamp(st.F * f, lo, hi);
-      st.F = F; st.uc = (u * F - px + fcx()) / F; st.vc = 1 - ((1 - v) * F - py + fcy()) / F; settle();
+      const px = cx != null ? cx : fcx(), py = cy != null ? cy : fcy(), w = windowOf(st.F, st.uc, st.vc), v0 = viewNow();
+      const u = (w.x + px) / st.F, v = 1 - (w.y + py) / st.F, [lo, hi] = limits(v0), F = clamp(st.F * f, lo, hi);
+      st.F = F; st.uc = (u * F - px + fcx()) / F; st.vc = 1 - ((1 - v) * F - py + fcy()) / F; settle(v0);
+      if (st.drag) st.drag.A = anchor(); if (st.tilt) st.tilt.A = anchor();
     },
-    pan(dx, dy) { if (!st.on || st.tr || st.kind !== 'o') return; measure(); st.uc -= dx / st.F; st.vc += dy / st.F; settle(); },
-    /* ťuk: bod na zemi pod prstom a bod na povrchu (strecha, koruna) podľa mapy výšok prehľadu */
+    pan(dx, dy) { if (!st.on || st.tr || !st.P.ov) return; measure(); st.uc -= dx / st.F; st.vc += dy / st.F; settle(); if (st.drag) st.drag.A = anchor(); if (st.tilt) st.tilt.A = anchor(); },
+    /* ťuk: bod na zemi pod prstom a bod na povrchu (strecha, koruna) podľa mapy výšok záberu prehľadu, ktorý je na obraze */
     hit(clientX, clientY) {
       const r = canvas.getBoundingClientRect(), ndc = new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera); const d = ray.ray.direction, E = ray.ray.origin;
       if (d.y > -0.003) return null;
       const ground = E.clone().addScaledVector(d, -E.y / d.y); let surf = null;
-      if (st.kind === 'o' && hgtCpu) {
-        const [u, v] = uvOf(OV, E.clone().add(d)), x = Math.round(clamp(u, 0, 1) * (hgtCpu.w - 1)), y = Math.round((1 - clamp(v, 0, 1)) * (hgtCpu.h - 1));
-        const s = hgtCpu.a[y * hgtCpu.w + x] / 255, h = VMAX * s * s; surf = E.clone().addScaledVector(d, (h - E.y) / d.y);
+      if (st.P.ov && !st.tr && !st.drag && !st.tilt) {
+        const k = onCap(st.P, st.a), c = st.t >= 1 ? st.P.top : st.t <= 0 && k != null ? st.P.caps[k] : null, H = c && cpuOf(c);
+        if (H) {
+          const [u, v] = uvOf(c, E.clone().add(d)), x = Math.round(clamp(u, 0, 1) * (H.w - 1)), y = Math.round((1 - clamp(v, 0, 1)) * (H.h - 1));
+          const s = H.a[y * H.w + x] / 255, h = VMAX * s * s; surf = E.clone().addScaledVector(d, (h - E.y) / d.y);
+        }
       }
       return { ground, surf };
     },
-    /* ťahanie v pohľade na miesto otáča kamerou okolo neho (ako keby sa miesto chytilo); po pustení dobehne na najbližší záber */
-    dragStart() { if (st.kind !== 'p' || st.tr) return false; st.drag = { a0: st.a, v: 0, t: performance.now() }; return true; },
-    dragMove(dx) {
-      const g = st.drag; if (!g) return; const P = PL[st.id], now = performance.now(), a = g.a0 + dx * 150 / Math.max(420, vw.cw);
-      g.v = lerp(g.v, (a - st.a) / Math.max(8, now - g.t) * 1000, 0.5); g.t = now; st.a = a;
-      const n = near2(P, a); [n.a, n.b].forEach((k) => { if (!have(P.caps[k].name)) get(P.caps[k].name); });
+    /* otáčanie ťahom (do strán): na kruhu medzi zábermi, po pustení dobehne na najbližší záber; zhora voľne. deg = o koľko stupňov od začiatku ťahu */
+    rotStart() {
+      const P = st.P; if (!st.on || st.tr || st.tilt || (st.t > 0 && st.t < 1)) return false;
+      if (st.t >= 1 ? !P.top : P.ring.length < 2) return false;
+      st.drag = { a0: st.a, v: 0, tm: performance.now(), A: anchor() }; return true;
     },
-    dragEnd() {
-      const g = st.drag; if (!g) return; const P = PL[st.id]; st.drag = null;
-      const a = st.a + (performance.now() - g.t < 120 ? clamp(g.v * 0.22, -50, 50) : 0);   // rýchly ťah dobehne ďalej
-      spinTo(P, nearestK(P, a), 0);
+    rotMove(deg) {
+      const g = st.drag; if (!g) return; const P = st.P, now = performance.now(), a = g.a0 + deg;
+      g.v = lerp(g.v, (a - st.a) / Math.max(8, now - g.tm) * 1000, 0.5); g.tm = now; st.a = a;
+      if (st.t < 1) { const n = near2(P, a); [n.a, n.b].forEach((k) => { if (!have(P.caps[k].name)) get(P.caps[k].name); }); }
+      follow(viewNow(), g.A);
     },
+    rotEnd() {
+      const g = st.drag; if (!g) return; st.drag = null;
+      const a = st.a + (performance.now() - g.tm < 120 ? clamp(g.v * 0.22, -50, 50) : 0);   // rýchly ťah dobehne ďalej
+      if (st.t >= 1) { if (Math.abs(a - st.a) > 0.5) rollTo(a, g.A); return; }
+      spinTo(nearestK(st.P, a), 0, g.A);
+    },
+    /* náklon ťahom: d = zmena náklonu od začiatku ťahu (+1 = celý náklon k pohľadu zhora); po pustení dobehne hore alebo dole */
+    tiltStart() {
+      const P = st.P; if (!st.on || st.tr || st.drag || !P.top) return false;
+      if (st.t <= 0 && onCap(P, st.a) == null) return false;
+      const aRing = st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a;
+      st.tilt = { t0: st.t, aTop: st.a, aRing, A: anchor(), v: 0, tm: performance.now() }; get(P.top.name); get(P.caps[nearestK(P, aRing)].name); return true;
+    },
+    tiltMove(d) {
+      const g = st.tilt; if (!g) return; const now = performance.now(), t = clamp(g.t0 + d, 0, 1);
+      g.v = lerp(g.v, (t - st.t) / Math.max(8, now - g.tm) * 1000, 0.5); g.tm = now; st.t = t; st.a = lerpA(g.aRing, g.aTop, t);
+      follow(viewNow(), g.A);
+    },
+    tiltEnd() { const g = st.tilt; if (!g) return; const fast = performance.now() - g.tm < 120 ? g.v * 0.25 : 0; tiltGo(st.t + fast > 0.5 ? 1 : 0); },
+    /* staré mená (ťah v pohľade na miesto), dx v css px */
+    dragStart() { return api.rotStart(); }, dragMove(dx) { if (st.drag) api.rotMove(dx * 150 / Math.max(420, vw.cw)); }, dragEnd() { api.rotEnd(); },
     preloadPlace(id, list) { const P = PL[id]; if (P && st.on) { measure(); get(P.caps[bestK(P, list)].name); } },
-    state: () => ({ on: st.on, kind: st.kind, id: st.id, k: st.k, a: Math.round(st.a), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3), moving: !!st.tr || !!st.drag,
-      loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
-    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, undA, undB].forEach((m) => m.material.dispose()); },
+    state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
+      moving: !!st.tr || !!st.drag || !!st.tilt, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
+    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, undA, undB].forEach((m) => m.material.dispose()); },
   };
   return api;
 }
