@@ -953,7 +953,7 @@ function mount(host, api) {
   }
   /* voľná časť plátna (css px od jeho ľavého horného rohu), kam sa má zmestiť kemp alebo miesto */
   function photoFree() {
-    const sr = renderer.domElement.getBoundingClientRect(), w = sr.width, h = sr.height; let x0 = 0, y0 = 0, x1 = w, y1 = h;
+    const sr = renderer.domElement.getBoundingClientRect(), w = sr.width, h = sr.height; let x0 = 0, y0 = 0, x1 = w, y1 = h, under = false;
     const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - sr.left, t: r.top - sr.top, r: r.right - sr.left, b: r.bottom - sr.top, w: r.width, h: r.height }; };
     if (mode === 'room') {
       const bar = host.querySelector('.c3r-bar'), pn = host.querySelector('.c3r-panel');
@@ -961,10 +961,10 @@ function mount(host, api) {
       if (pn && pn.offsetParent) { const q = rel(pn); if (q.h < h * 0.7) y1 = Math.min(y1, q.t); else if (q.l > w * 0.4) x1 = Math.min(x1, q.l); else x0 = Math.max(x0, q.r); }
     } else {
       if (!solo) { const top = host.querySelector('.c3-top'); if (top && top.offsetParent) y0 = Math.max(y0, rel(top).b); if (NOCARD) y0 = Math.max(y0, 52); }   // 52 px: pás stránky s termínom a hosťami
-      const cov = NOCARD && typeof api.cover === 'function' ? api.cover() : null; if (cov && cov.width > w * 0.6) y1 = Math.min(y1, cov.top - sr.top);
+      const cov = NOCARD && typeof api.cover === 'function' ? api.cover() : null; if (cov && cov.width > w * 0.6 && cov.top - sr.top < y1) { y1 = cov.top - sr.top; under = true; }
       if (!solo && hint.offsetParent) { const q = rel(hint); if (q.t > (y0 + y1) / 2) y1 = Math.min(y1, q.t); }
     }
-    return { x0: x0 + 8, y0: y0 + 8, x1: Math.max(x0 + 80, x1 - 8), y1: Math.max(y0 + 80, y1 - 8) };
+    return { x0: x0 + 8, y0: y0 + 8, x1: Math.max(x0 + 80, x1 - 8), y1: Math.max(y0 + 80, y1 - 8), under };   // under: spodok plátna kryje list stránky
   }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();

@@ -294,7 +294,7 @@ export function createPhotos(o) {
     const n = near2(P, st.a); return P.caps[n.w < 0.5 ? n.a : n.b];
   }
   function limits(v) {                  // najmenšia a najväčšia strana obrazu na plátne
-    if (st.P.ov) return [Math.min(Math.max(vw.cw, vw.ch), st.all ? fitPoints(v, st.all, 12).F : 1e9) * 0.98, Math.max(vw.cw, (v.tres || OV.tres) * 1.6 / dpr())];
+    if (st.P.ov) return [Math.max(vw.cw, Math.min(Math.max(vw.cw, vw.ch), st.all ? fitPoints(v, st.all, 12).F : 1e9) * 0.98), Math.max(vw.cw, (v.tres || OV.tres) * 1.6 / dpr())];   // najmenej šírka plátna: užší obraz dopĺňali po stranách rozmazané pásy (telefón 320–390 px, 11–35 px z každej strany)
     const f = st.fit || 1000; return [f * 0.8, Math.max(f * 1.25, Math.min(f * 2.6, 1440 * 2.4 / dpr()))];
   }
   /* výrez: obraz pokryje celé plátno, ak je dosť veľký; inak aspoň voľnú časť; inak je v jej strede */
@@ -302,7 +302,8 @@ export function createPhotos(o) {
     let x = uc * F - fcx(), y = (1 - vc) * F - fcy();
     const { x0, y0, x1, y1 } = vw.fr;
     if (F >= vw.cw) x = clamp(x, 0, F - vw.cw); else if (F >= x1 - x0) x = clamp(x, -x0, F - x1); else x = F / 2 - (x0 + x1) / 2;
-    if (F >= vw.ch) y = clamp(y, 0, F - vw.ch); else if (F >= y1 - y0) y = clamp(y, -y0, F - y1); else y = F / 2 - (y0 + y1) / 2;
+    /* spodok plátna kryje list (telefón, tablet): obraz smie skončiť už na hrane listu, inak skupina miest v spodnej časti záberu ostávala pod listom (L na 390 px o 126 px) */
+    if (F >= vw.ch) y = clamp(y, 0, vw.fr.under ? Math.max(F - vw.ch, F - y1) : F - vw.ch); else if (F >= y1 - y0) y = clamp(y, -y0, F - y1); else y = F / 2 - (y0 + y1) / 2;
     return { x, y };
   }
   function settle(v) {                  // obmedzenia priblíženia a posunu; (uc, vc) podľa skutočného výrezu

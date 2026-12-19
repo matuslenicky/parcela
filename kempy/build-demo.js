@@ -58,7 +58,8 @@ RAW.TOUR_BTN2 = HAS3D ? '<button type="button" class="btn btn-line btn-sm" id="o
 // farba značky kempu nahradí modrú zo šablóny (camp.json: brand = { light: [farba, tmavšia, odkaz], dark: [farba, tmavšia, odkaz] })
 const B = camp.brand;
 const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[0]}`;
-RAW.BRAND_CSS = B ? `:root{${brandVars(B.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${brandVars(B.dark)}}}:root[data-theme="dark"]{${brandVars(B.dark)}}` : '';
+// stránka s panelom (flow 'app') je vždy biela, tmavý režim nemá: farba značky je len na znaku v hlavičke
+RAW.BRAND_CSS = !B ? '' : FLOWAPP ? `:root{${brandVars(B.light)}}` : `:root{${brandVars(B.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${brandVars(B.dark)}}}:root[data-theme="dark"]{${brandVars(B.dark)}}`;
 TEXT.CAP3D = HAS3D ? '3D model podľa plánu areálu. Tlačidlom nad obrázkom si ho otvoríte priamo v prehliadači.' : '3D model podľa plánu areálu. V ostrej verzii sa dá otáčať priamo na webe.';
 function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 const data = {};
