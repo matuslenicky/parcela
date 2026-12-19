@@ -1,5 +1,5 @@
 {
-  "//": "Preklady stránky rezervácie (demo-template-app.html). Kľúč = slovenský text, hodnota = [English (en-GB), Deutsch (Sie), Polski]. | = tvary podľa čísla (EN a DE 2, PL 3: 1 / 2–4 / 5+), {x} = doplní sa, § = odlíšenie rovnakého slovenského textu.",
+  "//": "Preklady stránky rezervácie (demo-template-app.html). Kľúč = slovenský text, hodnota = [English (en-GB), Deutsch (Sie), Polski, Čeština]. | = tvary podľa čísla (EN a DE 2, PL a CS 3: 1 / 2–4 / 5+), {x} = doplní sa, § = odlíšenie rovnakého slovenského textu.",
   "{name} – rezervácia miesta v 3D (ukážka)": ["{name} – book your pitch in 3D (demo)", "{name} – Stellplatz in 3D buchen (Demo)", "{name} – rezerwacja miejsca w 3D (demo)", "{name} – rezervace místa ve 3D (ukázka)"],
   "Ukážka návrhu online rezervácie parciel s 3D plánom areálu pre {name}. Nie je to oficiálna stránka kempu.": ["Demo of online pitch booking with a 3D site plan for {name}. This is not the campsite’s official website.", "Demo einer Online-Stellplatzbuchung mit 3D-Plan des Geländes für {name}. Dies ist nicht die offizielle Website des Campingplatzes.", "Demo rezerwacji parcel online z planem 3D terenu dla {name}. To nie jest oficjalna strona kempingu.", "Ukázka návrhu online rezervace parcel s 3D plánem areálu pro {name}. Nejde o oficiální web kempu."],
   "Ukážka návrhu pre {name} od ML&T Marketing. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.": ["Design demo for {name} by ML&T Marketing. This is not the campsite’s official website: occupancy is made up and requests are not sent to the campsite.", "Entwurfsdemo für {name} von ML&T Marketing. Dies ist nicht die offizielle Website des Platzes: Die Belegung ist erfunden und Anfragen werden nicht an den Platz gesendet.", "Demo projektu dla {name} od ML&T Marketing. To nie jest oficjalna strona kempingu: obłożenie jest zmyślone, a prośba nie trafia do kempingu.", "Ukázka návrhu pro {name} od ML&T Marketing. Nejde o oficiální web kempu: obsazenost je smyšlená a žádost se kempu neodesílá."],
@@ -221,5 +221,9 @@
   "odchod": ["departure", "Abreise", "wyjazd", "odjezd"],
   "Príchod {d}": ["Arrival {d}", "Anreise {d}", "Przyjazd {d}", "Příjezd {d}"],
   "vyberte deň odchodu": ["choose your departure day", "Abreisetag wählen", "wybierz dzień wyjazdu", "vyberte den odjezdu"],
-  "3D plán sa v tomto prehliadači nedá zobraziť. Miesto si vyberte v paneli.": ["The 3D plan can’t be shown in this browser. Choose your place in the panel.", "Der 3D-Plan kann in diesem Browser nicht angezeigt werden. Wählen Sie Ihren Platz im Panel.", "Plan 3D nie wyświetla się w tej przeglądarce. Wybierz miejsce w panelu.", "3D plán nelze v tomto prohlížeči zobrazit. Místo si vyberte v panelu."]
+  "3D plán sa v tomto prehliadači nedá zobraziť. Miesto si vyberte v paneli.": ["The 3D plan can’t be shown in this browser. Choose your place in the panel.", "Der 3D-Plan kann in diesem Browser nicht angezeigt werden. Wählen Sie Ihren Platz im Panel.", "Plan 3D nie wyświetla się w tej przeglądarce. Wybierz miejsce w panelu.", "3D plán nelze v tomto prohlížeči zobrazit. Místo si vyberte v panelu."],
+  "Bez registrácie": ["No sign-up", "Ohne Registrierung", "Bez rejestracji", "Bez registrace"],
+  "Nič neplatíte vopred": ["Nothing to pay in advance", "Keine Vorauszahlung", "Bez przedpłaty", "Nic neplatíte předem"],
+  "Kemp potvrdí e-mailom": ["The campsite confirms by email", "Der Platz bestätigt per E-Mail", "Kemping potwierdzi e-mailem", "Kemp potvrdí e-mailem"],
+  "Miesto§súhrn": ["Place", "Platz", "Miejsce", "Místo"]
 }
