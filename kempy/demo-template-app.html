@@ -115,7 +115,7 @@ p { margin: 0; }
 .panel { grid-area: panel; position: relative; z-index: 6; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--sh-2); }
 .grip { display: none; }
 .pane { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.pane-form { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.pane-form { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; container-type: inline-size; }
 .pane-hd { flex: none; display: flex; align-items: center; gap: 10px; padding: 18px 18px 10px 22px; }
 .pane-hd.has-back { padding-left: 12px; }
 .pane-hd h2 { flex: 1; min-width: 0; font-size: 1.375rem; font-weight: 700; line-height: 1.18; letter-spacing: -.024em; text-wrap: balance; }
@@ -168,7 +168,7 @@ p { margin: 0; }
 .cat .p { margin-top: 8px; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .cat .p small { color: var(--muted); font-size: .8125rem; font-weight: 500; }
 .cat .n { color: var(--muted); font-size: .8125rem; }
-.cat .bdg { order: -1; flex: 0 0 auto; grid-column: 2; grid-row: 1; justify-self: end; align-self: flex-start; max-width: calc(100% + 4px); margin: -2px -4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: var(--rec-bg); color: var(--rec-ink); font-size: .6875rem; font-weight: 750; letter-spacing: .01em; }
+.cat .bdg { order: -1; flex: 0 0 auto; grid-column: 2; grid-row: 1; justify-self: end; align-self: flex-start; max-width: calc(100% + 4px); margin: -2px -4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: var(--rec-bg); color: var(--rec-ink); font-size: .75rem; font-weight: 750; letter-spacing: .01em; }
 /* odznak je v riadku s písmenom veľkosti (10 px od rohu), nie cez kartu: „Recommended“ na karte širokej 132 px zakrývalo písmeno M.
    Karta v pevnej mriežke (panel vpravo) je flex so zalomením: keď sa odznak vedľa písmena nezmestí (EN na 1024 × 768, „Plochy“ + „Nie pre vás“ na 1280 px), prejde celý pod neho.
    V posuvnom páse (list na telefóne) je karta mriežka, lebo jej šírku určuje obsah a flex so zalomením by ju roztiahol na jeden riadok. */
@@ -263,6 +263,11 @@ p { margin: 0; }
 .fld input:focus-visible, .fld select:focus-visible, .fld textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
 .fld.bad input:focus-visible, .fld.bad select:focus-visible { outline-offset: 2px; }   /* chybné pole: červený okraj ostáva, tmavý rámik fokusu je okolo neho (červený rámik na červenom okraji sa od poľa bez fokusu líšil o 1 px) */
 .fld.bad input, .fld.bad select { border-color: var(--no); box-shadow: inset 0 0 0 1px var(--no); background: #fff8f6; }
+/* široký list (tablet na výšku, 820 px): meno a e-mail, telefón a „S čím prídete“ vedľa seba; pole cez 750 px pôsobilo prázdno a formulár bol o tri polia dlhší */
+@container (min-width: 620px) {
+  .pane-form .pane-bd { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .pane-form .pane-bd > :not(.fld):not(#lenWrap), .pane-form .pane-bd > .fld:has(textarea) { grid-column: 1 / -1; }   /* dĺžka vozidla je krátke pole, ostáva v polovici */
+}
 /* skok fokusu na pole (chyba po odoslaní, Shift+Tab): prehliadač posunie obsah len po okraj poľa, takže popisok nad ním alebo hláška pod ním ostávali za okrajom
    (hláška 26 px pod pätičkou na 320 px a na telefóne na šírku); 34 px = popisok s medzerou, 56 px = dvojriadková hláška s medzerou */
 .fld input, .fld select, .fld textarea { scroll-margin-top: 34px; }

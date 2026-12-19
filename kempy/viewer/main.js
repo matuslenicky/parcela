@@ -403,7 +403,8 @@ function mount(host, api) {
       else m.opacity = 0;
       u.ring.visible = !!s.sel;
     });
-    if (PHM) UNITS.forEach((u) => { if (u.fillX) { u.fillX.material.color.copy(u.fill.material.color); u.fillX.material.opacity = u.fill.material.opacity * 0.45; } });
+    UNITS.forEach((u) => { u.op = u.fill.material.opacity; u.sel = false; u.tk = false; }); fillSel = false;
+    list.forEach((s) => { const u = byId[s.id]; if (!u) return; if (s.sel) { u.sel = true; fillSel = true; } if (s.taken) u.tk = true; }); applyFill();
     holo.update();
     if (KITS) crowd.sync(api.kits());
     if (CATS) { drawCats(list); const c = api.cat(); if (c !== lastCat) { const first = lastCat === undefined; lastCat = c; if (mode === 'map' && !solo) focusCat(first); } }
@@ -842,10 +843,25 @@ function mount(host, api) {
   const basePR = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
   const gov = makeGovernor(touch ? 1 : 0, (q) => { renderer.setPixelRatio(Math.max(0.6, basePR * q.pr)); grassQ = q.grass; if (grass) grass.quality(grassQ); size(); });
   function tryMove(nx, nz) { if (!blocked(nx, nz)) { walk.x = nx; walk.z = nz; return true; } if (!blocked(nx, walk.z)) { walk.x = nx; return true; } if (!blocked(walk.x, nz)) { walk.z = nz; return true; } return false; }
+  /* krytie farebných plôch parciel: v prehľade sú parcely malé a plocha musí byť výrazná, v zábere jedného miesta (parcela cez pol obrazu)
+     by plná farba zakryla trávu aj kríky a pôsobila ako plastová doska; tam má plocha polovičné krytie a tvar drží obrys */
+  let fillK = 1, fillSel = false; const fillN = new THREE.Vector2(0, 0), fillA = new THREE.Vector3(), fillB = new THREE.Vector3();
+  function applyFill() { UNITS.forEach((u) => { if (u.op == null) return; const k = u.sel ? 1 : u.tk ? 1 - (1 - fillK) * 0.45 : fillK; u.fill.material.opacity = u.op * k; if (u.fillX) { u.fillX.material.color.copy(u.fill.material.color); u.fillX.material.opacity = u.op * k * 0.45; } }); }   // vybraná parcela vždy plná modrá
+  function fillTick(dt) {
+    let want = 1;
+    if (phOn() && mode === 'map' && !solo && fillSel) {   // len pri vybranej parcele (pri výbere veľkosti ostávajú stavy plné); px na meter v strede plátna: prehľad ~2–5 (parcela 20–40 px), priblížená parcela 15+ (cez pol obrazu)
+      const cw = renderer.domElement.clientWidth, ch = renderer.domElement.clientHeight;
+      rayc.setFromCamera(fillN, camera);
+      if (cw && rayc.ray.intersectPlane(flat0, fillA)) { fillB.copy(fillA); fillB.x += 10; fillA.project(camera); fillB.project(camera); const ppm = Math.hypot((fillB.x - fillA.x) * cw, (fillB.y - fillA.y) * ch) / 20; want = 1 - 0.45 * clamp((ppm - 6) / 8, 0, 1); }
+    }
+    if (Math.abs(fillK - want) < 0.005) { if (fillK !== want) { fillK = want; applyFill(); } return; }
+    const k = fillK + (want - fillK) * Math.min(1, dt * 6); fillK = Math.abs(k - want) < 0.005 ? want : k; applyFill();
+  }
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt); streamTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
+    fillTick(dt);
     syncTurn(); syncSheet();               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
     if (mode === 'walk') {
       if (fly) flyStep(dt);
