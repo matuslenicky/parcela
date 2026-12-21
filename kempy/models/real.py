@@ -2,8 +2,10 @@
 #   blender -b --factory-startup -P kempy/models/real.py -- <zadanie.json> <out dir> [--only id,id] [--info]
 # zadanie.json: [{id, src (cesta ku GLB), L, W, H (mm, rozmery výrobcu z cars/campers/gear.json), front: "+x"|"-x"|"+y"|"-y" (kam po importe
 #   do Blenderu mieri predok), drop (regex: diely navyše na zmazanie podľa mena dielu alebo jeho materiálu), dropmat (regex: plochy s týmto materiálom),
-#   keep (regex, čo nemazať), paint (regex materiálu laku),
-#   faces (najviac trojuholníkov, predvolene 90 000), fitH (výšku dorovnať zvlášť, ak sa líši najviac o 8 %), up ("z" | "y" ak je model naležato)}]
+#   keep (regex, čo nemazať), paint (regex materiálu laku), cover ([{at: front|rear, y, z, w, h, fill, cap, rad (najviac px okolo bodu, predvolene 12)}]),
+#   faces (najviac trojuholníkov, predvolene 90 000), fitH (výšku dorovnať zvlášť, ak sa líši najviac o 8 %), fitW (šírku dorovnať zvlášť: model s bruchom širším než skutočné vozidlo),
+#   wband ([z0, z1, x]: šírku dorovnať na W podľa tela v páse výšky z0–z1 (zlomok výšky) a |x| < x · L/2, bez zrkadiel; stred tela do osi),
+#   pad (px: farby dielov textúry rozšíriť do prázdneho pozadia, inak sken na švoch svieti svetlými čiarami), up ("z" | "y" ak je model naležato)}]
 # Výsledok: metre, predok +X, stred pôdorysu v počiatku, spodok na zemi (z = 0); bez lôg, znakov, ŠPZ, nápisov a podložiek;
 #   textúry najviac 1024 px (WebP), sklo ako polopriehľadný materiál (nie „transmission“, to je v prehliadke drahé), lak premenovaný na „lak …“.
 # --info len vypíše objekty, materiály, trojuholníky a rozmery (podklad na doplnenie drop/front).
@@ -84,7 +86,7 @@ def cover(body, covers):
             if not r or (r[0] not in ring and not q.get('fill')): continue   # bez okolia na tom istom obrázku nie je čím zaliať
             name, x, y = r; px = imgs[name][1]; mask = masks.setdefault(name, np.zeros(px.shape[:2], bool))
             nb = [grid.get((i + 1, j)), grid.get((i, j + 1))]
-            rad = max([1] + [min(12, int(max(abs(b[1] - x), abs(b[2] - y)) * 0.75) + 1) for b in nb if b and b[0] == name])
+            rad = max([1] + [min(q.get('rad', 12), int(max(abs(b[1] - x), abs(b[2] - y)) * 0.75) + 1) for b in nb if b and b[0] == name])   # rad: pri skene (atlas drobných dielov) menej, inak zasiahne susedné diely
             mask[max(0, y - rad):y + rad + 1, max(0, x - rad):x + rad + 1] = True; n += 1
         for name, mask in masks.items():                      # fill: vlastná farba (napr. prázdna biela ŠPZ), inak farba okolia
             imgs[name][1][mask, :3] = q['fill'] if q.get('fill') else np.median(np.array(ring[name]), axis=0); imgs[name][2][:] |= mask
@@ -113,6 +115,48 @@ def cover(body, covers):
         bmesh.ops.recalc_face_normals(bm, faces=new)
         bm.to_mesh(body.data); bm.free()
     return 'v textúre zamaľované: ' + ', '.join(done)
+
+def pad(body, n):
+    """Textúra skenu je atlas malých dielov na svetlom pozadí; filtrovanie v prehliadke (a mipmapy) ho na švoch primieša ako svetlé čiary.
+    Diely sa vykreslia z UV trojuholníkov a ich farba sa n-krát rozšíri o pixel do pozadia."""
+    import numpy as np
+    me = body.data; uvl = me.uv_layers.active
+    if uvl is None: return 'pad: bez UV'
+    me.calc_loop_triangles(); nt = len(me.loop_triangles)
+    tl = np.empty(nt * 3, np.int32); me.loop_triangles.foreach_get('loops', tl); tl = tl.reshape(-1, 3)
+    tm = np.empty(nt, np.int32); me.loop_triangles.foreach_get('material_index', tm)
+    uv = np.empty(len(me.loops) * 2, np.float32); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    imgs = {}                                                           # obrázok -> všetky sloty, ktoré ho používajú (zdieľaný atlas: inak by pad prepísal diely ďalších slotov ako pozadie)
+    for mi, sl in enumerate(body.material_slots):
+        mat = sl.material
+        if not mat or not mat.use_nodes: continue
+        for nd in mat.node_tree.nodes:
+            if nd.type == 'TEX_IMAGE' and nd.image and nd.image.size[0]: imgs.setdefault(nd.image.name, (nd.image, []))[1].append(mi)
+    done = []
+    for img, mis in imgs.values():
+        w, h = img.size
+        T = uv[tl[np.isin(tm, mis)]]; T = (T - np.floor(T.min(axis=1, keepdims=True))) * np.array([w, h], np.float32)   # (k, 3, 2) v pixeloch; posun celého trojuholníka, nie vrcholov (u = 1,0 by inak skočilo na 0)
+        if not len(T): continue
+        cover_ = np.zeros((h, w), bool)
+        e = np.max(np.linalg.norm(T - np.roll(T, 1, axis=1), axis=2), axis=1)
+        S = np.clip(np.ceil(e).astype(int) + 1, 1, 96)
+        for s_ in np.unique(S):                                    # vzorky v trojuholníku hustejšie než pixel
+            G = T[S == s_]; a, b = np.meshgrid(np.arange(s_ + 1), np.arange(s_ + 1)); k = (a + b) <= s_
+            a = a[k] / s_; b = b[k] / s_
+            P = G[:, None, 0] * (1 - a - b)[None, :, None] + G[:, None, 1] * a[None, :, None] + G[:, None, 2] * b[None, :, None]
+            x = P[..., 0].astype(int) % w; y = P[..., 1].astype(int) % h; cover_[y, x] = True   # cez okraj atlasu ďalej z druhej strany (REPEAT)
+        px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        have = cover_.copy(); col = px.copy()
+        for _ in range(n):                                         # o pixel ďalej: priemer už vyplnených susedov
+            acc = np.zeros_like(col); cnt = np.zeros((h, w), np.float32)
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                hv = np.roll(np.roll(have, dy, 0), dx, 1); acc += np.roll(np.roll(col, dy, 0), dx, 1) * hv[..., None]; cnt += hv
+            new = (~have) & (cnt > 0)
+            if not new.any(): break
+            col[new] = acc[new] / cnt[new][:, None]; have |= new
+        img.pixels.foreach_set(col.ravel()); img.update()
+        done.append('%s %d %% plochy' % (img.name, round(100 * cover_.mean())))
+    return 'pad: ' + ', '.join(done)
 
 def one(c):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -185,7 +229,14 @@ def one(c):
     sz = 1.0
     if c.get('fitH') and c.get('H') and abs(c['H'] / 1000 / size.z - 1) < 0.08: sz = c['H'] / 1000 / size.z
     off = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
-    for v in body.data.vertices: v.co = Vector(((v.co.x + off.x), (v.co.y + off.y), (v.co.z + off.z) * sz))
+    sy = c['W'] / 1000 / size.y if c.get('fitW') and c.get('W') else 1.0
+    if c.get('wband') and c.get('W'):                    # sken: obrys rozširujú zrkadlá, telo je užšie a mimo osi (markíza by odstávala od boku)
+        z0, z1, xf = c['wband']; cx = (lo.x + hi.x) / 2
+        ys = sorted(v.co.y for v in body.data.vertices if lo.z + z0 * size.z <= v.co.z <= lo.z + z1 * size.z and abs(v.co.x - cx) < xf * size.x / 2)
+        a_, b_ = ys[int(len(ys) * 0.02)], ys[int(len(ys) * 0.98)]
+        off.y = -(a_ + b_) / 2; sy = c['W'] / 1000 / (b_ - a_)
+        gone.append('telo %.3f m široké, stred %+.3f m: šírka × %.3f' % (b_ - a_, (a_ + b_) / 2, sy))
+    for v in body.data.vertices: v.co = Vector(((v.co.x + off.x), (v.co.y + off.y) * sy, (v.co.z + off.z) * sz))
     body.data.update()
     # 4. zjednodušiť na rozumný počet trojuholníkov (zachová UV a hrany materiálov)
     n0 = tris(body); target = c.get('faces', 90000)
@@ -254,6 +305,10 @@ def one(c):
     for img in bpy.data.images:
         if img.size[0] > 1024 or img.size[1] > 1024:
             k = 1024 / max(img.size); img.scale(max(1, round(img.size[0] * k)), max(1, round(img.size[1] * k)))
+    if c.get('pad'):
+        gone.append(pad(body, int(c['pad'])))
+        for sl in body.material_slots:                     # ľahký model (build-catalog-lod.js) vezme farbu z textúry do vrcholov, nie jeden priemer
+            if sl.material: sl.material['vtex'] = 1
     if covers: gone.append(cover(body, covers))
     lo, hi = vbox([body]); size = hi - lo
     print('MODEL %s  %.3f x %.3f x %.3f m (zadané %.3f x %.3f x %.3f), trojuholníky %d -> %d, zmazané: %s' % (

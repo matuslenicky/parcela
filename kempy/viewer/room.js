@@ -48,8 +48,8 @@ function textPlane(txt) {             // kóta na zemi
   g.fillStyle = 'rgba(16,28,22,.82)'; g.beginPath(); g.roundRect(4, 4, 248, 56, 28); g.fill();
   g.fillStyle = '#fff'; g.font = '700 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; m.renderOrder = 6; return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 6; m.raycast = () => {}; return m;
 }
 
 export function createRoom(o) {
@@ -218,7 +218,11 @@ export function createRoom(o) {
     const subs = tab === 'kit' ? [] : [...new Set(CAT.filter((e) => e.tab === tab).map((e) => e.sub))];
     if (!subs.includes(sub)) sub = subs[0] || '';
     subsEl.innerHTML = subs.map((s) => '<button type="button" data-s="' + esc(s) + '" aria-pressed="' + (s === sub) + '">' + esc(L(s)) + '</button>').join(''); subsEl.hidden = subs.length < 2;
-    renderCards(); refresh();
+    renderCards(); refresh(); intoBar(tabsEl); intoBar(subsEl);   // až po refresh: dopĺňa do záložky počet vecí
+  }
+  function intoBar(bar) {                // vybraná záložka celá v lište, mimo stmaveného okraja (na telefóne bola „Na parcele“ odrezaná)
+    const b = bar.querySelector('[aria-pressed="true"]'); if (!b || bar.scrollWidth <= bar.clientWidth + 1) return;
+    const q = b.getBoundingClientRect(), r = bar.getBoundingClientRect(); if (q.left < r.left + 12) bar.scrollLeft += q.left - r.left - 12; else if (q.right > r.right - 28) bar.scrollLeft += q.right - r.right + 28;
   }
   function renderCards() {
     if (tab === 'kit') {
@@ -279,19 +283,31 @@ export function createRoom(o) {
     G.worldToLocal(p); const inQ = (pl) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { if ((pl[i][1] > p.z) !== (pl[j][1] > p.z) && p.x < (pl[j][0] - pl[i][0]) * (p.z - pl[i][1]) / (pl[j][1] - pl[i][1]) + pl[i][0]) c = !c; } return c; };
     return items.slice().reverse().find((it) => inQ(it.poly || poly(it))) || null;
   }
+  /* druhý prst počas ťahania veci = priblíženie dvoma prstami, ktoré začalo na veci: vec sa vráti, kde bola, a prvý prst sa
+     odovzdá ovládaniu pohľadu (jeho pointerdown zastavilo ťahanie, bez neho by pohľad videl len druhý prst ako ťah jedným prstom) */
+  function giveUp(ev) {
+    const d = drag, it = d.it; drag = null;
+    if (d.moved) { if (it.host) it.slide = d.s0; else { it.x = d.x0; it.z = d.z0; } seat(it); o.shadows(); refresh(); }
+    try { stage.releasePointerCapture(d.id); } catch (e) { /* už uvoľnený */ }
+    const r = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: d.id, pointerType: ev.pointerType, isPrimary: true, button: 0, buttons: 1, clientX: d.lx, clientY: d.ly });
+    r.c3relay = true; renderer.domElement.dispatchEvent(r);
+  }
   stage.addEventListener('pointerdown', (ev) => {
-    if (!active || !ev.isPrimary || ev.button > 0) return;
+    if (!active || ev.c3relay) return;
+    if (!ev.isPrimary) { if (drag && drag.it) giveUp(ev); return; }
+    if (ev.button > 0) return;
     const it = itemAt(ev);
     if (!it) { drag = { tap: true, x: ev.clientX, y: ev.clientY }; return; }           // ťuk do prázdna zruší výber, ťahanie otáča pohľad
     ev.stopPropagation(); ev.preventDefault();                                          // ovládanie kamery túto udalosť nedostane
     const p = groundAt(ev); if (!p) return;
     select(it); const frame = it.host ? it.host.obj : G; frame.worldToLocal(p);
-    drag = { it, id: ev.pointerId, dx: (it.host ? it.obj.position.x : it.x) - p.x, dz: it.z - p.z, moved: false };
+    drag = { it, id: ev.pointerId, dx: (it.host ? it.obj.position.x : it.x) - p.x, dz: it.z - p.z, moved: false, x0: it.x, z0: it.z, s0: it.slide, lx: ev.clientX, ly: ev.clientY };
     try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* starší prehliadač */ }
   }, true);
   stage.addEventListener('pointermove', (ev) => {
     if (!drag || !drag.it) { if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) drag.tap = false; return; }
     if (ev.pointerId !== drag.id) return;
+    drag.lx = ev.clientX; drag.ly = ev.clientY;
     const p = groundAt(ev); if (!p) return;
     const it = drag.it, frame = it.host ? it.host.obj : G; frame.worldToLocal(p); drag.moved = true;
     if (it.host) { const he = it.host.e, cx = it.e.att === 'side' ? (he.Lb ? -(he.L - he.Lb) / 2 : -he.L * 0.1) : -he.L * 0.07; it.slide = (p.x + drag.dx - cx) * (it.e.att === 'side' ? it.side : 1); }
@@ -315,8 +331,20 @@ export function createRoom(o) {
     for (let z = Math.ceil(-hh); z <= hh; z++) pos.push(-hw, 0, z, hw, 0, z);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false })); grid.position.y = 0.02; grid.renderOrder = 3; deco.add(grid);
-    const a = textPlane(num(P.w) + ' m'); a.position.set(0, 0.04, hh + 0.55); deco.add(a);
-    const b = textPlane(num(P.h) + ' m'); b.position.set(-hw - 0.55, 0.04, 0); b.rotation.z = Math.PI / 2; deco.add(b);
+    dimW = textPlane(num(P.w) + ' m'); dimH = textPlane(num(P.h) + ' m'); deco.add(dimW, dimH); sideW = sideH = dimK = 0; dims();
+  }
+  /* kóty ležia pri tých dvoch hranách, ktoré sú bližšie ku kamere, čitateľne od nej a nad živým plotom (dĺžka bola schovaná v kríkoch medzi parcelami, iPhone 20. 12. 2026).
+     Strana sa berie z osi „nahor“ kamery, takže platí aj pri pohľade zhora; pri šikmom natočení (do 0,2) ostáva, kde je. */
+  let dimW = null, dimH = null, sideW = 0, sideH = 0, dimK = 0; const upv = new THREE.Vector3(), gq = new THREE.Quaternion();
+  function dims() {
+    if (!dimW || !P) return; const hw = P.w / 2, hh = P.h / 2;
+    upv.set(0, 1, 0).applyQuaternion(camera.quaternion).applyQuaternion(G.getWorldQuaternion(gq).invert()); upv.y = 0; if (upv.lengthSq() < 1e-6) return; upv.normalize();
+    const w = Math.abs(upv.z) > 0.2 || !sideW ? (upv.z <= 0 ? 1 : -1) : sideW, h = Math.abs(upv.x) > 0.2 || !sideH ? (upv.x >= 0 ? -1 : 1) : sideH;
+    /* na telefóne mal štítok 8–14 px na výšku: zväčší sa tak, aby mal na obrazovke aspoň ~20 px (najviac 2,2×), a drží sa pri hrane parcely */
+    const v = camera.view, full = v && v.enabled ? v.fullHeight : stage.clientHeight, ppm = full / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.position.distanceTo(G.position)));
+    let k = Math.min(2.2, Math.max(1, 25 / (0.6 * ppm))); if (Math.abs(k - dimK) < 0.06 * k) k = dimK; const ch = k !== dimK, off = 0.25 + 0.3 * k; if (ch) { dimK = k; dimW.scale.setScalar(k); dimH.scale.setScalar(k); }
+    if (ch || w !== sideW) { sideW = w; dimW.position.set(0, 0.04, w * (hh + off)); dimW.rotation.z = w > 0 ? 0 : Math.PI; }
+    if (ch || h !== sideH) { sideH = h; dimH.position.set(h * (hw + off), 0.04, 0); dimH.rotation.z = h * Math.PI / 2; }
   }
   function layout() {                    // obraz sa posunie mimo panela, aby parcela ostala v strede voľnej plochy
     if (!active) return;
@@ -343,7 +371,7 @@ export function createRoom(o) {
   }
   function exit() { active = false; ui.hidden = true; deco.visible = false; sel = null; drag = null; camera.clearViewOffset(); items.forEach((it) => { it.line.material.opacity = 0; it.fill.visible = false; }); if (P) save(); }
   function clear() { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; P = null; sel = null; }
-  return { enter, exit, clear, layout, free, add, act, select: (i) => select(items[i]), get active() { return active; },
+  return { enter, exit, clear, layout, dims, free, add, act, select: (i) => select(items[i]), get active() { return active; },
     summary: () => items.map((it) => it.e.n),
     screenOf(i) { const it = items[i]; if (!it) return null; it.obj.updateWorldMatrix(true, false); const b = it.e.box, r = renderer.domElement.getBoundingClientRect();   // stred veci na obrazovke (skúšky)
       v3.set((b[0] + b[2]) / 2, 0.3, (b[1] + b[3]) / 2); it.obj.localToWorld(v3); v3.project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; },

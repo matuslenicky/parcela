@@ -19,7 +19,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 HERE = os.path.dirname(os.path.abspath(__file__)); KEMPY = os.path.dirname(HERE); ASSETS = os.path.join(HERE, 'assets')
 CAMPDIR = os.path.abspath(argv[0])
 O = {'at': None, 'cam': None, 'toward': None, 'look': None, 'h': 1.6, 'pano': False, 'res': '1500x1000', 'samples': 96, 'lens': 24.0,
-     'sun': 225.0, 'zostava': None, 'out': None, 'save': None, 'render': True, 'radius': 36.0, 'expo': 0.25, 'grass': 1.0, 'pitch': 0.0, 'stat': False, 'tex': 0, 'lite': False, 'probe': None, 'zabery': None, 'gpu': False, 'bl': 0.0}
+     'sun': 225.0, 'zostava': None, 'out': None, 'save': None, 'render': True, 'radius': 36.0, 'expo': 0.25, 'grass': 1.0, 'pitch': 0.0, 'stat': False, 'tex': 0, 'lite': False, 'probe': None, 'zabery': None, 'gpu': False, 'bl': 0.0, 'tiene': None, 'hodiny': None, 'tres': None}
 k = 1
 while k < len(argv):
     a = argv[k].lstrip('-').replace('-', '_')
@@ -709,6 +709,8 @@ if O['gpu']:                                   # skúška: grafická karta spolu
     cy.device = 'GPU'
 if O['zabery']:                                # dávka pohľadov z jednej scény: exec, aby sa scéna nestavala pre každý záber znova
     exec(compile(open(os.path.join(HERE, 'zabery.py'), encoding='utf-8').read(), os.path.join(HERE, 'zabery.py'), 'exec')); O['render'] = False
+if O['tiene']:                                 # mapy tieňov na zemi pre nastavenie času v prehliadke
+    exec(compile(open(os.path.join(HERE, 'tiene.py'), encoding='utf-8').read(), os.path.join(HERE, 'tiene.py'), 'exec')); O['render'] = False
 if O['save']: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(O['save']))
 print('[foto] scéna hotová %.0f s, renderujem %dx%d, %d vzoriek' % (time.time() - T0, W_, H_, O['samples']))
 if O['render']:

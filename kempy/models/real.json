@@ -577,5 +577,80 @@
   },
   "author": "Max-7215",
   "license": "CC BY 4.0"
+ },
+ {
+  "id": "hobby495",
+  "cat": "caravan",
+  "L": 7117,
+  "W": 2300,
+  "H": 2638,
+  "front": "+x",
+  "fitW": true,
+  "fitH": true,
+  "kind": "caravan",
+  "src": {
+   "uid": "bc096d0ad5c64ac1a48647200fd559c2",
+   "path": "glbs/000-083/bc096d0ad5c64ac1a48647200fd559c2.glb"
+  },
+  "author": "rhcreations",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "trend6817",
+  "cat": "motorhome",
+  "L": 6990,
+  "W": 2330,
+  "H": 2680,
+  "front": "+y",
+  "kind": "motorhome",
+  "pad": 64,
+  "cover": [
+   {
+    "at": "front",
+    "y": -0.08,
+    "z": 0.614,
+    "w": 0.63,
+    "h": 0.17,
+    "cap": false,
+    "rad": 2
+   },
+   {
+    "at": "front",
+    "y": -0.073,
+    "z": 0.94,
+    "w": 0.17,
+    "h": 0.16,
+    "rad": 2
+   },
+   {
+    "at": "front",
+    "y": -0.029,
+    "z": 2.25,
+    "w": 0.61,
+    "h": 0.13,
+    "cap": false,
+    "rad": 2
+   },
+   {
+    "at": "rear",
+    "y": 0.0,
+    "z": 0.893,
+    "w": 0.63,
+    "h": 0.18,
+    "cap": false,
+    "rad": 2
+   }
+  ],
+  "src": {
+   "uid": "a051cd62b8aa480a93ed0aae845ce1d4",
+   "path": "glbs/000-125/a051cd62b8aa480a93ed0aae845ce1d4.glb"
+  },
+  "author": "eydeet",
+  "license": "CC BY 4.0",
+  "wband": [
+   0.4,
+   0.92,
+   0.6
+  ]
  }
 ]

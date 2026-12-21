@@ -51,7 +51,7 @@ import { makeHolo } from './holo.js';
 import { makeProps } from './props.js';
 import { photoSetup } from './photo.js';
 import { buildStreams, streamTick, clearChannel } from './stream.js';
-import { createPhotos } from './fotky.js';
+import { createPhotos, dayTone } from './fotky.js';
 import CAMP from 'camp-json';
 import GLB from 'camp-glb';
 
@@ -66,7 +66,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICON = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M9.5 21l2.2-6.2L14 17v4M11.7 14.8l.8-5.3-3 1.6-1.3 3M12.5 9.5l2.6 2.7 2.9.8"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
   up: '<path d="M12 19V5M5 12l7-7 7 7"/>', chev: '<path d="m6 15 6-6 6 6"/>', play: '<path d="M7 5l12 7-12 7z"/>',
   rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
 };
@@ -199,7 +199,8 @@ function mount(host, api) {
     }, undefined, () => res(null)));
   }
   function photoLight() {
-    const q = PHM.slnko || { az: 215, el: 48 }, az = q.az * Math.PI / 180, el = q.el * Math.PI / 180, u = PH && PH.place ? byId[PH.place] : null;
+    const q = PHM.slnko || { az: 215, el: 48 }, D = dayH == null ? null : sunAt(dayH), az = D ? D.az : q.az * Math.PI / 180, el = D ? D.el : q.el * Math.PI / 180, u = PH && PH.place ? byId[PH.place] : null;
+    const tone = D ? dayTone(D.el) : null, sh = D && u ? PH.shadeOf(PH.place, dayH) : null, lit = tone ? 1 - 0.85 * (sh || 0) / 100 : 1;   // veci na parcele, ktorá je z väčšej časti v tieni, slnko osvetlí menej
     sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     const c = u ? new THREE.Vector3(u.c[0], 0, u.c[1]) : CENTER, R = u ? 24 : half;
     photoEnv(); const ob = PHM.obloha;
@@ -208,7 +209,8 @@ function mount(host, api) {
       const k = ob.rgb || [1, 1, 1], m = Math.max(k[0], k[1], k[2]) || 1;
       sun.color.setRGB(k[0] / m, k[1] / m, k[2] / m); sun.intensity = m * (ob.k || 1); hemi.intensity = 0;   // farba × sila = ožiarenie slnka z oblohy (W/m², rovnako ako sila slnka v Blenderi)
       if (scene.environment !== phEnv) { if (scene.environment) scene.environment.dispose(); scene.environment = phEnv; }
-      scene.environmentIntensity = ob.k || 1; renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = Math.pow(2, ob.ev === undefined ? 0.4 : ob.ev);
+      if (tone) { sun.color.r *= tone.sun[0]; sun.color.g *= tone.sun[1]; sun.color.b *= tone.sun[2]; sun.intensity *= lit; }
+      scene.environmentIntensity = (ob.k || 1) * (tone ? tone.sky[1] : 1); renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = Math.pow(2, ob.ev === undefined ? 0.4 : ob.ev);
     } else { sun.color.set(0xfff6e8); sun.intensity = 2.7; hemi.intensity = 1.0; }
     sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = u ? 200 : SPAN * 2.6; sc.updateProjectionMatrix();
     sun.shadow.normalBias = u ? 0.03 : 0.3; sun.shadow.bias = -0.0004; renderer.shadowMap.needsUpdate = true;   // živý kemp má posun 1,2 m (veľký výrez tieňa); pri parcele by tiene áut a stanov zmizli
@@ -233,7 +235,13 @@ function mount(host, api) {
   const labelsG = new THREE.Group(); labelsG.name = 'cisla parciel'; scene.add(labelsG);   // pri fotkách sem idú štítky z modelu (model sa nekreslí)
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));   // tieň vecí hosťa na zábere
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
+  let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
   if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree }); scene.add(PH.mesh); } catch (e) { console.error(e); PH = null; } }
+  if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, PH.sunUniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;' + PH.sunGLSL).replace('( 1.0 - getShadowMask() )', '( 1.0 - getShadowMask() ) * ( uSun > 0.002 ? mix( 1.0, sunNow( vec3( vDayP.x, 0.0, vDayP.z ) ), uSun ) : 1.0 )');
+  };
   const tallStage = () => stage.clientWidth < stage.clientHeight;
   /* spojené parcely (camp.json links): hranica, kde kríky nejdú po celej hĺbke. Na zemi je pás obojstranných šípok medzi susedmi,
      recepcia takú dvojicu odporúča skupine. V izbe parcely je skrytý. */
@@ -563,10 +571,23 @@ function mount(host, api) {
       + '@media (max-width:760px) and (max-height:780px){.c3r .c3r-hint{margin-right:74px}}'
       + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
       + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}}'
-      + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}'
+      + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r:has(>.c3-day:not([hidden]))>.c3r-hint{margin-left:calc(var(--den,86px) + 18px);max-width:min(52ch,calc(100% - var(--den,86px) - 100px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}'
       + '.c3:has(.c3-card:not([hidden])) .c3-legend>b{display:none}'
       + '.c3-turn button:disabled{opacity:.38;cursor:default}'   // otočenie prehľadu: smer, ktorý ešte nemá záber
-      + '.c3 .c3-stack button:focus-visible{outline-offset:-3px;border-radius:12px}';   // rámik fokusu dovnútra: .c3-stack má overflow:hidden a vonkajší rámik orezal
+      /* nastavenie času: v izbe tlačidlo a riadok s posuvníkom hore nad parcelou, v prehľade okrúhle tlačidlo medzi ovládačmi vpravo */
+      + '.c3-day{pointer-events:auto;position:relative}.c3-day[hidden],.c3-day [hidden]{display:none!important}.c3r>.c3-day{grid-area:tool;align-self:start;justify-self:start;margin:10px;z-index:2}.c3r>.c3-day.on{width:min(420px,calc(100% - 20px))}'
+      + '.c3-day-b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:600;box-shadow:var(--sh-2);cursor:pointer}'
+      + '.c3-ctl .c3-day-b{width:48px;height:48px;padding:0;border-radius:16px}.c3-ctl .c3-day-b span{display:none}.c3-ctl .c3-day.on{width:min(340px,calc(100vw - 24px));z-index:3}.c3-day.cram{visibility:hidden!important}'
+      + '.c3-day-p{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:center;gap:0 10px;padding:2px 4px 8px 16px;border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:var(--sh-2)}'
+      + '.c3-day-p output{min-width:3em;font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums}.c3-day-p input{width:100%;min-width:0;height:44px;margin:0;accent-color:var(--ink);cursor:pointer;touch-action:none}.c3 .c3-day-p input:focus-visible{outline:none}.c3-day-p:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-4px}'
+      + '.c3-day-x{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}.c3-day-p p{grid-column:1/-1;margin:-4px 12px 0 0;font-size:.8125rem;line-height:1.35;color:var(--muted)}'
+      + '.c3r:has(.c3-day.on)>.c3r-hint:not(.warn){display:none}'
+      + '@media (max-width:760px){.c3r>.c3-day.on{width:calc(100% - 88px)}}@media (max-width:1100px){.c3r:has(>.c3-day:not([hidden]))>.c3r-hint{margin-left:calc(var(--den,86px) + 18px)}}'   // na telefóne vedľa tlačidiel otáčania, nie cez ne
+      + '.c3 .c3-stack button:focus-visible{outline-offset:-3px;border-radius:12px}'   // rámik fokusu dovnútra: .c3-stack má overflow:hidden a vonkajší rámik orezal
+      /* náhradný vzhľad prvkov izby, ktoré stránka nemusí poznať (aplikácia Recepcia má vlastnú, staršiu kópiu štýlov izby): úchyt panela skrytý,
+         riadok autorov modelov drobným sivým písmom cez celú šírku. :where() = nulová váha, vlastné pravidlá stránky (stránka pre hostí) vždy vyhrajú */
+      + ':where(.c3r-grip){display:none}:where(.c3r-src){grid-column:1/-1;margin:2px 4px 0;color:var(--muted,#6b6b6b);font-size:.75rem;line-height:1.4}:where(.c3r-src a){color:inherit}'
+      + '@media (max-width:760px){:where(.c3r-src){flex:0 0 150px;align-self:center;margin:0 4px}}';
     document.head.appendChild(st);
   }
   viewCtl.innerHTML = '<button type="button" data-v="l" aria-label="' + L('Otočiť pohľad doľava') + '">' + ico('rotl') + '</button><button type="button" data-v="r" aria-label="' + L('Otočiť pohľad doprava') + '">' + ico('rotr') + '</button>'
@@ -832,6 +853,34 @@ function mount(host, api) {
   function setHour(h) { hour = clamp(+h, 5, 21); sunRange.value = hour; const hm = Math.floor(hour) + ':' + String(Math.round(hour % 1 * 60)).padStart(2, '0'); sunUi.querySelector('output').textContent = hm; sunRange.setAttribute('aria-valuetext', hm); sunUi.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.h === hour ? 'true' : 'false')); applyTheme(); }
   sunUi.addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) setHour(b.dataset.h); });
   sunRange.addEventListener('input', () => setHour(sunRange.value));
+  /* nastavenie času v zábere („zmizla možnosť nastavenia času, aby videli, ako budú mať tieň“, 20. 12. 2026): tlačidlo otvorí posuvník po polhodinách,
+     na zemi sa vymení tieň a pri parcele sa vypíše, koľko z nej je v tieni. Zavretie vráti záber. V izbe je nad parcelou, inak medzi ovládačmi vpravo. */
+  let dayUi = null, daySig = '', dayLast = 14;
+  if (PH && PH.hours.length) {
+    const H = PH.hours, hm = (h) => Math.floor(h) + ':' + String(Math.round(h % 1 * 60)).padStart(2, '0'), keyOf = (h) => 'h' + String(Math.floor(h)).padStart(2, '0') + String(Math.round(h % 1 * 60)).padStart(2, '0');
+    dayUi = document.createElement('div'); dayUi.className = 'c3-day'; dayUi.hidden = true;
+    dayUi.innerHTML = '<button type="button" class="c3-day-b" aria-expanded="false" aria-label="' + L('Tieň podľa hodiny') + '">' + ico('sun') + '<span>' + L('Tieň') + '</span></button>'
+      + '<div class="c3-day-p" role="group" aria-label="' + L('Tieň podľa hodiny') + '" hidden><output></output><input type="range" min="0" max="' + (H.length - 1) + '" step="1" aria-label="' + L('Hodina dňa') + '"><button type="button" class="c3-day-x" aria-label="' + L('Zavrieť nastavenie času') + '">' + ico('close') + '</button><p></p></div>';
+    if (sheetCtl.length) sheetCtl.push(dayUi);
+    const bt = dayUi.querySelector('.c3-day-b'), pn = dayUi.querySelector('.c3-day-p'), rg = pn.querySelector('input'), out = pn.querySelector('output'), tx = pn.querySelector('p');
+    const near = (h) => H.reduce((b, q, i) => (Math.abs(q - h) < Math.abs(H[b] - h) ? i : b), 0);
+    const text = () => { const h = H[+rg.value], p = mode === 'room' && PH.place ? PH.shadeOf(PH.place, h) : null, z = PH.place && byId[PH.place] && byId[PH.place].unit === 'zone', s = (p == null ? L('Tieň v polovici júla') : z ? (p < 3 ? L('Miesto 10 × 10 m je celé na slnku (polovica júla)') : p > 97 ? L('Miesto 10 × 10 m je celé v tieni (polovica júla)') : L('V tieni je {n} % miesta 10 × 10 m (polovica júla)', { n: p }))   /* plocha: percento platí pre vzorové miesto 10 × 10 m, nie celú plochu */
+      : p < 3 ? L('Parcela je celá na slnku (polovica júla)') : p > 97 ? L('Parcela je celá v tieni (polovica júla)') : L('V tieni je {n} % parcely (polovica júla)', { n: p })).replace(/(\d) ([×m%])/g, '$1\u00a0$2').replace(/× /g, '×\u00a0');   // číslo a jednotka na jednom riadku (PL 320 px: „10“ a „m“ na dvoch)
+      out.textContent = hm(h); if (tx.textContent !== s) tx.textContent = s; rg.setAttribute('aria-valuetext', hm(h) + ', ' + s); };
+    const apply = () => { const h = H[+rg.value], q = sunAt(h); dayLast = h; text(); PH.setDay({ key: keyOf(h), el: q.el, az: q.az }).then((ok) => { if (ok && dayH !== h && !pn.hidden) { dayH = h; if (phOn()) photoLight(); } }, () => { tx.textContent = L('Tieň sa nepodarilo načítať. Skúste to znova.'); }); };
+    const den = () => { if (bt.offsetWidth) dayUi.parentNode.style.setProperty('--den', bt.offsetWidth + 'px'); };   // šírka tlačidla (podľa jazyka): o toľko uhne nápoveda
+    const open = (on) => { pn.hidden = !on; bt.hidden = on; if (!on) den(); bt.setAttribute('aria-expanded', on ? 'true' : 'false'); dayUi.classList.toggle('on', on); if (on) { rg.value = near(dayLast); apply(); rg.focus({ preventScroll: true }); } else { dayH = null; PH.setDay(null); if (phOn()) photoLight(); bt.focus({ preventScroll: true }); } };
+    bt.addEventListener('click', () => open(true)); pn.querySelector('.c3-day-x').addEventListener('click', () => open(false)); rg.addEventListener('input', apply);
+    dayUi.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pn.hidden) { e.stopPropagation(); e.preventDefault(); open(false); } });
+    dayUi.sync = () => {                   // každú snímku: správne miesto v stránke a text podľa miesta
+      const par = mode === 'room' ? host.querySelector('.c3r') : $('.c3-ctl'); if (dayUi.parentNode !== par) par.appendChild(dayUi);
+      // izba bez miesta na záber (Recepcia na telefóne: rám 332 px zaberie list so zostavou): ovládač by ležal cez záložky, tak sa skryje
+      const cp = mode === 'room' && par.querySelector('.c3r-panel'), a = cp && dayUi.getBoundingClientRect(), b = cp && cp.getBoundingClientRect();
+      dayUi.classList.toggle('cram', !!cp && a.height > 0 && b.height > 0 && a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1);
+      const sig = +phOn() + mode + (PH.place || ''); if (sig === daySig) return; daySig = sig; dayUi.hidden = !phOn() || mode === 'walk'; den(); if (!pn.hidden) { text(); if (phOn()) photoLight(); }
+    };
+    dayUi.set = (h) => { if (h == null) open(false); else { if (pn.hidden) open(true); rg.value = near(h); apply(); } };
+  }
   $('.c3-book').addEventListener('click', () => { if (cardId) api.book(cardId); });
   $('.c3-fit').addEventListener('click', () => { if (cardId) enterRoom(cardId); });
   pick.addEventListener('change', () => { if (pick.value) { const id = pick.value; choose(id, !CATS); if (CATS && tallStage() && byId[id]) panTo(byId[id]); pick.value = ''; } });
@@ -862,7 +911,7 @@ function mount(host, api) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt); streamTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
     fillTick(dt);
-    syncTurn(); syncSheet();               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
+    if (dayUi) dayUi.sync(); syncTurn(); syncSheet();               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
     if (mode === 'walk') {
       if (fly) flyStep(dt);
       const k = walk.keys, fx = Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
@@ -892,6 +941,7 @@ function mount(host, api) {
     if (phOn()) holo.mesh.visible = false;
     if (holo.mesh.visible) holo.declutter(camera, renderer.domElement.clientWidth, renderer.domElement.clientHeight, dt);
     if (grass) { const w = mode === 'walk'; if (w) grass.update(walk.x, walk.z, 0, mdt); else grass.update(controls.target.x, controls.target.z, mode === 'room' ? 999 : camera.position.distanceTo(controls.target), mdt);   /* v izbe parcely sa steblá nekreslia, aby neprerastali cez mriežku a položené veci */ }
+    if (mode === 'room') room.dims();
     renderer.render(scene, camera);
   }
   function resume() { if (running) return; running = true; gov.reset(); renderer.shadowMap.needsUpdate = true; applyTheme(); size(); update(); if (solo && ready && mode === 'map') soloCam(true); else if (CATS && ready && mode === 'map') { focusCat(true); if (cardId && tallStage() && byId[cardId]) panTo(byId[cardId]); } last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -912,7 +962,7 @@ function mount(host, api) {
      a nakláňa (nahor a nadol), koliesko približuje. Pri mieste otáča a nakláňa každý ťah. Dva prsty ako v touchmap.js pri živom prehľade:
      roztiahnutie približuje, posun posúva, pootočenie (od 7°) otáča a spoločný zvislý ťah oboch prstov nakláňa (nadol = viac zhora). */
   if (PH) {
-    const el = renderer.domElement, ptr = new Map(); let one = null, two = null;
+    const el = renderer.domElement, ptr = new Map(); let one = null, two = null, lastDown = 0;
     const pair = () => { const [a, b] = [...ptr.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, ang: Math.atan2(b[1] - a[1], b[0] - a[0]), p: [a.slice(), b.slice()] }; };
     const tiltPx = () => Math.max(220, el.clientHeight * 0.45);   // ťah o túto výšku = celý náklon od šikmého pohľadu po pohľad zhora
     const endOne = () => { if (one && one.mode === 'rot') PH.rotEnd(); if (one && one.mode === 'tilt') PH.tiltEnd(); one = null; };
@@ -920,7 +970,7 @@ function mount(host, api) {
     el.addEventListener('contextmenu', (e) => { if (phOn()) e.preventDefault(); });   // pravé tlačidlo otáča, ponuka prehliadača by ťah prerušila
     el.addEventListener('pointerdown', (e) => {
       if (!phOn() || (e.button !== 0 && e.button !== 2)) return;
-      PH.warm(); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+      PH.warm(); ptr.set(e.pointerId, [e.clientX, e.clientY]); lastDown = e.timeStamp;
       if (ptr.size === 1) one = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, mode: null, turn: e.button === 2 || PH.kind === 'p' };
       else if (ptr.size === 2) { endOne(); two = Object.assign(pair(), { kind: null, twist: 0, rot: false }); two.s = two.p; two.y0 = two.y; }
     });
@@ -965,6 +1015,9 @@ function mount(host, api) {
     });
     const end = (e) => { if (!ptr.has(e.pointerId)) return; if (two) twoFlush(); ptr.delete(e.pointerId); if (!ptr.size) endOne(); if (ptr.size < 2 && two) { endTwo(); one = null; } };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    /* prst, ktorého zdvihnutie prehliadač neoznámil (prepnutie aplikácie, systémové gesto): bez neho by obraz ostal držaný medzi zábermi */
+    const drop = () => { if (!ptr.size && !one && !two) return; ptr.clear(); if (two) endTwo(); else endOne(); one = null; };
+    ['touchend', 'touchcancel'].forEach((n) => el.addEventListener(n, (e) => { if (!e.touches.length) setTimeout(() => { if (ptr.size && e.timeStamp >= lastDown) drop(); }, 0); }));
     el.addEventListener('wheel', (e) => { if (!phOn()) return; e.preventDefault(); const r = el.getBoundingClientRect(); PH.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   }
   /* voľná časť plátna (css px od jeho ľavého horného rohu), kam sa má zmestiť kemp alebo miesto */
@@ -984,7 +1037,7 @@ function mount(host, api) {
   }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();
-  const view = { ok: true, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } }, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
+  const view = { ok: true, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } }, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
     state: () => ({ mode, ready, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), tgt: controls.target.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0, photo: PH ? PH.state() : null, phLive }),
     destroy() { pause(); clearTimeout(envT);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky

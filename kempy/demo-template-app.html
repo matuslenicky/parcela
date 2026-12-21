@@ -296,6 +296,7 @@ p { margin: 0; }
 .rcpt dd { min-width: 0; margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .rcpt .sum dt { color: var(--ink); font-weight: 650; }
 .rcpt .sum dd { font-size: 1.0625rem; font-weight: 700; }
+.rcpt .sum dt { flex: 0 1 auto; min-width: 0; } .rcpt .sum dd { flex: none; white-space: nowrap; }   /* DE na 320 px: „Gesamt für den Aufenthalt“ sa zalomí, suma ostane celá v karte (pretekala o 7 px) */
 .tick { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--rec-bg); color: var(--rec-ink); }
 .tick .i { width: 32px; height: 32px; stroke-width: 2.4; }
 
@@ -460,8 +461,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .c3r-bar { gap: 8px; padding: 6px 8px; }
   .c3r-panel { border-right: 0; border-top: 1px solid var(--hair); max-height: 44dvh; }
   .c3r-tabs, .c3r-subs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .c3r-tabs { padding: 8px 12px 6px; }
-  .c3r-subs { padding: 0 12px 8px; }
+  .c3r-tabs { padding: 8px 28px 6px 12px; }   /* vpravo o stmavený okraj viac: posledná záložka sa dá dotiahnuť celá */
+  .c3r-subs { padding: 0 28px 8px 12px; }
   .c3r-cards { display: flex; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; padding: 2px 12px 12px; }
   .c3r-src { flex: 0 0 150px; align-self: center; margin: 0 4px; }
   .c3r-card { flex: 0 0 150px; display: flex; flex-direction: column; }
@@ -555,8 +556,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .c3r-grip { display: none; }
   .c3r-bar { padding: 4px 8px; }
   .c3r-tabs, .c3r-subs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
-  .c3r-tabs { padding: 8px 10px 4px; }
-  .c3r-subs { padding: 0 10px 6px; }
+  .c3r-tabs { padding: 8px 28px 4px 10px; }
+  .c3r-subs { padding: 0 28px 6px 10px; }
   .c3r-cards, .c3r-cards:not(.kit) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; -webkit-mask-image: none; mask-image: none; padding: 2px 10px 10px; }
   .c3r-cards.kit { display: block; max-height: none; }
   .c3r-card { flex: none; display: grid; }
@@ -617,6 +618,7 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 @media (max-width: 480px) { .chip-f small { display: none; } .chip-f { padding: 0 14px; gap: 7px; } }   /* telefón: termín a hostia sa zmestia do kapsuly vo všetkých jazykoch („2 Erwachsene“, „července“); noci sú v pätičke panela */
 @media (max-width: 370px) { .chip-f { padding: 0 11px; gap: 6px; } }
 @media (max-width: 340px) { .chip-f > .i { display: none; } .chip-f { padding: 0 13px; } }   /* 320 px: termín a hostia sa zmestia do kapsuly len bez ikon */
+@media (max-width: 340px) { .seg button { padding-inline: 4px; font-size: .875rem; } }   /* 320 px: dĺžka sa nezalamuje (lenTxt), PL „ponad 7,5 m“ pretekala tlačidlo o 5 px */
 @media (max-width: 389px) { .brand-t small { white-space: normal; line-height: 1.2; text-wrap: balance; } }   /* 320–375 px: „Ukážka, nie oficiálna stránka kempu“ sa nezmestí (pri 360 px chýba 10 px, v EN a PL 17 px) a končila troma bodkami; upozornenie má radšej dva riadky */
 /* nízke okno (telefón 375 × 667 a 360 × 640, PC 1280 × 610): po odoslaní musí byť „Spolu za pobyt“ vidieť bez posúvania */
 @media (max-height: 760px) {

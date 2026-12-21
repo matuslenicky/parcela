@@ -312,6 +312,30 @@
   "foEst": true
  },
  {
+  "id": "trend6817",
+  "cat": "motorhome",
+  "name": "Dethleffs Trend T 6817 EB",
+  "years": "MJ 2025",
+  "L": 6990,
+  "W": 2330,
+  "Wm": null,
+  "H": 2680,
+  "wb": 3800,
+  "fo": null,
+  "ro": null,
+  "base": "Fiat Ducato Tiefrahmen",
+  "layout": "semi-integrated",
+  "berths": null,
+  "feat": [
+   "habitation-door-right"
+  ],
+  "src": [
+   "https://dethleffs.de/dethleffs/01_DE/02_pdfs/01_mj25/02_wohnmobile/de_pl_25_trend_t.pdf"
+  ],
+  "conf": "official",
+  "note": "Tvar je sken skutočného polointegrovaného obytného auta na Fiat Ducato (značka na skene nečitateľná). Dĺžka 6 990 mm, šírka 2 330 mm a rázvor 3 800 mm sú z cenníka Dethleffs Trend T 6817 EB (MJ 2025); pomer rázvoru k dĺžke na skene 0,545 sedí s 3 800 / 6 990. Výška 2 680 mm je zo skenu (cenník uvádza ca. 300 cm s poznámkou), aby markíza sedela na streche modelu."
+ },
+ {
   "id": "troll530",
   "cat": "caravan",
   "name": "Eriba Touring 530 (Troll 530)",

@@ -23,7 +23,7 @@ const TAB = { small: ['auto', 'Malé'], hatch: ['auto', 'Hatchback'], sedan: ['a
   awning: ['pristresok', 'Markíza'], awningtent: ['pristresok', 'Predstan'], gazebo: ['pristresok', 'Altánok'], tarp: ['pristresok', 'Plachta'],
   tableset: ['vybava', 'Stôl'], grill: ['vybava', 'Gril'], bike: ['vybava', 'Bicykel'], relax: ['vybava', 'Oddych'], pool: ['vybava', 'Bazén'] };
 const NAME = { caddy: 'VW Caddy Cargo', transporter: 'VW Transporter T6.1', sprinter: 'Mercedes Sprinter, dlhý', transitbus: 'Ford Transit minibus', sprintertransfer: 'Mercedes Sprinter Transfer 45',
-  sprintercity: 'Mercedes Sprinter City 75', california: 'VW California 6.1 Ocean', marcopolo: 'Mercedes-Benz Marco Polo', summit600: 'Pössl Summit 600', boxstar630: 'Knaus BoxStar 630', sunlightt58: 'Sunlight T 58', caradoa464: 'Carado A 464',
+  sprintercity: 'Mercedes Sprinter City 75', california: 'VW California 6.1 Ocean', marcopolo: 'Mercedes-Benz Marco Polo', summit600: 'Pössl Summit 600', boxstar630: 'Knaus BoxStar 630', sunlightt58: 'Sunlight T 58', trend6817: 'Dethleffs Trend T 6817 EB (rozmery), tvar zo skenu', caradoa464: 'Carado A 464',
   hymerbml890: 'Hymer B-Klasse ML I 890', troll530: 'Eriba Touring 530', hobby495: 'Hobby De Luxe 495 UL', hobby720: 'Hobby Prestige 720',
   q2seconds: 'Quechua 2 Seconds, 2 osoby', darwin3: 'Coleman Darwin 3', bizon3: 'Husky Bizon 3', arpenaz41: 'Quechua Arpenaz 4.1', vail4: 'Coleman Vail 4', tent6: 'Coleman Vail 6',
   foothill: 'Thule Tepui Foothill, 2 osoby', kukenam3: 'Thule Tepui Kukenam 3', skycamp: 'iKamper Skycamp 3.0', f45s260: 'Fiamma F45s 260', f45s350: 'Fiamma F45s 350', f45s450: 'Fiamma F45s 450',
@@ -36,7 +36,7 @@ const CLS = { awning: 'cover', gazebo: 'cover', tarp: 'cover', awningtent: 'cove
 // výber vozidiel: v každej podkategórii 3 až 5 navzájom odlišných modelov (ich tvar je v models/looks.py). Zdrojové dáta v cars.json a campers.json ostávajú celé.
 const KEEP = { 'Malé': ['fiat500', 'swift', 'fabia', 'p208'], Hatchback: ['focus', 'mazda3'], Sedan: ['model3', 'bmw3gt', 'passatb5'], Kombi: ['a4avant', 'octaviacombi', 'passat'],
   SUV: ['duster', 'tucson', 'tiguan', 'q7'], MPV: ['touran', 'jogger', 'sharan', 'caddylife'], 'Pick-up': ['hilux', 'gladiator', 'ram1500'], 'Dodávka': ['vito', 'ducato', 'sprinter', 'transitbus'],
-  'Obytná dodávka': ['marcopolo', 'summit600', 'boxstar630'], 'Obytné auto': ['sunlightt58', 'caradoa464', 'hymerbml890'], Karavan: ['troll530', 'hobby495', 'hobby720'] };   // skutočné modely (real.json) majú prednosť, kde ich ešte niet, ostáva model z Blendera
+  'Obytná dodávka': ['marcopolo', 'summit600', 'boxstar630'], 'Obytné auto': ['sunlightt58', 'trend6817', 'caradoa464', 'hymerbml890'], Karavan: ['troll530', 'hobby495', 'hobby720'] };   // skutočné modely (real.json) majú prednosť, kde ich ešte niet, ostáva model z Blendera
 const KEEPID = new Set(Object.values(KEEP).flat());
 const isVeh = (c) => TAB[c.cat][0] === 'auto' || TAB[c.cat][0] === 'obytne';
 const CARCAT = new Set(['small', 'hatch', 'sedan', 'kombi', 'suv', 'mpv', 'pickup']);
