@@ -12,7 +12,9 @@ export const REAL = { trava: 2.5, strk: 1.5, asfalt: 3, omietka: 2, drevo: 1.8, 
 export const LIFT = 255 / 216;
 
 const cache = {}, loader = new THREE.TextureLoader();
-let aniso = 8, onChange = () => {};
+let aniso = 8, onChange = () => {}, off = false;
+/* kemp zo záberov (fotky): zem, domy ani stromy sa v 3D nekreslia, 5 MB textúr (telefón 1,1 MB) by sa sťahovalo zbytočne */
+export function photoOff() { off = true; }
 export function photoSetup(renderer, changed) { aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (changed) onChange = changed; }
 
 function one(url, srgb) {
@@ -20,7 +22,7 @@ function one(url, srgb) {
 }
 /* jeden súbor povrchu (farba = sivá kresba, normala = reliéf) -> Promise<Texture>; každý sa sťahuje raz, kópie zdieľajú jeden obrázok v grafickej karte */
 export function photo(name, part) {
-  if (!BASE) return Promise.reject(new Error('bez fotografických textúr'));
+  if (!BASE || off) return Promise.reject(new Error('bez fotografických textúr'));
   const k = name + '-' + part; return cache[k] || (cache[k] = one(BASE + k + '.webp', part === 'farba'));
 }
 export function variant(t, rx, ry, rot) { const c = t.clone(); c.repeat.set(rx, ry); if (rot) { c.center.set(0.5, 0.5); c.rotation = rot; } c.needsUpdate = true; return c; }

@@ -59,6 +59,10 @@ RAW.TOUR_BTN2 = HAS3D ? '<button type="button" class="btn btn-line btn-sm" id="o
 const B = camp.brand;
 const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[0]}`;
 // stránka s panelom (flow 'app') je vždy biela, tmavý režim nemá: farba značky je len na znaku v hlavičke
+// náhľad odkazu vo WhatsApp, Messengeri a e-maile: nahlad.jpg (1200 × 630) vedľa stránky, inak bez obrázka
+const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://matuslenicky.github.io/parcela/kempy/' + slug + '/' : '';
+RAW.OG = OG ? ['og:type|website', 'og:url|' + OG, 'og:title|' + camp.name + ' – rezervácia miesta v 3D (ukážka)', 'og:description|Vyberte si parcelu priamo v 3D kempe a hneď uvidíte cenu. Ukážka návrhu, nie oficiálna stránka kempu.', 'og:image|' + OG + 'nahlad.jpg', 'og:image:width|1200', 'og:image:height|630']
+  .map((x) => { const i = x.indexOf('|'); return '<meta property="' + x.slice(0, i) + '" content="' + esc0(x.slice(i + 1)) + '">'; }).concat('<meta name="twitter:card" content="summary_large_image">').join('\n') : '';
 RAW.BRAND_CSS = !B ? '' : FLOWAPP ? `:root{${brandVars(B.light)}}` : `:root{${brandVars(B.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${brandVars(B.dark)}}}:root[data-theme="dark"]{${brandVars(B.dark)}}`;
 TEXT.CAP3D = HAS3D ? '3D model podľa plánu areálu. Tlačidlom nad obrázkom si ho otvoríte priamo v prehliadači.' : '3D model podľa plánu areálu. V ostrej verzii sa dá otáčať priamo na webe.';
 function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -102,6 +106,6 @@ let html = tpl
   .replace(/<picture class="hero-pic">[\s\S]*?<\/picture>/, (m) => (hero ? m.replace('{{HERO}}', () => hero) : ''))
   .replace("fill='%230a5bab'", B ? "fill='%23" + B.light[0].replace('#', '') + "'" : "fill='%230a5bab'")
   .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT|PAYSTEP)\}\}/g, (m, k) => esc(TEXT[k]))
-  .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|OWNER|DONE_ADMIN|BRAND_CSS)\}\}/g, (m, k) => RAW[k]);
+  .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|OWNER|DONE_ADMIN|BRAND_CSS|OG)\}\}/g, (m, k) => RAW[k]);
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 console.log('wrote', path.join(dir, 'index.html'), Math.round(html.length / 1024) + ' kB');

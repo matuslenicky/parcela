@@ -49,7 +49,7 @@ import { makeSky, makeGrass, makeGovernor } from './detail.js';
 import { buildContext } from './town.js';
 import { makeHolo } from './holo.js';
 import { makeProps } from './props.js';
-import { photoSetup } from './photo.js';
+import { photoSetup, photoOff } from './photo.js';
 import { buildStreams, streamTick, clearChannel } from './stream.js';
 import { createPhotos, dayTone } from './fotky.js';
 import CAMP from 'camp-json';
@@ -133,6 +133,7 @@ function mount(host, api) {
   photoSetup(renderer);                        // fotky povrchov menia len kresbu a reliéf nepriesvitných materiálov, tiene netreba prepočítať
   renderer.domElement.setAttribute('aria-hidden', 'true'); renderer.domElement.style.touchAction = 'none';
   stage.appendChild(renderer.domElement);
+  if (api.lost) { renderer.domElement.addEventListener('webglcontextlost', () => api.lost(true)); renderer.domElement.addEventListener('webglcontextrestored', () => setTimeout(() => { renderer.shadowMap.needsUpdate = true; api.lost(false); }, 300)); }   // stránka dovtedy ukáže záber kempu
 
   /* rozmery kempu v metroch */
   const ex = CAMP.extent, [x0, z0] = W([ex[0], ex[1]]), [x1, z1] = W([ex[2], ex[3]]);
@@ -156,8 +157,8 @@ function mount(host, api) {
   /* rezervácia z hotových záberov (fotky.js): stránka o ňu požiada (api.photos) a kemp ich má (camp.json fotky, kempy/foto/publikuj.py).
      Živá scéna sa vtedy nekreslí (ťuky a izba parcely ju ďalej používajú), kreslí sa záber a nad ním plochy parciel, čísla a veci hosťa.
      phLive: v izbe parcely je zapnutý pohľad kolmo zhora (2D), ten je živý. */
-  const PHM = TOP && api.photos === true && CAMP.fotky ? CAMP.fotky : null;
-  let PH = null, phLive = false;
+  const PHM = TOP && api.photos === true && CAMP.fotky ? CAMP.fotky : null; if (PHM) photoOff();
+  let PH = null, phLive = false, phBusy = 0;
   const phOn = () => !!(PH && PH.on && !phLive);
   function sunAt(h) {                    // výška a azimut slnka (od severu v smere hodinových ručičiek), radiány
     const g = 2 * Math.PI / 365 * (SUNC.doy - 1 + (h - 12) / 24), la = SUNC.lat * Math.PI / 180;
@@ -203,7 +204,8 @@ function mount(host, api) {
     const tone = D ? dayTone(D.el) : null, sh = D && u ? PH.shadeOf(PH.place, dayH) : null, lit = tone ? 1 - 0.85 * (sh || 0) / 100 : 1;   // veci na parcele, ktorá je z väčšej časti v tieni, slnko osvetlí menej
     sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).normalize();
     const c = u ? new THREE.Vector3(u.c[0], 0, u.c[1]) : CENTER, R = u ? 24 : half;
-    photoEnv(); const ob = PHM.obloha;
+    if (KITS || u) photoEnv();   // obloha (580 kB) svieti len veciam hosťa: v prehľade bez vecí netreba
+    const ob = PHM.obloha;
     sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, u ? 70 : SPAN);
     if (phEnv && ob) {
       const k = ob.rgb || [1, 1, 1], m = Math.max(k[0], k[1], k[2]) || 1;
@@ -236,7 +238,7 @@ function mount(host, api) {
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));   // tieň vecí hosťa na zábere
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
   let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
-  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree }); scene.add(PH.mesh); } catch (e) { console.error(e); PH = null; } }
+  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
   if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, PH.sunUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -335,9 +337,14 @@ function mount(host, api) {
     world.root = root; world.nice = nice; world.houses = houses && houses.group; world.town = town && town.group;
     if (!TOP) grass = makeGrass(renderer, scene, [overlays, sky.mesh, holo.mesh].concat(nice ? [nice] : [], gear.glow ? [gear.glow] : []), { x0: Math.min(...bx) - 30, x1: Math.max(...bx) + 30, z0: Math.min(...bz) - 30, z1: Math.max(...bz) + 30 }); if (grass) grass.quality(grassQ);   /* zhora sa steblá nekreslia, trávnik je len kresba povrchu */
     const go = () => { ready = true; renderer.shadowMap.needsUpdate = true; $('.c3-load').remove(); startView(); if (solo) { fadeTrees(niceTrees, true); soloCam(true); } update(); gov.reset(); };   // prvé snímky s modelom (preklad shaderov) sa do plynulosti nepočítajú
-    if (PH) {                            // prehliadka sa ukáže až so záberom prehľadu; keď nepríde do 12 s alebo sa nedá použiť, ostane živá
-      $('.c3-load').textContent = L('Načítavam zábery kempu…');
-      Promise.race([PH.start(), new Promise((r) => setTimeout(() => r(false), 12000))]).then((ok) => { if (!ok && PH) { PH.show(false); scene.remove(PH.mesh); PH.dispose(); PH = null; } go(); });
+    if (PH) {                            // prehliadka sa ukáže až so záberom prehľadu. Pomalá sieť: čaká sa, koľko treba, a po chybe sa skúša znova (živé 3D sa namiesto záberov neukazuje)
+      const tell = (t) => { $('.c3-load').textContent = t; if (api.loading) api.loading(t); };
+      const from = (n) => PH.start().then((ok) => {
+        if (ok) { go(); return; }
+        if (ok === null) { PH.show(false); scene.remove(PH.mesh); PH.dispose(); PH = null; go(); return; }
+        tell(L('Zábery kempu sa načítavajú pomalšie, skúšam to znova…')); setTimeout(() => from(n + 1), Math.min(8000, 700 * Math.pow(1.7, n)));
+      });
+      tell(L('Načítavam zábery kempu…')); from(0);
     } else go();
   }, (err) => { $('.c3-load').textContent = L('3D model sa nepodarilo načítať.'); console.error(err); });
 
@@ -577,7 +584,7 @@ function mount(host, api) {
       /* nastavenie času: v izbe tlačidlo a riadok s posuvníkom hore nad parcelou, v prehľade okrúhle tlačidlo medzi ovládačmi vpravo */
       + '.c3-day{pointer-events:auto;position:relative}.c3-day[hidden],.c3-day [hidden]{display:none!important}.c3r>.c3-day{grid-area:tool;align-self:start;justify-self:start;margin:10px;z-index:2}.c3r>.c3-day.on{width:min(420px,calc(100% - 20px))}'
       + '.c3-day-b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:600;box-shadow:var(--sh-2);cursor:pointer}'
-      + '.c3-ctl .c3-day-b{width:48px;height:48px;padding:0;border-radius:16px}.c3-ctl .c3-day-b span{display:none}.c3-ctl .c3-day.on{width:min(340px,calc(100vw - 24px));z-index:3}.c3-day.cram{visibility:hidden!important}'
+      + '.c3-ctl .c3-day-b{width:48px;height:48px;padding:0;border-radius:16px}.c3-ctl .c3-day-b span{display:none}.c3-ctl .c3-day.on{width:min(340px,calc(100vw - 24px));z-index:3}.c3>.c3-day.on{position:absolute;left:12px;top:var(--day-top,72px);width:min(420px,calc(100% - 24px));z-index:5}.c3:has(>.c3-day.on) .c3-turn{margin-top:calc(var(--day-h,70px) + 14px)}.c3-busy{position:absolute;left:50%;top:var(--day-top,72px);translate:-50% 0;z-index:3;margin:0;padding:8px 14px;border-radius:999px;background:var(--paper);color:var(--ink);box-shadow:var(--sh-2);font-size:.875rem;font-weight:600;white-space:nowrap;pointer-events:none}.c3-busy[hidden]{display:none}.c3-day.cram{visibility:hidden!important}'
       + '.c3-day-p{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;align-items:center;gap:0 10px;padding:2px 4px 8px 16px;border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:var(--sh-2)}'
       + '.c3-day-p output{min-width:3em;font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums}.c3-day-p input{width:100%;min-width:0;height:44px;margin:0;accent-color:var(--ink);cursor:pointer;touch-action:none}.c3 .c3-day-p input:focus-visible{outline:none}.c3-day-p:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:-4px}'
       + '.c3-day-x{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}.c3-day-p p{grid-column:1/-1;margin:-4px 12px 0 0;font-size:.8125rem;line-height:1.35;color:var(--muted)}'
@@ -600,10 +607,13 @@ function mount(host, api) {
     const step = (k) => { sph.theta = a0 + dAz * k; sph.phi = Math.max(0.02, p0 + (p1 - p0) * k); camera.position.setFromSpherical(sph).add(t); };
     if (still) { anim = null; step(1); controls.update(); } else anim = { t0: performance.now(), dur: 380, step };
   }
+  /* 2D ťuknuté počas príletu k parcele alebo sťahovania záberu: vykoná sa hneď, ako to pôjde (predtým sa ťuknutie stratilo) */
+  let tiltT = 0;
+  function tiltSoon(top, n) { clearTimeout(tiltT); if (!PH || mode !== 'room') return; PH.tiltTo(top).then((ok) => { if (!ok && n > 0 && mode === 'room' && PH.top !== top) tiltT = setTimeout(() => tiltSoon(top, n - 1), 200); }); }
   viewCtl.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || mode !== 'room') return;
     if (PH && PH.on && PH.place === roomId && !phLive) {   // zábery: otočenie na susedný záber, 2D = záber zhora (17. 12. 2026: žiadne živé 3D)
-      if (b.dataset.v === 'top') PH.tiltTo(!PH.top); else PH.rotate(b.dataset.v === 'l' ? 1 : -1);
+      if (b.dataset.v === 'top') tiltSoon(!PH.top, 24); else PH.rotate(b.dataset.v === 'l' ? 1 : -1);
       return;
     }
     if (b.dataset.v === 'top') { const top = controls.getPolarAngle() > 0.12; orbitBy(0, top ? 0.02 : ROOM_TILT); syncView(top); }   // podľa skutočného sklonu, nie podľa nápisu
@@ -637,10 +647,11 @@ function mount(host, api) {
     if (PH && PH.on && PH.has(id)) { phLive = false; anim = null; controls.enabled = false; PH.toPlace(id, { corners: unitCorners(u) }).then(() => { if (phOn()) photoLight(); }); }
     else if (still) { controls.target.copy(t); camera.position.copy(p); } else anim = { t0: performance.now(), dur: 900, step(k) { controls.target.lerpVectors(from.t, t, k); camera.position.lerpVectors(from.p, p, k); } };
     fadeTrees(niceTrees, true); size(); update();
+    const bk = host.querySelector('.c3r-back'); if (bk) bk.focus({ preventScroll: true });   // klávesnica a čítačka pokračujú v izbe, nie na začiatku stránky
   }
   function leaveRoom(done) {
     const id = roomId; if (mode !== 'room') return;
-    if (api.kit) api.kit(room.summary());
+    if (api.kit) api.kit(room.summary(), room.badCount());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
     if (phLive) { phLive = false; liveLight(); }   // z pohľadu zhora späť na zábery
     if (KITS) { room.clear(); crowd.hide(null); }   // uložená zostava sa vráti medzi ostatné v kempe
@@ -862,22 +873,26 @@ function mount(host, api) {
     dayUi.innerHTML = '<button type="button" class="c3-day-b" aria-expanded="false" aria-label="' + L('Tieň podľa hodiny') + '">' + ico('sun') + '<span>' + L('Tieň') + '</span></button>'
       + '<div class="c3-day-p" role="group" aria-label="' + L('Tieň podľa hodiny') + '" hidden><output></output><input type="range" min="0" max="' + (H.length - 1) + '" step="1" aria-label="' + L('Hodina dňa') + '"><button type="button" class="c3-day-x" aria-label="' + L('Zavrieť nastavenie času') + '">' + ico('close') + '</button><p></p></div>';
     if (sheetCtl.length) sheetCtl.push(dayUi);
+    const covered = () => mode !== 'room' && typeof api.cover === 'function' && !!api.cover();   // telefón so spodným listom: otvorený posúvač ide pod kapsulu termínu, v stĺpci vpravo by ho list zakryl
     const bt = dayUi.querySelector('.c3-day-b'), pn = dayUi.querySelector('.c3-day-p'), rg = pn.querySelector('input'), out = pn.querySelector('output'), tx = pn.querySelector('p');
     const near = (h) => H.reduce((b, q, i) => (Math.abs(q - h) < Math.abs(H[b] - h) ? i : b), 0);
-    const text = () => { const h = H[+rg.value], p = mode === 'room' && PH.place ? PH.shadeOf(PH.place, h) : null, z = PH.place && byId[PH.place] && byId[PH.place].unit === 'zone', s = (p == null ? L('Tieň v polovici júla') : z ? (p < 3 ? L('Miesto 10 × 10 m je celé na slnku (polovica júla)') : p > 97 ? L('Miesto 10 × 10 m je celé v tieni (polovica júla)') : L('V tieni je {n} % miesta 10 × 10 m (polovica júla)', { n: p }))   /* plocha: percento platí pre vzorové miesto 10 × 10 m, nie celú plochu */
+    const dayFor = () => PH.place || (UNITS.find((u) => u.sel) || {}).id || '';   // miesto, o ktorom hovorí veta pod posúvačom: v izbe a žiadosti zobrazené, nad mapou vybrané
+    const text = () => { const h = H[+rg.value], id = dayFor(), p = id ? PH.shadeOf(id, h) : null, z = id && byId[id] && byId[id].unit === 'zone', s = (p == null ? L('Tieň v polovici júla') : z ? (p < 3 ? L('Miesto 10 × 10 m je celé na slnku (polovica júla)') : p > 97 ? L('Miesto 10 × 10 m je celé v tieni (polovica júla)') : L('V tieni je {n} % miesta 10 × 10 m (polovica júla)', { n: p }))   /* plocha: percento platí pre vzorové miesto 10 × 10 m, nie celú plochu */
       : p < 3 ? L('Parcela je celá na slnku (polovica júla)') : p > 97 ? L('Parcela je celá v tieni (polovica júla)') : L('V tieni je {n} % parcely (polovica júla)', { n: p })).replace(/(\d) ([×m%])/g, '$1\u00a0$2').replace(/× /g, '×\u00a0');   // číslo a jednotka na jednom riadku (PL 320 px: „10“ a „m“ na dvoch)
-      out.textContent = hm(h); if (tx.textContent !== s) tx.textContent = s; rg.setAttribute('aria-valuetext', hm(h) + ', ' + s); };
+      out.textContent = hm(h); if (tx.textContent !== s) tx.textContent = s; rg.setAttribute('aria-valuetext', hm(h) + ', ' + s);
+      if (dayUi.parentNode === host) host.style.setProperty('--day-h', dayUi.offsetHeight + 'px'); };   // telefón: o toľko nižšie idú tlačidlá otáčania (veta má niekde dva riadky)
     const apply = () => { const h = H[+rg.value], q = sunAt(h); dayLast = h; text(); PH.setDay({ key: keyOf(h), el: q.el, az: q.az }).then((ok) => { if (ok && dayH !== h && !pn.hidden) { dayH = h; if (phOn()) photoLight(); } }, () => { tx.textContent = L('Tieň sa nepodarilo načítať. Skúste to znova.'); }); };
     const den = () => { if (bt.offsetWidth) dayUi.parentNode.style.setProperty('--den', bt.offsetWidth + 'px'); };   // šírka tlačidla (podľa jazyka): o toľko uhne nápoveda
-    const open = (on) => { pn.hidden = !on; bt.hidden = on; if (!on) den(); bt.setAttribute('aria-expanded', on ? 'true' : 'false'); dayUi.classList.toggle('on', on); if (on) { rg.value = near(dayLast); apply(); rg.focus({ preventScroll: true }); } else { dayH = null; PH.setDay(null); if (phOn()) photoLight(); bt.focus({ preventScroll: true }); } };
+    const open = (on) => { pn.hidden = !on; bt.hidden = on; if (!on) den(); bt.setAttribute('aria-expanded', on ? 'true' : 'false'); dayUi.classList.toggle('on', on); dayUi.sync(); if (on) { rg.value = near(dayLast); apply(); rg.focus({ preventScroll: true }); } else { dayH = null; PH.setDay(null); if (phOn()) photoLight(); bt.focus({ preventScroll: true }); } };
     bt.addEventListener('click', () => open(true)); pn.querySelector('.c3-day-x').addEventListener('click', () => open(false)); rg.addEventListener('input', apply);
-    dayUi.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pn.hidden) { e.stopPropagation(); e.preventDefault(); open(false); } });
+    dayUi.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pn.hidden) { e.stopPropagation(); e.preventDefault(); pn.querySelector('.c3-day-x').click(); } });   // Esc = krížik, stránka naň vráti hosťa k detailu
     dayUi.sync = () => {                   // každú snímku: správne miesto v stránke a text podľa miesta
-      const par = mode === 'room' ? host.querySelector('.c3r') : $('.c3-ctl'); if (dayUi.parentNode !== par) par.appendChild(dayUi);
+      if (!PH) { dayUi.hidden = true; return; }   // zábery sa nedajú použiť: nemá čo osvetľovať
+      const par = mode === 'room' ? host.querySelector('.c3r') : !pn.hidden && covered() ? host : $('.c3-ctl'); if (dayUi.parentNode !== par) par.appendChild(dayUi);
       // izba bez miesta na záber (Recepcia na telefóne: rám 332 px zaberie list so zostavou): ovládač by ležal cez záložky, tak sa skryje
       const cp = mode === 'room' && par.querySelector('.c3r-panel'), a = cp && dayUi.getBoundingClientRect(), b = cp && cp.getBoundingClientRect();
       dayUi.classList.toggle('cram', !!cp && a.height > 0 && b.height > 0 && a.bottom > b.top + 1 && a.top < b.bottom - 1 && a.right > b.left + 1 && a.left < b.right - 1);
-      const sig = +phOn() + mode + (PH.place || ''); if (sig === daySig) return; daySig = sig; dayUi.hidden = !phOn() || mode === 'walk'; den(); if (!pn.hidden) { text(); if (phOn()) photoLight(); }
+      const sig = +phOn() + mode + dayFor(); if (sig === daySig) return; daySig = sig; dayUi.hidden = !phOn() || mode === 'walk'; den(); if (!pn.hidden) { text(); if (phOn()) photoLight(); }
     };
     dayUi.set = (h) => { if (h == null) open(false); else { if (pn.hidden) open(true); rg.value = near(h); apply(); } };
   }
@@ -906,12 +921,19 @@ function mount(host, api) {
     if (Math.abs(fillK - want) < 0.005) { if (fillK !== want) { fillK = want; applyFill(); } return; }
     const k = fillK + (want - fillK) * Math.min(1, dt * 6); fillK = Math.abs(k - want) < 0.005 ? want : k; applyFill();
   }
+  /* záber sa sťahuje dlhšie než 0,4 s: malý oznam pod kapsulou termínu (otočenie, 2D a prelet k parcele na pomalej sieti vyzerali ako zaseknuté) */
+  const busyEl = document.createElement('p'); busyEl.className = 'c3-busy'; busyEl.setAttribute('role', 'status'); busyEl.hidden = true; host.appendChild(busyEl);
+  let busyAt = 0;
+  function syncBusy(now) {
+    if (!PH || !ready || !(PH.waiting || phBusy > 0)) { busyAt = 0; if (!busyEl.hidden) busyEl.hidden = true; return; }
+    if (!busyAt) busyAt = now; else if (busyEl.hidden && now - busyAt > 400) { busyEl.textContent = L('Načítavam záber…'); busyEl.hidden = false; }
+  }
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016), mdt = still ? 0 : dt; gov.tick(now - last); last = now; waterTick(mdt); streamTick(mdt);   // mdt: pri obmedzenom pohybe voda, oblaky a tráva stoja
     fillTick(dt);
-    if (dayUi) dayUi.sync(); syncTurn(); syncSheet();               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
+    if (dayUi) dayUi.sync(); syncTurn(); syncSheet(); syncBusy(now);               // tlačidlá otáčania zo záberov podľa stavu (mení sa aj ťahom a pri prechode do živých režimov), ovládače pod listom stránky skryté
     if (mode === 'walk') {
       if (fly) flyStep(dt);
       const k = walk.keys, fx = Math.sin(walk.yaw), fz = -Math.cos(walk.yaw);
@@ -1037,7 +1059,7 @@ function mount(host, api) {
   }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();
-  const view = { ok: true, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), focusUnit(id) { if (byId[id]) { showCard(id); flyTo(byId[id]); } }, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
+  const view = { ok: true, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), shade: (id) => (PH && PH.hours.length ? PH.hours.map((h) => [h, PH.shadeOf(id, h)]) : null), clearKit() { room.clear(); room.forget(); }, focusUnit(id) { if (byId[id]) { if (PH && ready) photoEnv(); showCard(id); flyTo(byId[id]); } }, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
     state: () => ({ mode, ready, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), tgt: controls.target.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0, photo: PH ? PH.state() : null, phLive }),
     destroy() { pause(); clearTimeout(envT);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky

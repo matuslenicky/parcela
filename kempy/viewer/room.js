@@ -70,7 +70,7 @@ export function createRoom(o) {
   host.appendChild(ui);
   const $ = (s) => ui.querySelector(s), tool = $('.c3r-tool'), cards = $('.c3r-cards'), tabsEl = $('.c3r-tabs'), subsEl = $('.c3r-subs'), panel = $('.c3r-panel');
   const say = (t) => { $('.c3r-say').textContent = ''; setTimeout(() => { $('.c3r-say').textContent = t; }, 30); };
-  const slim = matchMedia('(max-width: 400px)'), narrow = matchMedia('(max-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const slim = matchMedia('(max-width: 400px)'), narrow = matchMedia('(max-width: 760px), (orientation: portrait) and (max-width: 1024px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* katalóg na telefóne = spodný list s úchytom (apple-design): ťuknutím alebo ťahom sa zbalí na riadok záložiek a uvoľní pohľad na parcelu.
      Ťah ide 1:1 s prstom, za dorazom pruží, po pustení rozhodne premietnutý koniec pohybu; pružina (odozva 0,3 s) ide z aktuálnej polohy rýchlosťou prsta. */
@@ -117,7 +117,7 @@ export function createRoom(o) {
     it.obj = new THREE.Group(); it.obj.userData.item = it;
     const b = e.box, h = Math.max(0.3, Math.min(e.H || 1, 3.2));                // kým sa model načíta, stojí na mieste priesvitný hranol
     it.ghost = new THREE.Mesh(new THREE.BoxGeometry(b[2] - b[0], h, b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0x0a5bab, transparent: true, opacity: 0.22, depthWrite: false }));
-    it.ghost.position.set((b[0] + b[2]) / 2, h / 2 + (e.att === 'roof' ? 0 : 0), (b[1] + b[3]) / 2); it.obj.add(it.ghost);
+    it.ghost.position.set((b[0] + b[2]) / 2, h / 2, (b[1] + b[3]) / 2); it.obj.add(it.ghost);
     it.line = new THREE.Mesh(stripGeo(corners(e), 0.06), new THREE.MeshBasicMaterial({ color: C_IDLE.clone(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
     it.line.position.y = 0.03; it.line.renderOrder = 7; it.obj.add(it.line);
     it.fill = new THREE.Mesh(new THREE.PlaneGeometry(b[2] - b[0], b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0xd23b25, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
@@ -159,7 +159,7 @@ export function createRoom(o) {
       if (!free(1) && !free(-1)) free(1);                    // strana, na ktorej je miesto; inak pravá (dvere)
     } else { it = make(e); const ok = autoPlace(it); if (!ok) note(L('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
     select(it); changed(); say(L(P.zone ? '{n} pridané na miesto.' : '{n} pridané na parcelu.', { n: L(e.n) }));
-    if (tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
+    if (!it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }
   function changed() { dirty = true; o.shadows(); refresh(); save(); if (!$('.c3r-hint').classList.contains('warn')) hint(); }
@@ -366,13 +366,15 @@ export function createRoom(o) {
     trunks = trunksOf(CAMP, u.c, ang, P);
     active = true; ui.hidden = false; deco.visible = true; decorate();
     if (fresh) { sel = null; load(); }
-    tab = items.length ? 'kit' : 'auto'; renderTabs(); hint(); layout(); o.shadows();
+    const want = (!items.length && typeof api.roomTab === 'function' && api.roomTab()) || ['auto'];   // prázdna parcela: katalóg začne tým, s čím hosť príde
+    tab = items.length ? 'kit' : want[0]; sub = want[1] || ''; renderTabs(); hint(); layout(); o.shadows();
     return P;
   }
   function exit() { active = false; ui.hidden = true; deco.visible = false; sel = null; drag = null; camera.clearViewOffset(); items.forEach((it) => { it.line.material.opacity = 0; it.fill.visible = false; }); if (P) save(); }
   function clear() { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; P = null; sel = null; }
   return { enter, exit, clear, layout, dims, free, add, act, select: (i) => select(items[i]), get active() { return active; },
-    summary: () => items.map((it) => it.e.n),
+    summary: () => items.map((it) => it.e.n), badCount: () => (P ? (validate(), items.filter((it) => it.bad).length) : 0),
+    forget() { dirty = false; try { localStorage.removeItem(KEY); } catch (e) { /* bez úložiska nie je čo mazať */ } },   // nová rezervácia: zostava z predošlej sa neprenáša
     screenOf(i) { const it = items[i]; if (!it) return null; it.obj.updateWorldMatrix(true, false); const b = it.e.box, r = renderer.domElement.getBoundingClientRect();   // stred veci na obrazovke (skúšky)
       v3.set((b[0] + b[2]) / 2, 0.3, (b[1] + b[3]) / 2); it.obj.localToWorld(v3); v3.project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; },
     state: () => ({ active, parcel: P && P.id, trunks: trunks.length, tab, sel: sel ? sel.e.id : null, items: items.map((it) => ({ id: it.e.id, x: it.x, z: it.z, rot: +it.rot.toFixed(3), bad: it.bad, host: it.host ? it.host.e.id : null, loaded: !!it.model })) }),

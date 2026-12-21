@@ -298,7 +298,7 @@ export function createPhotos(o) {
     uSkyT: { value: new THREE.Vector3(1, 1, 1) }, uSunT: { value: new THREE.Vector3(1, 1, 1) }, uAll: { value: new THREE.Vector3(1, 1, 1) }, uOff0: { value: new THREE.Vector2() }, uOffA: { value: new THREE.Vector2() }, uOffB: { value: new THREE.Vector2() } };
   const offOf = (el, az) => [Math.sin(az) / Math.tan(el), -Math.cos(az) / Math.tan(el)];
   if (man.slnko) SU.uOff0.value.fromArray(offOf(man.slnko.el * D2R, man.slnko.az * D2R));
-  const tie = new Map(); let dayT = null, daySeq = 0, dayKey = null;
+  const tie = new Map(); let dayT = null, daySeq = 0;
   function tieLoad(name) {                // mapa tieňov (jedna zložka, 2–4 MB na karte); drží sa posledných šesť hodín
     let s = tie.get(name);
     if (!s) {
@@ -317,8 +317,7 @@ export function createPhotos(o) {
   function setDay(d) {
     if (!TI) return Promise.resolve(false); const my = ++daySeq, now = () => performance.now(), v3 = (u) => u.value.toArray();
     const go = (to) => { dayT = { t0: now(), dur: calm.matches ? 0 : 260, s0: SU.uSun.value, s1: to.sun, a: [v3(SU.uSkyT), v3(SU.uSunT), v3(SU.uAll)], b: to.tone }; };
-    if (!d) { dayKey = null; go({ sun: 0, tone: [v3(SU.uSkyT), v3(SU.uSunT), v3(SU.uAll)] }); return Promise.resolve(true); }
-    dayKey = d.key;
+    if (!d) { go({ sun: 0, tone: [v3(SU.uSkyT), v3(SU.uSunT), v3(SU.uAll)] }); return Promise.resolve(true); }
     return Promise.all([tieLoad('zaklad'), tieLoad('obloha'), tieLoad(d.key)]).then(([s0, sky, tx]) => {
       if (my !== daySeq) return false; SU.uS0.value = s0; SU.uSky.value = sky;
       const first = !SU.uSB.value || SU.uSun.value < 0.002, off = offOf(Math.max(d.el, 3 * D2R), d.az);
@@ -671,10 +670,17 @@ export function createPhotos(o) {
     get canTurn() { return st.t >= 1 ? !!st.P.top : st.P.ring.length > 1; },
     mesh: back, PL, has: (id) => !!PL[id],
     /* nastavenie času: hodiny, pre ktoré sú mapy tieňov (8.5 = 8:30), podiel tieňa na mieste v % a prepnutie */
-    hours: TI ? TI.hodiny.map((q) => Math.floor(q / 100) + (q % 100) / 60) : [], setDay, get day() { return dayKey; }, sunUniforms: SU, sunGLSL: SUN_GL,
+    hours: TI ? TI.hodiny.map((q) => Math.floor(q / 100) + (q % 100) / 60) : [], setDay, sunUniforms: SU, sunGLSL: SUN_GL,
     shadeOf(id, h) { const i = TI ? api.hours.indexOf(h) : -1, p = i >= 0 && TI.podiel && TI.podiel[id]; return p ? p[i] : null; },
-    /* načíta prehľad (výšky aj do pamäte procesora); false = fotky sa nedajú použiť, prehliadka ostane živá */
-    start() { return get(OV.name).then(() => { if (!cpuOf(OV)) throw new Error('výšky prehľadu'); st.on = true; back.visible = true; return true; }).catch((e) => { console.warn('fotky kempu:', e && e.message); return false; }); },
+    /* načíta prehľad (výšky aj do pamäte procesora); false = sieť zlyhala, dá sa to skúsiť znova; null = fotky sa v tomto prehliadači použiť nedajú
+       (stránka otvorená z disku: obraz sa nedá prečítať), prehliadka ostane živá */
+    start() {
+      return get(OV.name).then(() => {
+        try { if (!cpuOf(OV)) throw new Error('výšky prehľadu'); } catch (e) { console.warn('fotky kempu:', e && e.message); return null; }
+        st.on = true; back.visible = true; return true;
+      }, (e) => { console.warn('fotky kempu: záber prehľadu sa nenačítal', (e && e.message) || ''); return false; });
+    },
+    get waiting() { return !!st.wait; },                   // čaká sa na sťahovanie záberu
     /* susedné smery a záber zhora sa sťahujú až pri prvom dotyku plátna (prvé načítanie stránky ostáva ľahké) */
     warm() { if (st.on && !st.warm) { st.warm = true; preload(st.P, onCap(st.P, st.a) != null ? onCap(st.P, st.a) : nearestK(st.P, st.a)); } },
     show(on) { back.visible = !!on && st.on; if (!on) { st.tr = null; st.drag = null; st.tilt = null; } },
