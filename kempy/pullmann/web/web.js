@@ -1,10 +1,11 @@
 // Domovská stránka kempu: jazyk, úvodný let nad Slovenskom, rezervačný riadok, miesta, kemp a mapa okolia (tá sa načíta, až keď sa k nej hosť blíži)
+import { nacitaj } from './nacitaj.js';
 const J = document.documentElement, LANG = J.lang, NB = '\xa0', KLUD = matchMedia('(prefers-reduced-motion: reduce)').matches, TEL = matchMedia('(max-width: 899px)');
 const $ = (q, k = document) => k.querySelector(q), $$ = (q, k = document) => [...k.querySelectorAll(q)], medzi = (a, b, x) => Math.max(a, Math.min(b, x));
 const CESTA = J.dataset.cesta || '';                              // podstránky sú o priečinok hlbšie
 
 /* ---------- jazyk: slovenčina je priamo v stránke, ostatné sa dočítajú zo súboru ---------- */
-const TXT = await (await fetch(CESTA + 'txt/' + LANG + '.json')).json(), pocty = new Intl.PluralRules(LANG);
+const TXT = await nacitaj(CESTA + 'txt/' + LANG + '.json'), pocty = new Intl.PluralRules(LANG);
 export function t(k, v) { let s = TXT[k]; if (s === undefined) { console.warn('chýba text', k); return k; } if (typeof s === 'object') s = s[pocty.select(v.n)] ?? s.other; return v ? s.replace(/\{(\w+)\}/g, (_, m) => v[m] ?? '') : s; }
 if (LANG !== 'sk') { for (const e of $$('[data-t]')) e.textContent = t(e.dataset.t); for (const e of $$('[data-th]')) e.innerHTML = t(e.dataset.th); }
 const FIRMA = `<a href="https://matuslenicky.github.io/ml-marketing/" target="_blank" rel="noopener">${t('firma')}</a>`;      // meno firmy je len v kľúči firma (v tvare, aký veta potrebuje)
@@ -72,7 +73,7 @@ const okno = $('[data-okno]'); if (okno) {
   }
   /* let nad reliéfom ako video od mapy: prvá snímka je obrázok Slovenska, posledná okolie; keď sa nestihne načítať alebo na pomalom pripojení, priblížia sa len obrázky */
   let film = null; const pripravFilm = () => film ||= (async () => {
-    const n = navigator.connection; if (!('film' in sk.dataset) || n?.saveData || /2g|3g/.test(n?.effectiveType)) return null; const q = (await (await fetch(CESTA + 'mapa/projekcia.json')).json()).let, f = q[TEL.matches ? 'tel' : 'pc'], v = document.createElement('video');
+    const n = navigator.connection; if (!('film' in sk.dataset) || n?.saveData || /2g|3g/.test(n?.effectiveType)) return null; const q = (await nacitaj(CESTA + 'mapa/projekcia.json')).let, f = q[TEL.matches ? 'tel' : 'pc'], v = document.createElement('video');
     v.className = 'ob-let'; v.muted = v.playsInline = true; v.preload = 'auto'; v.width = f.w; v.height = f.h; v.setAttribute('aria-hidden', 'true'); v.src = CESTA + 'mapa/' + f.subor;
     if (!await Promise.race([new Promise((r) => { v.oncanplaythrough = () => r(true); v.onerror = () => r(false); }), new Promise((r) => setTimeout(r, 3500, false))])) { v.removeAttribute('src'); v.load(); return null; } ok.after(v); return { ...f, v, fps: q.fps };
   })().catch(() => null);
@@ -109,7 +110,7 @@ const okolie = $('#okolie'); let mapa = null; if (okolie) {
   addEventListener('popstate', async () => { if (mapa && !history.state?.mapa && (await mapa).jePlna() && !stala) { zoSpat = true; (await mapa).naplno(false); zoSpat = false; } }); addEventListener('hashchange', zAdresy); zAdresy();
 }
 /* ---------- miesta a ceny: zoznam vľavo, vybrané miesto s vlastnou zostavou vpravo ---------- */
-const KEMP = $('[data-miesta], [data-kemp]') ? await (await fetch(CESTA + 'data/kemp.json')).json() : null, eur = (n) => new Intl.NumberFormat(LANG, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n) + NB + '€';
+const KEMP = $('[data-miesta], [data-kemp]') ? await nacitaj(CESTA + 'data/kemp.json') : null, eur = (n) => new Intl.NumberFormat(LANG, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n) + NB + '€';
 const miesta = $('[data-miesta]'); if (miesta) {
   const C = KEMP.cennik; let akt = 'm', sam = Z.s && /stan|karavan|obytne/.test(Z.s) ? Z.s : 'karavan';
   /** celá cena za noc podľa cenníka: miesto, osoby, elektrina a daň; l = 1 v lete, 0 mimo leta */
@@ -152,7 +153,7 @@ const lista = $('[data-lista]'), uvodRez = $('.uvod [data-rezform]'); if (lista 
   const zaver = $('.zaver'), vid = new Set(); lista.hidden = false; new IntersectionObserver((z) => { for (const q of z) vid[q.isIntersecting ? 'add' : 'delete'](q.target); lista.classList.toggle('je', !vid.size && scrollY > 200); }).observe(uvodRez); new IntersectionObserver((z) => { for (const q of z) vid[q.isIntersecting ? 'add' : 'delete'](q.target); lista.classList.toggle('je', !vid.size && scrollY > 200); }).observe(zaver);
   const obnov = () => { for (const b of $$('[data-hod]', lista)) b.textContent = hodnoty[b.dataset.hod](); }; zmeny.add(obnov); obnov(); const naTermin = (e) => { if (Z.od && Z.do && !e.currentTarget.matches('button')) return; e.preventDefault(); scrollTo({ top: 0, behavior: KLUD ? 'auto' : 'smooth' }); setTimeout(() => $('[data-pole="termin"]', uvodRez).click(), KLUD ? 0 : 650); }; $('[data-lista-termin]', lista).addEventListener('click', naTermin); $('[data-lista-rez]', lista).addEventListener('click', naTermin);
 }
-$('.zdroje')?.addEventListener('toggle', async (e) => { const k = $('[data-fotky]', e.currentTarget); if (k.childElementCount) return; const [{ tipy }, { vylety }] = await Promise.all(['data/tipy.json', 'txt/vylety-' + LANG + '.json'].map(async (u) => (await fetch(CESTA + u)).json())), v = new Map(); for (const q of tipy) if (q.autor && !v.has(q.foto)) v.set(q.foto, [vylety[q.id].n, ...q.autor]); k.innerHTML = [...v.values()].map(([n, a, l, u, lu]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>: ${a}, <a href="${lu}" target="_blank" rel="license noopener">${l}</a>`).join('; '); }, { once: false });
+$('.zdroje')?.addEventListener('toggle', async (e) => { const k = $('[data-fotky]', e.currentTarget); if (k.childElementCount) return; const [{ tipy }, { vylety }] = await Promise.all(['data/tipy.json', 'txt/vylety-' + LANG + '.json'].map((u) => nacitaj(CESTA + u))), v = new Map(); for (const q of tipy) if (q.autor && !v.has(q.foto)) v.set(q.foto, [vylety[q.id].n, ...q.autor]); k.innerHTML = [...v.values()].map(([n, a, l, u, lu]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>: ${a}, <a href="${lu}" target="_blank" rel="license noopener">${l}</a>`).join('; '); }, { once: false });
 $('[data-tlac]')?.addEventListener('click', () => print());
 const menu = $('[data-menu]'); if (menu) { const daj = (a) => { J.classList.toggle('menu', a); menu.setAttribute('aria-expanded', String(a)); }; menu.addEventListener('click', () => daj(!J.classList.contains('menu'))); $('#menu').addEventListener('click', (e) => { if (e.target.closest('a')) daj(false); }); addEventListener('keydown', (e) => { if (e.key === 'Escape' && J.classList.contains('menu')) { daj(false); menu.focus(); } }); TEL.addEventListener('change', () => daj(false)); }
 addEventListener('scroll', () => $('.hlava')?.classList.toggle('dole', scrollY > 12), { passive: true });

@@ -1,5 +1,6 @@
 // Reliéf okolia: vyrenderovaný obraz položený späť na sieť terénu. V pokoji je to presne pôvodný obraz bod na bod,
 // pri pohybe sa dá jemne nakloniť (kopce sa posunú viac než údolie), preto pôsobí ako model na stole. Bez WebGL ostáva plochý obraz.
+import { nacitaj } from './nacitaj.js';
 const VS = `attribute vec3 p; uniform vec4 A, B, C, vid; uniform vec2 nak, hlb; uniform float z0; varying vec3 q;
 void main() { vec4 X = vec4(p, 1.); q = vec3(dot(A, X), dot(B, X), dot(C, X)); vec4 Y = vec4(p.xy + (p.z - z0) * nak, p.z, 1.); vec3 c = vec3(dot(A, Y), dot(B, Y), dot(C, Y));
   gl_Position = vec4(c.x * vid.x + c.z * vid.y, c.y * vid.z + c.z * vid.w, c.z * hlb.x + hlb.y, c.z); }`;
@@ -7,7 +8,7 @@ const FS = `precision highp float; varying vec3 q; uniform sampler2D t; uniform 
 void main() { vec2 u = (q.xy / q.z - vyr.xy) / vyr.zw; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) discard; gl_FragColor = vec4(texture2D(t, u, -.45).rgb, 1.); }`;
 
 /** obrázok dekódovaný mimo hlavného vlákna, aby pri nahrávaní do karty stránka nezamrzla */
-export const nacitajObraz = async (url) => { const o = await fetch(url); if (!o.ok) throw new Error(url); return createImageBitmap(await o.blob(), { colorSpaceConversion: 'none' }); };
+export const nacitajObraz = async (url) => createImageBitmap(await nacitaj(url, 'blob'), { colorSpaceConversion: 'none' });
 
 /** udaje = projekcia.json, vysky = Uint8Array mriežky okolia, obraz = sľub obrázka okolia, urovne = [{ n: zväčšenie, url: (x, y) => adresa }] dlaždice 512 px */
 export function vytvorRelief(platno, udaje, vysky, { obraz, urovne = [], naZmenu }) {

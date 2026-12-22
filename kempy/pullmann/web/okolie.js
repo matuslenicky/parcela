@@ -1,6 +1,7 @@
 // Okolie kempu na mape: vyrenderovaný reliéf, trasy položené na terén, atrakcie, zoznam a detail. Všetko sa dá prejsť aj klávesnicou cez zoznam.
 import { vytvorMapu } from './mapa/projekcia.js';
 import { nacitajObraz, vytvorRelief } from './relief.js';
+import { nacitaj } from './nacitaj.js';
 import { znak } from './znaky.js';
 
 const KLUD = matchMedia('(prefers-reduced-motion: reduce)'), BIKE = '#7a28cf', NB = '\xa0';
@@ -10,7 +11,7 @@ const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<':
 const medzi = (a, b, x) => Math.max(a, Math.min(b, x)), hladko = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 function rozbal(s) { const o = []; let i = 0, a = 0, b = 0; const n = () => { let v = 0, p = 0, c; do { c = s.charCodeAt(i++) - 63; v |= (c & 31) << p; p += 5; } while (c >= 32); return v & 1 ? ~(v >> 1) : v >> 1; }; while (i < s.length) { a += n(); b += n(); o.push([b / 1e5, a / 1e5]); } return o; }
-async function mriezka(url, w, h) { const im = await createImageBitmap(await (await fetch(url, { priority: 'low' })).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data, o = new Uint8Array(w * h); for (let i = 0; i < o.length; i++) o[i] = d[i * 4]; return o; }
+async function mriezka(url, w, h) { const im = await createImageBitmap(await nacitaj(url, 'blob', { priority: 'low' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data, o = new Uint8Array(w * h); for (let i = 0; i < o.length; i++) o[i] = d[i * 4]; return o; }
 
 /** plynulý prelet: oddiali sa, presunie a priblíži (van Wijk, Nuij 2003); a, b = {x, y, s}, sir = šírka plátna */
 function prelet(a, b, sir) {
@@ -23,7 +24,7 @@ function prelet(a, b, sir) {
 /** koren = prvok .okolie; t = prekladač, cesta = predpona adries, naRezervaciu(odkaz) doplní adresu rezervácie, adresa(id) zapíše výber do adresy */
 export async function otvorOkolie(koren, { t, jazyk, cesta = '', stala = false, naRezervaciu, adresa }) {
   const $ = (q) => koren.querySelector(q), mapaEl = $('.ok-mapa'), pr = $('.ok-relief'), pc = $('.ok-ciary'), vrstva = $('.ok-body'), panel = $('.ok-panel'), list = $('.ok-list'), obsah = $('.ok-obsah');
-  const t0 = performance.now(), json = async (u) => (await fetch(cesta + u)).json(), obraz = nacitajObraz(cesta + 'mapa/okolie.webp'), hotove = json('mapa/premietnute.json').catch(() => null), [udaje, data, nazvy, texty, cesty] = await Promise.all([json('mapa/projekcia.json'), json('data/tipy.json'), json('data/nazvy.json'), json('txt/vylety-' + jazyk + '.json'), json('data/cesty.json')]);
+  const t0 = performance.now(), json = (u) => nacitaj(cesta + u), obraz = nacitajObraz(cesta + 'mapa/okolie.webp'), hotove = json('mapa/premietnute.json').catch(() => null), [udaje, data, nazvy, texty, cesty] = await Promise.all([json('mapa/projekcia.json'), json('data/tipy.json'), json('data/nazvy.json'), json('txt/vylety-' + jazyk + '.json'), json('data/cesty.json')]);
   const O = udaje.okolie, V = O.vysky, P = O.P, Z0 = 160, KB = { x: udaje.kemp.okolie[0], y: udaje.kemp.okolie[1] }, vyskyS = mriezka(cesta + 'mapa/' + V.subor, V.w, V.h);
   const urovne = Object.entries(udaje.dlazdice?.urovne || {}).map(([z, u]) => ({ n: u.w / O.w, url: (x, y) => cesta + 'mapa/' + udaje.dlazdice.adresa.replace('{z}', z).replace('{x}', x).replace('{y}', y) }));
   const farba = (q) => q.typ === 'bicykel' ? BIKE : ZN[q.farba] || '#17694a';

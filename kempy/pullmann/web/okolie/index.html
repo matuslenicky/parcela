@@ -18,7 +18,7 @@
 <link rel="preload" href="../pismo/national-park.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../web.css">
 <script>(function(d,J){var q=new URLSearchParams(location.search),l=q.get('lang');try{l=l||localStorage.getItem('parcela-jazyk')}catch(e){}if(J.indexOf(l)<0)l='sk';d.lang=l;if(l!=='sk')d.classList.add('cakam');var p=document.createElement('link');p.rel='preload';p.as='fetch';p.crossOrigin='anonymous';p.href=(d.dataset.cesta||'')+'txt/'+l+'.json';document.head.appendChild(p);p=p.cloneNode();p.href='../txt/vylety-'+l+'.json';document.head.appendChild(p)})(document.documentElement,['sk','cs','en','de','pl'])</script>
-<script type="module" src="../web.js"></script>
+<link rel="modulepreload" href="../nacitaj.js"><script type="module" src="../web.js"></script>
 <link rel="modulepreload" href="../okolie.js"><link rel="modulepreload" href="../relief.js"><link rel="modulepreload" href="../znaky.js"><link rel="modulepreload" href="../mapa/projekcia.js">
 <link rel="preload" href="../data/tipy.json" as="fetch" crossorigin><link rel="preload" href="../data/nazvy.json" as="fetch" crossorigin><link rel="preload" href="../data/cesty.json" as="fetch" crossorigin><link rel="preload" href="../mapa/projekcia.json" as="fetch" crossorigin><link rel="preload" href="../mapa/premietnute.json" as="fetch" crossorigin><link rel="preload" href="../mapa/okolie.webp" as="fetch" crossorigin fetchpriority="low">
 <noscript><style>.s-mapou { height: auto; overflow: visible; } .s-mapou .okolie { display: none; }</style></noscript>
