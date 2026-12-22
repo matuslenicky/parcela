@@ -162,5 +162,6 @@
   "Potvrdené": ["Confirmed","Bestätigt","Potwierdzone","Potvrzeno"],
   "Kde presne budete na ploche stáť, vám ukáže recepcia pri príchode.": ["Reception will show you exactly where to stay in the area when you arrive.","Wo genau Sie auf der Fläche stehen, zeigt Ihnen die Rezeption bei der Ankunft.","Gdzie dokładnie staniesz na polu, pokaże recepcja po przyjeździe.","Kde přesně budete na ploše stát, vám ukáže recepce při příjezdu."],
   "Zariadiť v 3D": ["Set up in 3D","In 3D einrichten","Urządź w 3D","Zařídit ve 3D"],
-  "Bazén": ["Pool","Pool","Basen","Bazén"]
+  "Bazén": ["Pool","Pool","Basen","Bazén"],
+  "Tento termín je plný": ["Fully booked for these dates","Zu diesem Termin ausgebucht","W tym terminie brak wolnych miejsc","Tento termín je plný"]
 }

@@ -25,6 +25,8 @@ node ~/.claude/skills/web-audit/scripts/audit.js index.html <výstup>
 - `kempy/build-demo.js <kemp>` z tých istých dát vyrobí ukážku rezervácie pre konkrétny kemp (`kempy/<kemp>/index.html`) zo šablóny `kempy/demo-template.html`.
 - Údaje a plány konkrétnych kempov (`kempy/*/`) sa do repozitára nedávajú.
 - Jazyky stránky pre hostí (šablóna `kempy/demo-template-app.html`, Pullmann): SK, CS, EN, DE, PL. Prepínač v hlavičke, odkaz `?lang=cs|en|de|pl`, voľba sa pamätá v prehliadači.
+- Rozloženie stránky pre hostí (`kempy/demo-template-app.html`) je schválené 22. 12. 2026, bez výslovného pokynu sa neprerába. Mapa nad kartou ukazuje vždy celý kemp: `viewer/fotky.js` (`wholeWin`) ho sám prispôsobí voľnej časti plátna, čísla miest a značky budov kreslí stránka (`marksTick`, údaje `popisy` v `camp.json`), na telefóne v plnom rozlíšení displeja.
+- Slovník jazyka nesie číslo verzie (`PARCELA_V`) a mapa odtlačok v adrese; keď prehliadač spojí starú stránku s novým slovníkom, stránka sa raz načíta znova.
   - Zdrojom je slovenský text; preklady sú v `kempy/i18n/*.json` (stránka, 3D prehliadka, katalóg vecí) a texty konkrétneho kempu v `kempy/<kemp>/i18n*.json`, formát `"slovenský text": ["en", "de", "pl", "cs"]`.
   - `build-demo.js` slovníky spojí do stránky a zastaví sa, ak chýba preklad, nesedia `{premenné}` alebo počet tvarov pri kľúčoch s `|` (EN a DE 2, PL a CS 3).
   - Text, ktorý v slovníku chýba, ostane po slovensky a stránka ho zapíše do `window.PARCELA_MISS`.

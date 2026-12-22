@@ -433,7 +433,7 @@ export function createPhotos(o) {
     if (st.P.ov) {
       const v = view || viewNow(), c = cropOf(v), h = seen(), a = c.u0 * F, b = c.u1 * F - vw.cw, d = (1 - c.v1) * F, e = (1 - c.v0) * F - h, m = MUST && wholeWin(v, F);
       /* kemp je na plátne menší než voľná časť (nízky pás nad listom): v tom smere sa neposúva, miesta sú v strede */
-      return { x: b >= a ? clamp(x, a, b) : clamp(m ? m.uc * F - fcx() : (a + b) / 2, 0, Math.max(0, F - vw.cw)), y: e >= d ? clamp(y, d, e) : clamp(m ? (1 - m.vc) * F - fcy() : (d + e) / 2, 0, Math.max(0, F - h)) };
+      return { x: b >= a + 1 ? clamp(x, a, b) : clamp(m ? m.uc * F - fcx() : (a + b) / 2, 0, Math.max(0, F - vw.cw)), y: e >= d + 1 ? clamp(y, d, e) : clamp(m ? (1 - m.vc) * F - fcy() : (d + e) / 2, 0, Math.max(0, F - h)) };
     }
     const b = bare(); return { x: clamp(x, -b.x0, Math.max(-b.x0, F - b.x1)), y: clamp(y, -b.y0, Math.max(-b.y0, F - b.y1)) };
   }
@@ -502,7 +502,8 @@ export function createPhotos(o) {
     const P = st.P;
     if (!P.ov && st.fit) {                // iná veľkosť plátna alebo voľnej časti: miesto sa znova zmestí
       const sig = Math.round(vw.fr.x1 - vw.fr.x0) + 'x' + Math.round(vw.fr.y1 - vw.fr.y0);
-      if (sig !== st.size) { const f0 = st.fit; st.size = sig; st.fit = placeFit(P, st.corners); if (f0) st.F *= st.fit / f0; }
+      if (sig !== st.size) { const f0 = st.fit; st.size = sig; st.fit = placeFit(P, st.corners); if (f0) st.F = st.zoomed ? st.F * st.fit / f0 : st.fit; }   // po zavretí klávesnice sa miesto vráti presne tam, kde bolo
+      else if (!st.tr) st.zoomed = st.F > Math.max(st.fit, limits(viewNow())[0]) * 1.02;
     }
     /* celý kemp na obraze a zmenila sa voľná časť (list sa stiahol alebo narástol, telefón sa otočil): mapa sa sama prispôsobí, aby boli vždy vidieť všetky miesta */
     if (P.ov && MUST && st.whole && !st.drag && !st.tilt && !st.wait) {
