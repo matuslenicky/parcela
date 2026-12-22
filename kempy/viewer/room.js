@@ -29,6 +29,11 @@ function stripGeo(pts, w) {           // obrys vo forme pásu na zemi
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
+function frameGeo(b, m, w) {           // rámik rovnakej hrúbky okolo pôdorysu veci (m = odstup, w = hrúbka v metroch)
+  const q = (d) => [[b[0] - d, b[1] - d], [b[2] + d, b[1] - d], [b[2] + d, b[3] + d], [b[0] - d, b[3] + d]], g = new THREE.BufferGeometry(), idx = [];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(i, j, i + 4, j, j + 4, i + 4); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...q(m + w), ...q(m)].flatMap((p) => [p[0], 0, p[1]]), 3)); g.setIndex(idx); return g;
+}
 let aoTex = null;
 function contactShadow(e) {           // mäkký tieň pod vecou (kontakt so zemou): zaoblený obdĺžnik, tmavší pod stredom, za obrysom sa stratí
   if (!aoTex) {
@@ -61,7 +66,7 @@ export function createRoom(o) {
   const EASY = !!(api && api.simple);
   const ui = document.createElement('div'); ui.className = 'c3r'; ui.hidden = true;
   ui.innerHTML = EASY
-    ? '<div class="c3r-panel"><h2 tabindex="-1"></h2><p class="c3r-tip">' + L(touch ? 'Ťuknite na vec, prstom ju potom posuniete.' : 'Kliknite na vec, myšou ju potom posuniete.') + '</p><div class="c3r-cards"></div>'
+    ? '<div class="c3r-panel"><h2 tabindex="-1"></h2><p class="c3r-tip">' + L('Len si vyskúšate, či sa vaše veci zmestia.') + '</p><div class="c3r-cards"></div>'
       + '<div class="c3r-ft"><button type="button" class="btn btn-go c3r-done">' + L('Hotovo') + '</button></div></div>'
       + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><button type="button" data-a="rotr">' + ico('rotr') + '<span></span></button><button type="button" data-a="bin">' + ico('bin') + '<span></span></button><button type="button" data-a="undo">' + ico('undo') + '<span>' + L('Vrátiť späť') + '</span></button></div>'
       + '<p class="c3r-hint" role="status"></p><p class="sr c3r-say" role="status"></p>'
@@ -124,8 +129,8 @@ export function createRoom(o) {
     const b = e.box, h = Math.max(0.3, Math.min(e.H || 1, 3.2));                // kým sa model načíta, stojí na mieste priesvitný hranol
     it.ghost = new THREE.Mesh(new THREE.BoxGeometry(b[2] - b[0], h, b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0x0a5bab, transparent: true, opacity: 0.22, depthWrite: false }));
     it.ghost.position.set((b[0] + b[2]) / 2, h / 2, (b[1] + b[3]) / 2); it.obj.add(it.ghost);
-    it.line = new THREE.Mesh(stripGeo(EASY ? corners({ box: [b[0] - 0.15, b[1] - 0.15, b[2] + 0.15, b[3] + 0.15] }) : corners(e), EASY ? 0.07 : 0.06), new THREE.MeshBasicMaterial({ color: C_IDLE.clone(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
-    it.line.position.y = 0.03; it.line.renderOrder = 7; it.obj.add(it.line);
+    it.line = new THREE.Mesh(EASY ? frameGeo(b, 0.08, 0.13) : stripGeo(corners(e), 0.06), new THREE.MeshBasicMaterial(EASY ? { color: C_OK.clone(), side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false } : { color: C_IDLE.clone(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
+    it.line.position.y = 0.03; it.line.renderOrder = EASY ? -10 : 7; it.obj.add(it.line);   // EASY: obrys sa nakreslí na záber pred vecami, tráva z výškovej mapy ho neskryje a veci ho prekryjú
     it.fill = new THREE.Mesh(new THREE.PlaneGeometry(b[2] - b[0], b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0xd23b25, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
     it.fill.rotation.x = -Math.PI / 2; it.fill.position.set((b[0] + b[2]) / 2, 0.025, (b[1] + b[3]) / 2); it.fill.renderOrder = 6; it.fill.visible = false; it.obj.add(it.fill);   // červená plocha pod vecou, ktorá sa nezmestí
     (it.host ? it.host.obj : G).add(it.obj); seat(it);
@@ -241,7 +246,7 @@ export function createRoom(o) {
   function refresh() {
     if (!P) return;
     const ok = validate(), bad = items.filter((it) => it.bad).length, used = items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
-    items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : EASY ? 0 : 0.55; it.fill.visible = !!it.bad; });
+    items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; if (EASY) it.line.visible = it.bad ? true : it === sel; it.fill.visible = !!it.bad; });
     tool.hidden = !sel && !undo;
     if (EASY) {                          // tlačidlá hovoria, ktorej veci sa týkajú
       tool.querySelectorAll('button').forEach((b) => { const a = b.dataset.a; b.hidden = a === 'undo' ? !!sel || !undo : !sel; if (sel && a !== 'undo') b.lastChild.textContent = L(a === 'bin' ? 'Odobrať {n}' : 'Otočiť {n}', { n: api.kind(sel.e.id) }); });

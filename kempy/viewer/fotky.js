@@ -410,8 +410,17 @@ export function createPhotos(o) {
     return { u0: clamp(u0, 0, 1), u1: clamp(u1, 0, 1), v0: clamp(v0, 0, 1), v1: clamp(v1, 0, 1) };
   }
   const seen = () => (vw.fr.under ? Math.min(vw.ch, vw.fr.y1 + 8) : vw.ch);   // výška plátna, ktorú nekryje list stránky
+  /* celý kemp naraz (22. 12. 2026, snímka z iPhonu: M21 aj s cenou skončila pod listom): všetky miesta (o.must) sa zmestia do časti plátna, ktorú list nekryje,
+     hore je pás na bublinu s cenou. Vráti stranu obrazu a bod obrazu, ktorý patrí do stredu voľnej časti. */
+  const TOPPAD = 34, SIDEPAD = 10, MUST = o.must && o.must.length ? o.must : null;
+  function wholeWin(v, F0) {
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const p = new THREE.Vector3();
+    MUST.forEach((q) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); });
+    const h = seen(), F = F0 || Math.min((vw.cw - 2 * SIDEPAD) / Math.max(1e-4, u1 - u0), Math.max(60, h - TOPPAD - 14) / Math.max(1e-4, v1 - v0));
+    return { F, uc: (u0 + u1) / 2 + (fcx() - vw.cw / 2) / F, vc: (v0 + v1) / 2 - (fcy() - (TOPPAD + h - 14) / 2) / F };
+  }
   function limits(v) {                  // najmenšia a najväčšia strana obrazu na plátne
-    if (st.P.ov) { const c = cropOf(v), lo = Math.max(vw.cw / (c.u1 - c.u0), seen() / (c.v1 - c.v0)); return [lo, Math.max(lo * 1.4, (v.tres || OV.tres) * 1.6 / dpr())]; }
+    if (st.P.ov) { const c = cropOf(v), cover = Math.max(vw.cw / (c.u1 - c.u0), seen() / (c.v1 - c.v0)), lo = MUST ? Math.max(vw.cw, seen(), Math.min(cover, wholeWin(v).F)) : cover; return [lo, Math.max(lo * 1.4, (v.tres || OV.tres) * 1.6 / Math.min(2, dpr()))]; }
     /* miesto: záber vždy pokryje celú viditeľnú časť plátna, okraj sa nikdy nedopĺňa (22. 12. 2026: roztiahnuté pixely po stranách) */
     const f = st.fit || 1000, b = bare(), lo = Math.max(b.x1 - b.x0, b.y1 - b.y0);
     return [lo, Math.max(lo * 1.6, f * 1.25, Math.min(f * 2.6, 1440 * 2.4 / dpr()))];
@@ -421,7 +430,11 @@ export function createPhotos(o) {
   /* výrez: obraz pokryje celé plátno, ak je dosť veľký; inak aspoň voľnú časť; inak je v jej strede */
   function windowOf(F, uc, vc, view) {
     let x = uc * F - fcx(), y = (1 - vc) * F - fcy();
-    if (st.P.ov) { const c = cropOf(view || viewNow()), h = seen(); return { x: clamp(x, c.u0 * F, Math.max(c.u0 * F, c.u1 * F - vw.cw)), y: clamp(y, (1 - c.v1) * F, Math.max((1 - c.v1) * F, (1 - c.v0) * F - h)) }; }
+    if (st.P.ov) {
+      const v = view || viewNow(), c = cropOf(v), h = seen(), a = c.u0 * F, b = c.u1 * F - vw.cw, d = (1 - c.v1) * F, e = (1 - c.v0) * F - h, m = MUST && wholeWin(v, F);
+      /* kemp je na plátne menší než voľná časť (nízky pás nad listom): v tom smere sa neposúva, miesta sú v strede */
+      return { x: b >= a ? clamp(x, a, b) : clamp(m ? m.uc * F - fcx() : (a + b) / 2, 0, Math.max(0, F - vw.cw)), y: e >= d ? clamp(y, d, e) : clamp(m ? (1 - m.vc) * F - fcy() : (d + e) / 2, 0, Math.max(0, F - h)) };
+    }
     const b = bare(); return { x: clamp(x, -b.x0, Math.max(-b.x0, F - b.x1)), y: clamp(y, -b.y0, Math.max(-b.y0, F - b.y1)) };
   }
   function settle(v) {                  // obmedzenia priblíženia a posunu; (uc, vc) podľa skutočného výrezu
@@ -490,6 +503,11 @@ export function createPhotos(o) {
     if (!P.ov && st.fit) {                // iná veľkosť plátna alebo voľnej časti: miesto sa znova zmestí
       const sig = Math.round(vw.fr.x1 - vw.fr.x0) + 'x' + Math.round(vw.fr.y1 - vw.fr.y0);
       if (sig !== st.size) { const f0 = st.fit; st.size = sig; st.fit = placeFit(P, st.corners); if (f0) st.F *= st.fit / f0; }
+    }
+    /* celý kemp na obraze a zmenila sa voľná časť (list sa stiahol alebo narástol, telefón sa otočil): mapa sa sama prispôsobí, aby boli vždy vidieť všetky miesta */
+    if (P.ov && MUST && st.whole && !st.drag && !st.tilt && !st.wait) {
+      const sig = Math.round(vw.cw) + 'x' + Math.round(seen());
+      if (sig !== st.wsize && !(st.tr && !st.tr.goal)) { const was = +String(st.wsize || '').split('x')[1] || 0, near = !was || Math.abs(was - seen()) < 60; st.wsize = sig; const v = viewNow(), f = wholeWin(v, limits(v)[0]); winTo(f.F, f.uc, f.vc, near, 320); }   // malý posun (list pod prstom) hneď, veľký plynulo
     }
     if (!st.tr && !st.drag && !st.tilt && between() && (!st.wait || now > late)) land();   // obraz v pokoji medzi zábermi: dobehne na najbližší presný
     const T = st.tr;
@@ -703,18 +721,18 @@ export function createPhotos(o) {
     frameOverview(pts, opt = {}) {
       measure(); st.all = opt.all || pts;
       if (!st.P.ov) { api.toOverview(pts, opt); return; }
-      const f = fitPoints(viewNow(), pts, opt.pad != null ? opt.pad : 14);
+      const whole = opt.wide && MUST, f = whole ? wholeWin(viewNow(), limits(viewNow())[0]) : fitPoints(viewNow(), pts, opt.pad != null ? opt.pad : 14);
       let F = opt.wide ? 0 : f.F * (opt.zoom || 1); if (opt.atLeast) F = Math.max(F, st.F);
-      winTo(F, f.uc, f.vc, !!opt.jump, opt.dur || 700);
+      st.whole = !!whole; st.wsize = Math.round(vw.cw) + 'x' + Math.round(seen()); winTo(F, f.uc, f.vc, !!opt.jump, opt.dur || 700);
     },
     /* posun prehľadu tak, aby bod (x, z) bol v strede voľnej časti; priblíženie ostáva */
     /* vybrané miesto c s rohmi pts: keď ho vo výreze (aj v tom, ku ktorému sa mapa práve hýbe) nie je celé vidieť s bublinou nad ním, mapa sa k nemu posunie; priblíženie ostáva */
     reach(c, pts, jump) {
       if (!st.on || !st.P.ov) return; measure(); const g = (st.tr && st.tr.goal) || st, v = viewNow(), w = windowOf(g.F, g.uc, g.vc, v), uv = (q) => uvOf(v, new THREE.Vector3(q[0], 0, q[1])), at = (q) => { const [u, z] = uv(q); return [u * g.F - w.x, (1 - z) * g.F - w.y]; };
-      if (at(c)[1] > 56 && pts.map(at).every(([x, y]) => x > 0 && x < vw.cw && y < vw.fr.y1 + 4)) return;
-      const [u, z] = uv(c); winTo(g.F, u, z, jump, 450);
+      if (at(c)[1] > (vw.fr.under ? 46 : 56) && pts.map(at).every(([x, y]) => x > 0 && x < vw.cw && y < vw.fr.y1 + 4)) return;
+      const [u, z] = uv(c); st.whole = false; winTo(g.F, u, z, jump, 450);
     },
-    panOverview(x, z, jump) { if (!st.P.ov) return; measure(); const [u, v] = uvOf(viewNow(), new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
+    panOverview(x, z, jump) { if (!st.P.ov) return; st.whole = false; measure(); const [u, v] = uvOf(viewNow(), new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
     /* miesto: prelet k jeho záberu. opt.corners = rohy miesta [[x, z], …], opt.k = konkrétny pohľad, opt.a = pohľad najbližšie k azimutu.
        Z otočeného prehľadu ostane smer (najbližší záber miesta), z pohľadu zhora sa ide na miesto tiež zhora. */
     toPlace(id, opt = {}) {
@@ -758,9 +776,9 @@ export function createPhotos(o) {
       st.back = { P, t: performance.now(), st: { P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc, fit: st.fit, corners: st.corners } };
       const top = o.t >= 1 && !!OVR.top;
       Object.assign(st, { P: OVR, a: top ? o.a : angOf(OVR, nearestK(OVR, o.a)), t: top ? 1 : 0, drag: null, tilt: null, tr: null }); st.k = nearestK(OVR, st.a);
-      const v = viewNow(), oc = capNow(), f = fitPoints(v, pts, 14), [u, q] = uvOf(v, P.c), pf = fitPoints(v, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
+      const v = viewNow(), oc = capNow(), f = opt.wide && MUST ? wholeWin(v, limits(v)[0]) : fitPoints(v, pts, 14), [u, q] = uvOf(v, P.c), pf = fitPoints(v, corners(P, st.corners).map((p) => [p.x, p.z]), 14);
       st.F = Math.min(pf.F * 0.45, limits(v)[1]); st.uc = u; st.vc = q; settle(v); const midS = { F: st.F, uc: st.uc, vc: st.vc };
-      st.F = opt.wide ? 0 : f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(v); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS);
+      st.F = opt.wide ? 0 : f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(v); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS); st.whole = !!(opt.wide && MUST); st.wsize = Math.round(vw.cw) + 'x' + Math.round(seen());
       if (opt.jump || calm.matches) { Object.assign(st, end); return; }
       const go = () => { cut(() => { st.tr = null; Object.assign(st, midS); }); winTo(end.F, end.uc, end.vc, false, 520); };
       if (have(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); get(oc.name).then(go, go); }
@@ -785,18 +803,18 @@ export function createPhotos(o) {
     /* plus a mínus: priblíženie s bodom at = [x, z] v strede voľnej časti; ďalšie ťuknutie počas pohybu pokračuje od cieľa */
     zoomTo(f, at) {
       if (!st.on || !st.P.ov || (st.tr && !st.tr.goal)) return; measure(); const v = viewNow(), [lo, hi] = limits(v), g = st.tr ? st.tr.goal : st, [u, q] = at ? uvOf(v, new THREE.Vector3(at[0], 0, at[1])) : [g.uc, g.vc];
-      winTo(clamp(g.F * f, lo, hi), u, q, false, 280);
+      st.whole = false; winTo(clamp(g.F * f, lo, hi), u, q, false, 280);
     },
     front: (id) => { const P = PL[id]; return get(P.caps[P.ring.includes(0) ? 0 : P.ring[0]].name); },   // záber miesta spredu, dopredu do pamäte
     get busy() { return api.moving || !!dayT; }, get turning() { return !!st.wait || !!st.drag || !!st.tilt || (!!st.tr && !st.tr.goal); },
     zoom(f, cx, cy) {                    // priblíženie okolo bodu plátna (css px); bez bodu okolo stredu voľnej časti
-      if (!st.on || st.tr) return; measure();
+      if (!st.on || st.tr) return; st.whole = false; measure();
       const px = cx != null ? cx : fcx(), py = cy != null ? cy : fcy(), w = windowOf(st.F, st.uc, st.vc), v0 = viewNow();
       const u = (w.x + px) / st.F, v = 1 - (w.y + py) / st.F, [lo, hi] = limits(v0), F = clamp(st.F * f, lo, hi);
       st.F = F; st.uc = (u * F - px + fcx()) / F; st.vc = 1 - ((1 - v) * F - py + fcy()) / F; settle(v0);
       if (st.drag) st.drag.A = anchor(); if (st.tilt) st.tilt.A = anchor();
     },
-    pan(dx, dy) { if (!st.on || st.tr || !st.P.ov) return; measure(); st.uc -= dx / st.F; st.vc += dy / st.F; settle(); if (st.drag) st.drag.A = anchor(); if (st.tilt) st.tilt.A = anchor(); },
+    pan(dx, dy) { if (!st.on || st.tr || !st.P.ov) return; st.whole = false; measure(); st.uc -= dx / st.F; st.vc += dy / st.F; settle(); if (st.drag) st.drag.A = anchor(); if (st.tilt) st.tilt.A = anchor(); },
     /* ťuk: bod na zemi pod prstom a bod na povrchu (strecha, koruna) podľa mapy výšok záberu prehľadu, ktorý je na obraze */
     hit(clientX, clientY) {
       const r = canvas.getBoundingClientRect(), ndc = new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
@@ -854,10 +872,10 @@ export function createPhotos(o) {
     /* celý kemp spredu, nič nie je priblížené ani otočené: tlačidlo „Celý kemp“ vtedy netreba */
     get home() { if (!st.P.ov || st.t > 0 || onCap(st.P, st.a) !== 0) return false; measure(); return st.F < limits(viewNow())[0] * 1.04; },
     /* „Celý kemp“: späť na najširší záber spredu */
-    goHome(pts) {
+    goHome(pts, opt = {}) {
       if (!st.on || !st.P.ov) return; measure(); st.all = pts;
-      if (st.t <= 0 && onCap(OVR, st.a) === 0) { api.frameOverview(pts); return; }
-      cut(() => { Object.assign(st, { tr: null, drag: null, tilt: null, wait: 0, t: 0, k: 0, a: angOf(OVR, 0) }); st.seq++; const v = viewNow(), f = fitPoints(v, pts, 14); st.F = f.F; st.uc = f.uc; st.vc = f.vc; settle(v); });
+      if (st.t <= 0 && onCap(OVR, st.a) === 0) { api.frameOverview(pts, opt); return; }
+      cut(() => { Object.assign(st, { tr: null, drag: null, tilt: null, wait: 0, t: 0, k: 0, a: angOf(OVR, 0) }); st.seq++; const v = viewNow(), f = opt.wide && MUST ? wholeWin(v, limits(v)[0]) : fitPoints(v, pts, 14); st.F = f.F; st.uc = f.uc; st.vc = f.vc; settle(v); st.whole = !!(opt.wide && MUST); st.wsize = Math.round(vw.cw) + 'x' + Math.round(seen()); });
     },
     /* pre skúšky: prehľad = povolený výrez, miesto = či záber naozaj kryje celú viditeľnú časť plátna */
     crop: () => { measure(); const v = viewNow(); if (!st.P.ov) { const w = windowOf(st.F, st.uc, st.vc), b = bare(); return { ok: w.x + b.x0 > -1 && w.x + b.x1 < st.F + 1 && w.y + b.y0 > -1 && w.y + b.y1 < st.F + 1, F: st.F, fit: st.fit }; } const c = cropOf(v), w = windowOf(st.F, st.uc, st.vc, v); return { ...c, F: st.F, lo: limits(v)[0], u: [w.x / st.F, (w.x + vw.cw) / st.F], v: [1 - (w.y + seen()) / st.F, 1 - w.y / st.F] }; },

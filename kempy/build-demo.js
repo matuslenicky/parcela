@@ -62,7 +62,7 @@ const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[
 // stránka s panelom (flow 'app') je vždy biela, tmavý režim nemá: farba značky je len na znaku v hlavičke
 // kemp so svojím webom (camp.json: web = { cesta, logo, w, h, ikona }): v hlavičke rezervácie je jeho logo, vedie na web v jazyku hosťa (len jazyky, ktoré web naozaj má) a ikona stránky je tá istá
 const WEB = camp.web && fs.existsSync(path.join(dir, camp.web.logo)) ? camp.web : null;
-const LOGO = WEB && `<a class="brand" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"></a>`;
+const LOGO = WEB && `<a class="brand logo" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"><span class="brand-t"><small>Ukážka, nie oficiálna stránka kempu</small></span></a>`;
 // náhľad odkazu vo WhatsApp, Messengeri a e-maile: nahlad.jpg (1200 × 630) vedľa stránky, inak bez obrázka
 const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://matuslenicky.github.io/parcela/kempy/' + slug + '/' : '';
 RAW.OG = OG ? ['og:type|website', 'og:url|' + OG, 'og:title|' + camp.name + ' – rezervácia miesta v 3D (ukážka)', 'og:description|Vyberte si parcelu priamo v 3D kempe a hneď uvidíte cenu. Ukážka návrhu, nie oficiálna stránka kempu.', 'og:image|' + OG + 'nahlad.jpg', 'og:image:width|1200', 'og:image:height|630']
@@ -73,14 +73,15 @@ function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const data = {};
 for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
 if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), stránke stačia zmerané údaje o miestach
-  for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX', 'place', 'dates', 'payNote', 'rule', 'links', 'notice', 'payStep']) delete data[k];
-  data.credit = camp.credit; data.site = SITE;
+  for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX']) delete data[k];
+  // budovy na mape (camp.json popisy: [názov, meno budovy, plochy alebo bazéna, alebo bod]): stránke stačí stred obrysu
+  const outline = (n) => (Array.isArray(n) ? [n] : ([].concat(camp.buildings, camp.areas, camp.pools || [], camp.boxes || []).find((b) => b.name === n && b.pts) || {}).pts);
+  if (camp.popisy) data.popisy = camp.popisy.map(([t, n]) => [t, outline(n)]).filter((x) => x[1]).map(([t, q]) => { const m = (i) => { const v = q.map((p) => p[i]); return Math.round((Math.min(...v) + Math.max(...v)) / 2); }; return [t, m(0), m(1)]; });
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
-  // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), druhy = ako sa vec volá v karte miesta („karavan, stôl, gril“)
-  const kf = path.join(__dirname, 'zostavy.json');
+  // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), zostavy = pre ktoré miesta je hotový obrázok (fotky/z, kempy/foto/zostavy.cjs)
+  const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');
   if (fs.existsSync(kf)) { data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//']; }
-  const KIND = { auto: 'Auto', obytne: 'Obytné auto', stan: 'Stan' }, IDS = { lounger: 'Ležadlo', loungers2: 'Ležadlá', hammock: 'Hojdacia sieť' };
-  data.druhy = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, 'viewer', 'catalog.json'), 'utf8')).map((e) => [e.id, IDS[e.id] || (e.sub === 'Karavan' ? 'Karavan' : KIND[e.tab]) || e.sub]));
+  if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
   const vf = path.join(dir, 'fotky', 'z', 'vybava.json'); if (fs.existsSync(vf)) data.vybava = JSON.parse(fs.readFileSync(vf, 'utf8'));   // čo sa k vzorovej zostave na ktoré miesto už nezmestí (kempy/foto/vybava.cjs)
   if (WEB) data.web = { cesta: WEB.cesta, jazyky: ['en', 'de', 'pl', 'cs'].filter((l) => fs.existsSync(path.join(dir, WEB.cesta, l, 'index.html'))) };
   // obsadenosť po nociach zhodná s ukážkou Recepcie (súbor vyrába Recepcia); keď chýba, stránka si vzorovú obsadenosť dopočíta
@@ -89,7 +90,8 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
 
 const jpg = path.join(dir, 'render_3d.jpg');
 const render = fs.existsSync(jpg) ? 'data:image/jpeg;base64,' + fs.readFileSync(jpg).toString('base64') : '';
-// úvodná plocha: záber kempu orezaný ako mapa (fotky/uvod.webp, na telefón uvod-m.webp), záber zo živej 3D prehliadky (hero.webp) alebo render z Blenderu
+// úvodná plocha: záber zo živej 3D prehliadky (hero.webp, na telefón hero-m.webp), inak render z Blenderu
+// stránka s panelom (flow 'app') má vlastný záber orezaný presne ako mapa, ktorá ho vystrieda (fotky/uvod.webp, na telefón uvod-m.webp)
 const pick1 = (l, or) => l.find((f) => fs.existsSync(path.join(dir, f))) || or;
 const hero = pick1(FLOWAPP ? ['fotky/uvod.webp', 'hero.webp'] : ['hero.webp'], render), heroM = pick1(FLOWAPP ? ['fotky/uvod-m.webp', 'hero-m.webp'] : ['hero-m.webp'], hero);
 
@@ -131,7 +133,11 @@ if (FLOWAPP && WEB) html = html.replace(/<a class="brand"[\s\S]*?<\/a>/, () => L
 if (FLOWAPP) {   // stránka s ponukou má byť na prvé otvorenie čo najľahšia
   // preklady: každý jazyk má vlastný súbor, stránka si stiahne len ten, ktorý treba (slovenčina žiadny)
   const jd = path.join(dir, 'jazyk'); fs.mkdirSync(jd, { recursive: true });
-  for (const l of LANGS) fs.writeFileSync(path.join(jd, l + '.js'), 'window.PARCELA_I18N=' + JSON.stringify({ [l]: I18N[l] }).replace(/</g, '\\x3c') + ';\n');
+  // odtlačok verzie: stránka z vyrovnávacej pamäte telefónu si k sebe pýtala novší slovník a polovica textov ostala po slovensky (22. 12. 2026). Slovník preto nesie číslo verzie
+  // a keď k stránke nepatrí, stránka sa raz načíta znova; mapa má odtlačok v adrese.
+  const print = (s) => require('crypto').createHash('sha1').update(s).digest('hex').slice(0, 8), VER = print(tpl + JSON.stringify(I18N) + JSON.stringify(data));
+  for (const l of LANGS) fs.writeFileSync(path.join(jd, l + '.js'), 'window.PARCELA_V="' + VER + '";window.PARCELA_I18N=' + JSON.stringify({ [l]: I18N[l] }).replace(/</g, '\\x3c') + ';\n');
+  const v3 = path.join(dir, 'camp3d.js'); html = html.replace("s.src = 'camp3d.js'", () => "s.src = 'camp3d.js?v=" + (fs.existsSync(v3) ? print(fs.readFileSync(v3)) : VER) + "'").replace("'<script src=\"jazyk/' + L + '.js\">", () => "'<script src=\"jazyk/' + L + '.js?v=" + VER + "\">").replace('/*VERZIA*/', () => "if (window.PARCELA_V && PARCELA_V !== '" + VER + "') { var vk = 'parcela-nova-verzia'; try { if (sessionStorage.getItem(vk) !== '" + VER + "') { sessionStorage.setItem(vk, '" + VER + "'); location.reload(); } } catch (e) { /* bez úložiska ostane stránka, ako je */ } }");
   // komentáre a odsadenie zo šablóny do stránky nejdú; názvy ani poradie sa nemenia
   const es = require('esbuild'), min = (s, o) => es.transformSync(s, { minifyWhitespace: true, charset: 'utf8', legalComments: 'none', ...o }).code.trim();
   html = html.replace(/<style>([\s\S]*?)<\/style>/g, (m, s) => '<style>' + min(s, { loader: 'css' }) + '</style>').replace(/<script>([\s\S]*?)<\/script>/g, (m, s) => '<script>' + min(s, { target: 'es2020' }) + '</script>');

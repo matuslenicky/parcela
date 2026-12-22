@@ -16,7 +16,8 @@
                                  vybrané miesto sa posunie do voľnej časti obrazu
      api.kits() -> [{ key, unit, slot, layout }]   zostavy, ktoré v kempe práve stoja: prehliadka ich postaví na miesta (crowd.js)
    view.prepare() dopredu pripraví svetlo pre veci hosťa (obloha 580 kB), keď stránka čaká, že si hosť otvorí miesto
-   view.tease(unit, item) -> Promise<{at, foot} | null>   vedľa zostavy hosťa na chvíľu ukáže ďalšiu vec z katalógu (at = bod nad ňou, foot = na zemi, v metroch), view.untease(hneď) ju schová
+   view.reach(id) vybrané miesto: keď ho nie je celé vidieť, mapa sa k nemu posunie, nepriblíži; view.quad(id) jeho rohy na obrazovke
+   api.simple === true         stránka pre hostí: na mape len plus, mínus a Otočiť, zariaďovanie bez záložiek (api.common = najbežnejšie veci, api.kind = názov veci v 4. páde)
    view.fit(unit, layout, slot) -> { ok, auto, used, area, w, h, trees, bad: [{ id, n, why }] }   zmestí sa zostava na miesto?
    Stránka s formulárom žiadosti vedľa plátna: view.showUnit(id) podrží šikmý pohľad na jednu parcelu (bez výberu iných miest),
    view.hideUnit() vráti výber parciel.
@@ -103,7 +104,7 @@ function mount(host, api) {
   const unitWord = (u) => L(u.unit === 'cabin' ? 'Chatka' : u.unit === 'zone' ? 'Plocha' : 'Parcela');
   /* rezervácia po kategóriách (api.cats): hore prepínač veľkosti parcely, pohľad vždy zhora, zvýraznené sú len miesta zvolenej
      kategórie (voľné žlté, obsadené červené), karta miesta má doplnky a cenu pobytu. Stránka bez api.cats má pôvodné správanie. */
-  const CATS = typeof api.cats === 'function', NOCARD = api.card === false, SIMPLE = api.simple === true;   // SIMPLE = stránka pre hostí: na mape len plus, mínus a Otočiť, zariaďovanie bez záložiek
+  const CATS = typeof api.cats === 'function', NOCARD = api.card === false, SIMPLE = api.simple === true, WHOLE = SIMPLE || api.whole === true;   // SIMPLE = stránka pre hostí: na mape len plus, mínus a Otočiť, zariaďovanie bez záložiek
   host.classList.add('c3'); host.classList.toggle('c3-book-mode', CATS);
   host.innerHTML =
     '<div class="c3-stage"></div>'
@@ -123,12 +124,15 @@ function mount(host, api) {
   let sheetOpen = () => {};             // karta ako spodný list na telefóne (nastaví sa nižšie, ak je výber kategórií)
 
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); }
+  /* zábery sa kreslia v plnom rozlíšení displeja (na iPhone 3 ×, 22. 12. 2026: pri 1,5 × bola priblížená mapa rozmazaná). Pri takom hustom obraze netreba vyhladzovanie hrán
+     navyše, pamäť je preto rovnaká ako predtým pri 1,5 × s ním. */
+  const SHARP = TOP && api.photos === true && !!CAMP.fotky, DPR = window.devicePixelRatio || 1;
+  try { renderer = new THREE.WebGLRenderer({ antialias: !(SHARP && DPR > 2.4), stencil: true, powerPreference: 'high-performance' }); }
   catch (e) {                              // bez WebGL ostane len hláška: ovládanie by bolo pod ňou neviditeľné, ale dosiahnuteľné tabulátorom
     host.innerHTML = '<div class="c3-load" role="alert">' + L('Tento prehliadač nevie zobraziť 3D grafiku (WebGL).') + ' ' + L(CATS ? 'Zavrite prehliadku a parcelu si vyberte podľa čísla pod veľkosťami.' : 'Použite mapu vyššie.') + '</div>';
     return { ok: false, update() {}, pause() {}, resume() {} };
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2));
+  const fullPR = SHARP ? Math.min(DPR, 3) : Math.min(DPR, touch ? 1.5 : 2); renderer.setPixelRatio(fullPR);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;       // scéna stojí: tiene sa prepočítajú len po načítaní modelu a pri otvorení prehliadky
@@ -273,7 +277,7 @@ function mount(host, api) {
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
   let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
   function waterX() { const x = [...(CAMP.water || []), ...(CAMP.lakes || [])].flatMap((w) => w.pts.map((q) => (q[0] - CAMP.origin[0]) / S)); return x.length ? new THREE.Vector2(Math.min(...x) - 6, Math.max(...x) + 6) : null; }
-  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W) }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
+  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W), must: UNITS.filter((u) => !u.lodge).flatMap((u) => u.pts) }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
   if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, PH.sunUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -434,7 +438,7 @@ function mount(host, api) {
   function homePos() { const fit = TOP ? clamp(1.05 / Math.max(0.1, (stage.clientWidth || 1) / (stage.clientHeight || 1)), 1, 1.6) : 1;   /* na výšku (mobil) z väčšej diaľky, aby bol vidieť celý kemp */
     return TOP ? new THREE.Vector3(CENTER.x + SPAN * .1 * fit, SPAN * .9 * fit, CENTER.z + SPAN * .5 * fit) : new THREE.Vector3(CENTER.x + SPAN * .22, SPAN * .62, CENTER.z + SPAN * .78); }
   function goHome() {                      /* späť na celý kemp */
-    if (phOn()) { PH.goHome(bnd); return; }
+    if (phOn()) { PH.goHome(bnd, { wide: WHOLE }); return; }
     if (CATS) { focusCat(false, true); return; }
     const from = { t: controls.target.clone(), p: camera.position.clone() }, p = homePos(); card.hidden = true; cardId = null;
     if (still) { controls.target.copy(CENTER); camera.position.copy(p); return; }
@@ -500,7 +504,7 @@ function mount(host, api) {
   /* náhľad zhora na zvolenú kategóriu: všetky jej parcely sa zmestia do obrazu (all = celý kemp) */
   function focusCat(jump, all) {
     if (phOn()) {
-      if (SIMPLE) { PH.frameOverview(bnd, { jump, all: bnd, wide: true }); return; }   // vždy najširší záber: celý kemp
+      if (WHOLE) { PH.frameOverview(bnd, { jump, all: bnd, wide: true }); return; }   // vždy najširší záber: celý kemp
       let q = all ? bnd : []; if (!all) (api.units() || []).forEach((s) => { if (s.on && byId[s.id]) q = q.concat(byId[s.id].pts); }); if (!q.length) q = bnd;
       PH.frameOverview(q, { jump, all: bnd }); return;
     }
@@ -853,7 +857,7 @@ function mount(host, api) {
   fwd.addEventListener('pointerdown', () => { walk.keys.f = true; walk.go = null; });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => fwd.addEventListener(n, () => { walk.keys.f = false; }));
 
-  const homeEl = $('[data-home]'); if (homeEl) { homeEl.addEventListener('click', goHome); if (SIMPLE) homeEl.parentNode.hidden = true; }
+  const homeEl = $('[data-home]'); if (homeEl) { homeEl.addEventListener('click', goHome); if (WHOLE) homeEl.parentNode.hidden = true; }
   host.querySelectorAll('.c3-seg button[data-mode]').forEach((b) => b.addEventListener('click', () => (b.dataset.mode === 'fly' ? startFly() : setMode(b.dataset.mode))));
   /* prelet: plynulý pohyb po trase kempu vo výške očí (camp.json: tour); zastaví ho dotyk, kláves alebo koniec trasy, hosť potom pokračuje pešo */
   let fly = null;
@@ -875,10 +879,10 @@ function mount(host, api) {
   $('.c3-zin').addEventListener('click', () => (phOn() ? PH.zoomTo(1.45, selAt()) : zoom(0.7))); $('.c3-zout').addEventListener('click', () => (phOn() ? PH.zoomTo(0.69, selAt()) : zoom(1.4)));
   /* otočenie prehľadu zo záberov tlačidlami; stav (2D/3D, čo sa dá) sa zosúladí každý snímok, lebo sa mení aj ťahom */
   const turnEl = $('.c3-turn'); let turnSig = '';
-  if (turnEl) turnEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !phOn() || b.disabled) return; PH.warm(); if (b.dataset.t === 'top') PH.tiltTo(!PH.top); else { PH.rotate(b.dataset.t === 'l' ? 1 : -1); const u = SIMPLE && UNITS.find((q) => q.sel); if (u) reach(u.id); } });   // po otočení ostane vybrané miesto na obraze
+  if (turnEl) turnEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !phOn() || b.disabled) return; PH.warm(); if (b.dataset.t === 'top') PH.tiltTo(!PH.top); else { PH.rotate(b.dataset.t === 'l' ? 1 : -1); const u = WHOLE && UNITS.find((q) => q.sel); if (u) reach(u.id); } });   // po otočení ostane vybrané miesto na obraze
   function syncTurn() {
     if (mode === 'room' && PH && PH.on && PH.place === roomId && !phLive && (topBtn.textContent === '3D') !== PH.top) syncView(PH.top);   // izba: nápis 2D/3D podľa záberu
-    if (SIMPLE && homeEl) { const h = !phOn() || mode !== 'map' || PH.home || PH.moving; if (h !== homeEl.parentNode.hidden && !(phOn() && PH.moving)) homeEl.parentNode.hidden = h; }   // „Celý kemp“ len keď je mapa priblížená alebo otočená
+    if (WHOLE && homeEl) { const h = !phOn() || mode !== 'map' || PH.home || PH.moving; if (h !== homeEl.parentNode.hidden && !(phOn() && PH.moving)) homeEl.parentNode.hidden = h; }   // „Celý kemp“ len keď je mapa priblížená alebo otočená
     if (!turnEl) return;
     const on = phOn() && mode === 'map', sig = on ? +PH.canTurn + ':' + +PH.canTilt + ':' + +PH.top : '-'; if (sig === turnSig) return; turnSig = sig;
     turnEl.hidden = !on || (!PH.canTurn && !PH.canTilt); if (!on) return;
@@ -958,8 +962,8 @@ function mount(host, api) {
     const bt = dayUi.querySelector('.c3-day-b'), pn = dayUi.querySelector('.c3-day-p'), rg = pn.querySelector('input'), out = pn.querySelector('output'), tx = pn.querySelector('p');
     const near = (h) => H.reduce((b, q, i) => (Math.abs(q - h) < Math.abs(H[b] - h) ? i : b), 0);
     const dayFor = () => PH.place || (UNITS.find((u) => u.sel) || {}).id || '';   // miesto, o ktorom hovorí veta pod posúvačom: v izbe a žiadosti zobrazené, nad mapou vybrané
-    const text = () => { const h = H[+rg.value], id = dayFor(), p = id ? PH.shadeOf(id, h) : null, z = id && byId[id] && byId[id].unit === 'zone', s = (p == null ? L('Tieň v polovici júla') : z ? (p < 3 ? L('Miesto 10 × 10 m je celé na slnku (polovica júla)') : p > 97 ? L('Miesto 10 × 10 m je celé v tieni (polovica júla)') : L('V tieni je {n} % miesta 10 × 10 m (polovica júla)', { n: p }))   /* plocha: percento platí pre vzorové miesto 10 × 10 m, nie celú plochu */
-      : p < 3 ? L('Parcela je celá na slnku (polovica júla)') : p > 97 ? L('Parcela je celá v tieni (polovica júla)') : L('V tieni je {n} % parcely (polovica júla)', { n: p })).replace(/(\d) ([×m%])/g, '$1\u00a0$2').replace(/× /g, '×\u00a0');   // číslo a jednotka na jednom riadku (PL 320 px: „10“ a „m“ na dvoch)
+    const text = () => { const h = H[+rg.value], id = dayFor(), p = id ? PH.shadeOf(id, h) : null, z = id && byId[id] && byId[id].unit === 'zone', k = p == null ? -1 : p < 5 ? 0 : p < 35 ? 1 : p < 65 ? 2 : p < 95 ? 3 : 4;   // slovami, bez percent
+      const s = L(k < 0 ? 'Tieň v polovici júla' : (z ? ['Miesto je celé na slnku', 'V tieni je malá časť miesta', 'V tieni je polovica miesta', 'V tieni je väčšina miesta', 'V tieni je celé miesto'] : ['Parcela je celá na slnku', 'V tieni je malá časť parcely', 'V tieni je polovica parcely', 'V tieni je väčšina parcely', 'V tieni je celá parcela'])[k]);
       out.textContent = hm(h); if (tx.textContent !== s) tx.textContent = s; rg.setAttribute('aria-valuetext', hm(h) + ', ' + s);
       if (dayUi.parentNode === host) host.style.setProperty('--day-h', dayUi.offsetHeight + 'px'); };   // telefón: o toľko nižšie idú tlačidlá otáčania (veta má niekde dva riadky)
     const apply = () => { const h = H[+rg.value], q = sunAt(h); dayLast = h; text(); PH.setDay({ key: keyOf(h), el: q.el, az: q.az }).then((ok) => { if (ok && dayH !== h && !pn.hidden) { dayH = h; if (phOn()) photoLight(); } }, () => { tx.textContent = L('Tieň sa nepodarilo načítať. Skúste to znova.'); }); };
@@ -985,7 +989,7 @@ function mount(host, api) {
   let last = 0, raf = 0;
   function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; drawT = 0; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); room.layout(); }
   const ro = new ResizeObserver(size); ro.observe(stage);
-  const basePR = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
+  const basePR = fullPR;
   /* Zábery sa pri pohybe kreslia v rozlíšení, ktoré zariadenie stíha, v pokoji vždy v plnom (mapa po priblížení a návrate ostávala rozmazaná).
      V pokoji sa kreslí len občas: čo sa zmenilo bez ohlásenia (stiahnutý záber, model), sa ukáže do štvrť sekundy. */
   let rest = false, wakeT = 0, drawT = 0, cost = 16, govPR = 1;
@@ -1158,7 +1162,7 @@ function mount(host, api) {
   }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();
-  const view = { ok: true, prepare() { if (PH && ready) photoEnv(); }, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), shade: (id) => (PH && PH.hours.length ? PH.hours.map((h) => [h, PH.shadeOf(id, h)]) : null), crop: () => (PH ? PH.crop() : null), clearKit() { room.clear(); room.forget(); }, focusUnit(id) { if (byId[id]) { if (PH && ready) photoEnv(); showCard(id); flyTo(byId[id]); } }, reach, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
+  const view = { ok: true, prepare() { if (PH && ready) photoEnv(); }, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), shade: (id) => (PH && PH.hours.length ? PH.hours.map((h) => [h, PH.shadeOf(id, h)]) : null), crop: () => (PH ? PH.crop() : null), numbers(on) { if (labelsG.visible !== !!on) { labelsG.visible = !!on; wake(); } }, spots(list, out) { const r = renderer.domElement, w = r.clientWidth, h = r.clientHeight, v = new THREE.Vector3(); list.forEach((q, i) => { v.set(q[0], q[1], q[2]).project(camera); out[i * 2] = (v.x + 1) / 2 * w; out[i * 2 + 1] = (1 - v.y) / 2 * h; }); return out; }, quad: (id) => byId[id].pts.map((p) => view.project(p[0], 0, p[1])), clearKit() { room.clear(); room.forget(); }, focusUnit(id) { if (byId[id]) { if (PH && ready) photoEnv(); showCard(id); flyTo(byId[id]); } }, reach, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
     state: () => ({ mode, ready: ready && !hold, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), tgt: controls.target.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0, photo: PH ? PH.state() : null, phLive }),
     destroy() { pause(); clearTimeout(envT); guard(host, false); holdPage(false); if (vv) vv.removeEventListener('resize', relax);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky
