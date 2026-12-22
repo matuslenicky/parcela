@@ -81,3 +81,41 @@ D['trees'][16] = [2256, 1423, 22, 8] if D['trees'][16][:2] == [2256, 1423] else 
 for t in D['trees']:
     if t[:2] == [2256, 1423]: t[2] = 22                                                                                           # koruna nad M6 najviac tak, ako na drone
 for i in range(108, 117): D['things'][i]['parts'][1]['c'] = '#4b372b'                                                              # lavice pri ohnisku majú tmavé dosky (B/13)
+# ---- 22. 12. 2026: rady tují pod M7, M8 a M9 sú o 2 m južnejšie (zmerané z dronu dron2/13-02 a 13-16, v make-camp.js to isté); M7 je obdĺžnik, M10 skoro štvorec, ako hovorí recepcia
+_al = lambda p: .34202 * p[0] + .93969 * p[1]; _be = lambda p: .93969 * p[0] - .34202 * p[1]; _xy = lambda a, b: [round(.34202 * a + .93969 * b, 1), round(.93969 * a - .34202 * b, 1)]
+for c in D['columns']:
+    for a0, a1 in ((2317.5, 2337), (2417, 2438.5), (2517, 2538.5)):
+        if 1630 < _be(c) < 1730 and abs(_al(c) - a0) < 3: c[0], c[1] = _xy(_al(c) + a1 - a0, _be(c)); break
+D['columns'] = [c for c in D['columns'] if not (abs(_al(c) - 2538.5) < 3 and 1703 < _be(c) < 1730)]                                       # na konci tohto radu pri ceste stojí platan, nie tuje (13-02; platan pridáva detaily.py)
+for s in D['saplings']:
+    for (x0, y0), q in (((2411.8, 1589.4), (2417.6, 1607.9)), ((2443.8, 1683.2), (2437, 1705)), ((2523.7, 1859.8), (2527.1, 1859.1))):
+        if abs(s[0] - x0) < 1 and abs(s[1] - y0) < 1: s[0], s[1] = q; break
+for (x0, y0), q in (((2307, 1552.4), (2308, 1552)), ((2344, 1639), (2347.4, 1648.4)), ((2387, 1735), (2390.4, 1744.4)), ((2425.4, 1821.9), (2428.4, 1831.5)), ((2317.4, 1581), (2322.1, 1589.9)), ((2354.8, 1661.9), (2364, 1680.6)), ((2394.1, 1753.4), (2403.8, 1773.3)), ((2433.1, 1843.1), (2436.4, 1853.4))):
+    for h in D['hookups']:
+        if abs(h[0] - x0) < 1 and abs(h[1] - y0) < 1: h[0], h[1] = q
+    for t in D['things']:
+        if abs(t['at'][0] - x0) < 1 and abs(t['at'][1] - y0) < 1: t['at'] = list(q)
+for p in D['parcels']:
+    if p['id'] in ('M7', 'M8', 'M9', 'M10'): p['c'], p['w'], p['h'] = {'M7': ([2355.9, 1577.6], 72, 95.6), 'M8': ([2396.9, 1668.6], 70, 99.5), 'M9': ([2434.8, 1762], 66, 98), 'M10': ([2470.2, 1841.1], 72, 70.8)}[p['id']]
+# ---- 22. 12. 2026: ostrov M11 – M18 podľa dronu 13-02 a 13-08 (premietnuté cez dopočítanú polohu kamery, chyba do ~0,5 m) a ortofota, kde je to isté
+D['shrubs'] += [[2500 + 46 * k / 4, 1482 - 17 * k / 4, 6, 'r'] for k in range(5)]                                                   # červený plot medzi prvým a druhým radom ide až po východnú cestu
+D['shrubs'] += [[2478 + 94 * k / 9, 1566 - 33 * k / 9, 6, 'g'] for k in range(10)]                                                  # zelený plot M12, M17 | M13, M16
+D['shrubs'] += [[2508 + 86 * k / 8, 1674 - 34 * k / 8, 6, 'g'] for k in range(9)]                                                   # zelený plot M13, M16 | M14
+D['shrubs'] += [[x, y, 2.8, 'y'] for x, y in ((2509, 1531), (2506, 1520), (2500, 1507), (2498, 1495), (2540, 1634), (2536, 1623), (2532, 1612), (2528, 1602), (2525, 1591), (2521, 1580))]      # žlté kríky po strede ostrova: M12 | M17 a M13 | M16
+D['shrubs'] += [[2580, 1729, 3.2, 'y'], [2571, 1732, 2.6, 'y'], [2562, 1735, 2.8, 'y'], [2553, 1737, 3.6, 'y']]                     # krátky žltý rad M14 | M15
+D['shrubs'] += [[2616, 1808, 8, 'r'], [2561, 1823, 8, 'r']]                                                                         # dva malé tmavočervené stromčeky pod M15
+for i, d in enumerate(D['dosadba']):
+    for (x0, y0), (x1, y1) in (((2614, 1737), (2608, 1719)), ((2517, 1782), (2529, 1747)), ((2503, 1674), (2493, 1671)), ((2490, 1717), (2522, 1659)), ((2449, 1583), (2456, 1560))):
+        if d[1] == x0 and d[2] == y0: d[1], d[2] = x1, y1; break
+for l in D['lamps']:
+    if abs(l[0] - 2654.4) < 2 and abs(l[1] - 1865) < 2: l[0], l[1] = 2593, 1846                                                     # hríbiková lampa pod M15 (ortofoto aj 13-02)
+for s in D['saplings']:
+    if abs(s[0] - 2581.3) < 1 and abs(s[1] - 1555.8) < 1: s[0], s[1] = 2578, 1530
+# vjazd (fotka A/01, mapa 14. 12. a satelitná snímka pod ňou): plot stojí pred recepciou, múrik s logom je pred ním v trávniku medzi vjazdom a ulicou
+for f in D['fences']:
+    if f['name'] == 'plot pri vjazde, východ': f['pts'] = [[2421, 2441], [2433, 2450], [2526, 2414], [2526, 2404]]
+for s in D['signs']:
+    for c0, c1, a in (([2470, 2524], [2495, 2486], -8), ([2500, 2507.5], [2462, 2440], -21), ([2545, 2502.5], [2502, 2424.5], -21)):
+        if s.get('c') == c0: s.update(c=c1, ang=a); break
+for r in D['roads']:
+    if r['name'] == 'vjazd': r['pts'] = [[2305, 2330], [2340, 2400], [2381, 2453]]                                                # ďalej k ulici ide lievik asfaltu (susedia.py)

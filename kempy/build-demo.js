@@ -18,7 +18,7 @@ const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026
 
 // only what the page needs goes into the page
 const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
-  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep'];
+  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep', 'season', 'seasonYear', 'solo', 'hours', 'storno'];
 // texty stránky: kemp s chatkami alebo bez parciel si ich nastaví v camp.json, inak platia tieto
 const TEXT = {
   H1: camp.headline || 'Vyberte si miesto, na ktorom budete stáť',
@@ -50,6 +50,7 @@ const RAW = FLOW3D ? {
 };
 // aplikácia pre majiteľa (Recepcia): len kemp, ktorý ju má pripravenú (camp.json: admin)
 const ADMIN = camp.admin || '';
+RAW.FACTS = (camp.facts || []).length ? '<section class="facts"><h3>Dobré vedieť</h3><dl>' + camp.facts.map((f) => '<div><dt>' + esc0(f[0]) + '</dt><dd>' + esc0(f[1]) + '</dd></div>').join('') + '</dl></section>' : '';   // camp.json facts: pravidlá a cenník kempu v krátkych vetách
 RAW.OWNER = ADMIN
   ? `<aside class="owner" aria-labelledby="hown"><div><p class="eyebrow">Pre majiteľa kempu</p><h3 id="hown">Každá žiadosť príde do aplikácie Recepcia</h3><p>Dopyty zoradené a označené, kalendár obsadenosti, platby a odpoveď hosťovi zo šablóny na dve ťuknutia.</p></div><a class="btn" href="${esc0(ADMIN)}">Otvoriť Recepciu</a></aside>`
   : `<aside class="owner" aria-labelledby="hown"><div><p class="eyebrow">Pre majiteľa kempu</p><h3 id="hown">Takto môže vyzerať rezervácia vo vašom kempe</h3><p>3D model areálu, výber miesta a žiadosti, ktoré vám chodia zoradené a označené.</p></div><a class="btn" href="${SITE}">Pozrieť ponuku</a></aside>`;
@@ -106,6 +107,6 @@ let html = tpl
   .replace(/<picture class="hero-pic">[\s\S]*?<\/picture>/, (m) => (hero ? m.replace('{{HERO}}', () => hero) : ''))
   .replace("fill='%230a5bab'", B ? "fill='%23" + B.light[0].replace('#', '') + "'" : "fill='%230a5bab'")
   .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT|PAYSTEP)\}\}/g, (m, k) => esc(TEXT[k]))
-  .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|OWNER|DONE_ADMIN|BRAND_CSS|OG)\}\}/g, (m, k) => RAW[k]);
+  .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|FACTS|OWNER|DONE_ADMIN|BRAND_CSS|OG)\}\}/g, (m, k) => RAW[k]);
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 console.log('wrote', path.join(dir, 'index.html'), Math.round(html.length / 1024) + ' kB');

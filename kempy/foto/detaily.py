@@ -41,7 +41,7 @@ def terrain():
     def zf(x, y):
         ex, ey = min(221, max(-214, x)), min(177, max(-257, y)); dist = math.hypot(x - ex, y - ey); s = shore(y)
         t = min(1, max(0, (x - 70 - 0.1 * y) / 430)); t = t * t * (3 - 2 * t); tgt = 95 * t + 0.6
-        if x < s: tgt = 0.35 if x > s - 260 else 2.0
+        if x < s: tgt = 0.44 if x > s - 260 else 2.0       # o 6 cm nižšie než hladina podrobného terénu (0,5): v rovnakej výške by sa siete prekryli a Cycles by tam nakreslil čierne škvrny
         k_ = min(1, dist / 130); return z_at(ex, ey) * (1 - k_) + tgt * k_ - (0.6 if dist < 1 else 0)
     vid = {}
     def vt(i, j):
@@ -51,8 +51,26 @@ def terrain():
         for j in range(n - 1):
             mx_, my_ = xs[i] + st / 2, xs[j] + st / 2
             if -190 < mx_ < 200 and -236 < my_ < 156: continue
-            s = shore(my_); m = RIVER if s - 262 < mx_ < s - 8 else (FIELD if mx_ > s else TOWNG)
-            f = g.bm.faces.new((vt(i, j), vt(i + 1, j), vt(i + 1, j + 1), vt(i, j + 1))); f.material_index = g.mi(m); f.smooth = True
+            f = g.bm.faces.new((vt(i, j), vt(i + 1, j), vt(i + 1, j + 1), vt(i, j + 1))); f.material_index = g.mi(DALEKO); f.smooth = True      # rieka a pole v jednom materiáli, inak bola brehová čiara zubatá po 30 m
+    # hlavná cesta pokračuje za okrajom podrobného terénu (mapa OSM); v ňom ju kreslí orto.py
+    osm_ = os.path.join(KEMPY, '_src', slug, 'osm_local.json')
+    if os.path.exists(osm_):
+        hl_ = next((w['xy'] for w in json.load(open(osm_, encoding='utf-8'))['ways'] if w['tags'].get('highway') == 'secondary'), [])
+        hl_ = [((p[0] - D['geo']['x0']) * S - OX, (p[1] - D['geo']['y0']) * S + OY) for p in hl_]; hl_ = [(x / S, y / S) for x, y in hl_]
+        def zi(x, y):                                       # výška vzdialenej siete v bode
+            u, v = x / st + n // 2, y / st + n // 2; i, j = int(math.floor(u)), int(math.floor(v)); u -= i; v -= j; h = lambda a_, b_: zf(xs[max(0, min(n - 1, a_))], xs[max(0, min(n - 1, b_))])
+            return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v
+        for a_, b_ in zip(hl_, hl_[1:]):
+            a_, b_ = Vector(a_), Vector(b_); d_ = b_ - a_; L_ = d_.length
+            if L_ < .1: continue
+            nn = Vector((-d_.y, d_.x)) / L_; q_ = max(1, int(L_ / 6)); pr = None
+            for kk in range(q_ + 1):
+                c_ = a_ + d_ * kk / q_
+                if -257 < c_.y < 176: pr = None; continue
+                CESTY_D.append(c_[:]); r_ = [(*(c_ + nn * o_), zi(*(c_ + nn * o_)) + .35) for o_ in (-6.5, -4.8, 4.8, 6.5)]
+                if pr:
+                    for m_, i_ in ((KRAJNICA, 0), (ASF_D, 1), (KRAJNICA, 2)): g.quad([pr[i_], r_[i_], r_[i_ + 1], pr[i_ + 1]], m_)
+                pr = r_
     prev = None                                             # hory: nízka silueta 7 km ďaleko
     for k_ in range(0, 181, 3):
         an = math.radians(95 + k_); h = 190 + 90 * math.sin(k_ * 0.11) + 60 * math.sin(k_ * 0.31 + 1) + rd.uniform(-18, 18); p_ = (7000 * math.cos(an), 7000 * math.sin(an))
@@ -84,7 +102,25 @@ def ground_material():
     hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 1.15; hs.inputs['Value'].default_value = 1.05; hs.inputs['Hue'].default_value = 0.485; L.new(ti.outputs['Color'], hs.inputs['Color'])
     at = N.new('ShaderNodeAttribute'); at.attribute_name = 'von'
     L.new(mix(col, hs.outputs['Color'], at.outputs['Fac']), b.inputs['Base Color'])
-RIVER = water('foto rieka', '#5d7478', 0.25); FIELD = plain('foto polia', '#6f8f48', 0.95, spec=0.1); TOWNG = plain('foto mesto zem', '#7d9163', 0.95, spec=0.1)
+RIVER = water('foto rieka', '#5d7478', 0.25); ASF_D = plain('foto cesta daleko', '#858481', .9, spec=.2); KRAJNICA = plain('foto krajnica daleko', '#8d8a66', .95, spec=.1); CESTY_D = []
+def daleko():                                                # pole a rieka: rovnaká tráva ako v orto.py, brehová čiara presne podľa shore()
+    m = plain('foto daleko', '#6f8f48', .95, spec=.1); N = m.node_tree.nodes; L = m.node_tree.links; b = N['Principled BSDF']; tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs[0])
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .03; nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = .62; L.new(tc.outputs['Object'], nz.inputs['Vector'])
+    cr = N.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements; e[0].position = .36; e[0].color = (*lin('#566538'), 1); e[1].position = .62; e[1].color = (*lin('#7a884a'), 1); L.new(nz.outputs['Fac'], cr.inputs['Fac'])
+    hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Hue'].default_value = .485; hs.inputs['Saturation'].default_value = 1.15; hs.inputs['Value'].default_value = 1.05; L.new(cr.outputs['Color'], hs.inputs['Color']); L.new(hs.outputs['Color'], b.inputs['Base Color'])
+    def M(op, a_, b_=None, c_=None):
+        q = N.new('ShaderNodeMath'); q.operation = op
+        for i, v in enumerate((a_, b_, c_)):
+            if v is None: continue
+            if isinstance(v, (int, float)): q.inputs[i].default_value = v
+            else: L.new(v, q.inputs[i])
+        return q.outputs[0]
+    dy = M('SUBTRACT', sp.outputs['Y'], 180.0); br = M('ADD', M('ADD', M('MULTIPLY', M('MINIMUM', dy, 0.0), .436), M('MULTIPLY', M('MAXIMUM', dy, 0.0), .12)), -16.0); od = M('ADD', M('SUBTRACT', sp.outputs['X'], br), M('MULTIPLY', M('SUBTRACT', nz.outputs['Fac'], .5), 14.0))      # vzdialenosť od brehu, breh mierne zvlnený
+    voda = M('MULTIPLY', M('LESS_THAN', od, 0.0), M('GREATER_THAN', od, -262.0)); mx = N.new('ShaderNodeMixShader'); L.new(voda, mx.inputs[0]); L.new(b.outputs[0], mx.inputs[1])
+    w = N.new('ShaderNodeBsdfPrincipled'); w.inputs['Base Color'].default_value = (*lin('#5d7478'), 1); w.inputs['Roughness'].default_value = .03; w.inputs['Specular IOR Level'].default_value = .7; nv = N.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 1.6; nv.inputs['Detail'].default_value = 4; bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .25; bp.inputs['Distance'].default_value = .02
+    hore = N.new('ShaderNodeCombineXYZ'); hore.inputs[2].default_value = 1.0; L.new(hore.outputs[0], bp.inputs['Normal']); L.new(nv.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], w.inputs['Normal'])      # hladina je vodorovná aj tam, kde sieť klesá k okraju podrobného terénu
+    L.new(w.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], next(n for n in N if n.type == 'OUTPUT_MATERIAL').inputs['Surface']); return m
+DALEKO = daleko()
 HAZE = plain('foto hory', '#8ea6bd', 1.0, spec=0.0); TOWN = [plain('foto mesto %d' % i, c, 0.8) for i, c in enumerate(('#ece8de', '#d9d3c5', '#e6d2bd', '#c98f74', '#f1f0ec', '#cfd5d8'))]
 ground_material(); terrain()
 KOLAJE = {'cesta ' + r['name'] for r in D.get('roads', []) if r.get('tracks')}
@@ -242,6 +278,14 @@ for k_ in range(3600):                                                          
     ex, ey = min(221, x), min(177, max(-257, y)); plant(rd.choice(('lipa0', 'lipa1', 'lipa0', 'agat', 'smrek')), x, y, rd.uniform(9, 19), None, z_at(ex, ey) * (1 - kz) + (95 * t + 0.6) * kz - 1.2)
 for k_ in range(420):
     y = rd.uniform(-900, 1100); x = (-16 + (y - 180) * (0.436 if y < 180 else 0.12)) - rd.uniform(268, 330); plant(rd.choice(('lipa0', 'lipa1', 'topol')), x, y, rd.uniform(9, 17), None, 1.5)
+_st = rd.getstate()                                                              # ďalej pribudlo až 22. 12. 2026: náhodné čísla sa potom vrátia, aby sa v ostatných záberoch nič nepohlo
+if slug == 'pullmann': plant('platan', *P((2480, 1804.5)), 4.6, 1.3); plant('platan', *P((2602, 1676)), 5.2, 1.6)              # platany na konci radu medzi M9 a M10 a pri ceste pod M16 (dron2/13-02)
+for k_ in range(1500):                                                            # medzi riekou a svahom za okrajom skenu (sever a juh), mimo cesty; breh hustejšie
+    s_ = rd.random() < .55; y = rd.choice((rd.uniform(182, 640), rd.uniform(-720, -262))) if s_ else rd.choice((rd.uniform(186, 560), rd.uniform(-660, -266))); br_ = -16 + (y - 180) * (0.436 if y < 180 else 0.12)
+    x = br_ + rd.uniform(4, 15) if k_ % 6 == 0 else rd.uniform(br_ + 48, 215)
+    if any((x - c_[0]) ** 2 + (y - c_[1]) ** 2 < 150 for c_ in CESTY_D) or (k_ % 6 and math.sin(x * .031 + 2) * math.sin(y * .027) + rd.uniform(-.5, .5) < .12): continue
+    kz = min(1, max(0, x - 221, abs(y + 40) - 217) / 130); plant(rd.choice(('lipa0', 'lipa1', 'lipa0', 'agat', 'mlady', 'smrek')), x, y, rd.uniform(5, 15), None, z_at(min(221, max(-214, x)), min(177, max(-257, y))) * (1 - kz) + .6 * kz - .4)
+rd.setstate(_st)
 flush(); print('[foto] stromy %d, %.0f s' % (sum(len(v) for v in PLANT.values()), time.time() - T0))
 
 # ================================================================ drobné veci podľa fotiek
@@ -583,7 +627,8 @@ for w_ in D.get('water', []):
                     if z_ < -1.75 or z_ > .12: continue
                     TRSY.append((TR((c_.x, c_.y, z_ - .03)), rd.uniform(.35, .7), rd.uniform(.45, .95), 'b' if rd.random() < .8 else 's'))
 # ---- levanduľa pri vjazde (A/01), záhon medzi terasou a pergolou reštaurácie (B/56, B/59), vavrínovce pred recepciou (A/03)
-for k_ in range(13): TRSY.append((TR((*P((2432 + 3.9 * k_ + rd.uniform(-1, 1), 2512 + 4.4 * k_)), 0)), .28, .42, 'l'))
+LEV_X, LEV_Y = (2428, 2443, 2459, 2484, 2506), (2447, 2471, 2490, 2508, 2517)                 # levandule pozdĺž obrubníka pri vjazde (A/01)
+for k_ in range(13): TRSY.append((TR((*P((float(np.interp(k_ / 3, range(5), LEV_X)) + rd.uniform(-1, 1), float(np.interp(k_ / 3, range(5), LEV_Y)))), 0)), .28, .42, 'l'))
 def obrys(b):
     c, w, d_, a = footprint(b); return [(c[0] + sx * w / 2 * math.cos(a) - sy * d_ / 2 * math.sin(a), c[1] + sx * w / 2 * math.sin(a) + sy * d_ / 2 * math.cos(a)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 HARDQ = [[P(p) for p in a['pts']] for a in D.get('areas', []) if a.get('pts')] + [obrys(b) for b in D['buildings']]
@@ -659,13 +704,27 @@ for b in CTX:
     if b['id'] == 'osm54511037': b.update(wallc='#2b2320', roofc='#33363a', roof='flat', height=6.6)      # čierny drevený dom vedľa reštaurácie (B/08, B/59)
 LAMELY = plain('foto lamely hotela', '#a7c6c2', .18, spec=.8); N_ = LAMELY.node_tree.nodes; wv = N_.new('ShaderNodeTexNoise'); wv.inputs['Scale'].default_value = 5.0; bp_ = N_.new('ShaderNodeBump'); bp_.inputs['Strength'].default_value = .25; tc_ = N_.new('ShaderNodeTexCoord'); mp_ = N_.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (1, 1, .02)
 LAMELY.node_tree.links.new(tc_.outputs['Object'], mp_.inputs['Vector']); LAMELY.node_tree.links.new(mp_.outputs['Vector'], wv.inputs['Vector']); LAMELY.node_tree.links.new(wv.outputs['Fac'], bp_.inputs['Height']); LAMELY.node_tree.links.new(bp_.outputs['Normal'], N_['Principled BSDF'].inputs['Normal'])
-HSTENA = plain('foto hotel stena', '#e9e5dc', .8); HPAS = plain('foto hotel pas', '#cfc8ba', .75); HTMA = plain('foto hotel prizemie', '#3a2d27', .5); HSTR = plain('foto hotel strecha', '#b4b1a8', .9)
-g = GB()
-for b in CTX:
-    if b['id'] not in ('osm1307322833', 'osm1307980582'): continue
-    pts = [P(p) for p in b['pts']]; lo = [g.bm.verts.new((x, y, -.5)) for x, y in pts]; hi = [g.bm.verts.new((x, y, 21.2 if b['id'] == 'osm1307322833' else 21.32)) for x, y in pts]      # dve časti sa prekrývajú, v rovnakej výške by strecha sčernela
-    for i in range(len(pts)): j = (i + 1) % len(pts); f = g.bm.faces.new((lo[i], lo[j], hi[j], hi[i])); f.material_index = g.mi(HSTENA)
-    f = g.bm.faces.new(hi); f.normal_update(); (f.normal.z < 0 and f.normal_flip()); f.material_index = g.mi(HSTR)
+HSTENA = plain('foto hotel stena', '#e9e5dc', .8); HPAS = plain('foto hotel pas', '#cfc8ba', .75); HTMA = plain('foto hotel prizemie', '#3a2d27', .5)
+# Laserový sken (dmp − dmr) aj ortofoto: 21 m vysoká je len oblá lamela pri kempe (osm1307980582), za ňou k Váhu je podnož 4 m a na juhu 8 m. Do 22. 12. 2026 tu bol jeden plný blok s prázdnou strechou.
+g = GB(); HTERASA = pbr('foto hotel terasa', 'strk', 3.5, color='#aca699', keep=.1, vary=.22, vary_scale=.1); HSTR2 = pbr('foto hotel strecha strk', 'strk', 3.5, color='#a3a097', keep=.12, vary=.22, vary_scale=.1); HTECH = plain('foto hotel nadstavba', '#d8d5cd', .7)
+def blok(q, h, stena, vrch, atika=.45):                       # hranol s atikou po obvode
+    pts = [P(p) for p in q]; lo = [g.bm.verts.new((x, y, -.8)) for x, y in pts]; hi = [g.bm.verts.new((x, y, h)) for x, y in pts]
+    for i in range(len(pts)): j = (i + 1) % len(pts); f = g.bm.faces.new((lo[i], lo[j], hi[j], hi[i])); f.material_index = g.mi(stena)
+    f = g.bm.faces.new([g.bm.verts.new((x, y, h)) for x, y in pts]); f.normal_update(); (f.normal.z < 0 and f.normal_flip()); f.material_index = g.mi(vrch)
+    for a_, b_ in zip(pts, pts[1:] + pts[:1]): a_, b_ = Vector(a_), Vector(b_); d_ = b_ - a_; (d_.length > .3) and g.box((a_ + b_) / 2, d_.length + .3, .32, h - .05, h + atika, math.atan2(d_.y, d_.x), stena)
+HB = {b['id']: b['pts'] for b in CTX if b['id'] in ('osm1307322833', 'osm1307980582')}
+if len(HB) == 2:
+    blok(HB['osm1307322833'], 4.1, HSTENA, HTERASA, .9); blok([(1149, 2496), (1509, 2482), (1514, 2622), (1121, 2635), (1118, 2551), (1148, 2549)], 8.1, HSTENA, HSTR2)
+    blok(HB['osm1307980582'], 21.25, HSTENA, HSTR2, .4)
+    for x_, y_, w_, d2, an_, h_ in ((1392, 1999, 6.4, 5.7, -48, 2.6), (1516, 2133, 4.2, 3.4, -78, 2.2), (1512, 2280, 3.2, 7.7, -3, 2.4), (1532, 2544, 5.0, 7.7, -3, 2.6)): g.box(P((x_, y_)), w_, d2, 21.2, 21.2 + h_, math.radians(-an_), HTECH); g.box(P((x_, y_)), w_ + .3, d2 + .3, 21.2 + h_, 21.35 + h_, math.radians(-an_), HPAS)      # schodiská a výťahy: otvory v streche z ortofota
+    FZ = [Vector(P(p)) for p in ((1330, 1939), (1482, 2113), (1496, 2135), (1498, 2159), (1503, 2200), (1508, 2474))]                                 # strana k Váhu: z fotiek ju nevidno, len jednoduché rady okien
+    for a_, b_ in zip(FZ, FZ[1:]):
+        d_ = b_ - a_; u = d_.normalized(); n2 = Vector((-u.y, u.x)); n2 = n2 if (Vector(P((1100, 2300))) - a_).dot(n2) > 0 else -n2; an = math.atan2(u.y, u.x); mid = (a_ + b_) / 2
+        for fl in range(6):
+            z0 = 3.4 + fl * 2.95
+            if z0 < 4: continue
+            g.box(mid + n2 * .3, d_.length + .2, .7, z0, z0 + .3, an, HPAS)
+            for k_ in range(int(d_.length / 3.6)): q = a_ + u * ((k_ + .5) * 3.6) + n2 * .03; g.box(q, 2.3, .08, z0 + .35, z0 + 2.6, an, GLASS)
 FC = [Vector(P(p)) for p in ((1400, 1861), (1570, 2016), (1592, 2040), (1611, 2070), (1623, 2098), (1634, 2127), (1638, 2157), (1655, 2570))]
 for a_, b_ in zip(FC, FC[1:]):
     d_ = b_ - a_; u = d_.normalized(); n2 = Vector((-u.y, u.x)); n2 = n2 if (Vector(P((1900, 2000))) - a_).dot(n2) > 0 else -n2; an = math.atan2(u.y, u.x); mid = (a_ + b_) / 2

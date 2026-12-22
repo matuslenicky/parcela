@@ -42,7 +42,7 @@ def mriezka(eye):
     res = int(round(DN * DPX / max(U1 - U0, V1 - V0)))
     return {'n': DN, 'px': DPX, 'res': res, 'x0': int(round((U0 + U1) / 2 * res - DN * DPX / 2)), 'y0': int(round((V0 + V1) / 2 * res - DN * DPX / 2))}   # x0, y0 = ľavý dolný roh mriežky v px
 G0 = mriezka(POKO); DRES, DX0, DY0 = G0['res'], G0['x0'], G0['y0']
-def diely(samples, k=0):
+def diely(samples, k=0):                      # od 22. 12. 2026 volané so 16 vzorkami: po odšumení sa od 24 nelíšia, dávka je o tretinu kratšia
     eye = poko(k); g = mriezka(eye); out = []
     for j in range(DN):
         for i in range(DN):
@@ -74,8 +74,8 @@ if __name__ == '__main__':
     # Blender s plnými detailmi celého kempu naraz potrebuje vyše 9 GB: dávky sú preto po štvrtinách kempu (kamera scény v strede štvrtiny,
     # plné detaily do 2,2 × bežnej vzdialenosti) a prehľad zvlášť. davka.py ich spustí za sebou.
     px = lambda q: (round(q[0] * S + O[0]), round(-q[1] * S + O[1]))
-    davky = [{'meno': 'rez-0', 'cam': px(STRED), 'zabery': [prehlad('kemp', [PRES, PRES], 24)] + diely(24)
-              + [prehlad(pmeno(k), [PRES, PRES], 24, eye=poko(k)) for k in PORADIE] + [z for k in PORADIE for z in diely(24, k)]}]
+    davky = [{'meno': 'rez-0', 'cam': px(STRED), 'zabery': [prehlad('kemp', [PRES, PRES], 24)] + diely(16)
+              + [prehlad(pmeno(k), [PRES, PRES], 24, eye=poko(k)) for k in PORADIE] + [z for k in PORADIE for z in diely(16, k)]}]
     for qi, (sx, sy) in enumerate(((-1, 1), (1, 1), (-1, -1), (1, -1))):
         G = [m for m in M if (m[1][0] >= STRED[0]) == (sx > 0) and (m[1][1] >= STRED[1]) == (sy > 0)]
         if not G: continue

@@ -6,7 +6,7 @@
 import json, os, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-SRC = os.path.join(HERE, 'out', 'rez'); DST = os.path.join(ROOT, 'kempy', 'pullmann', 'fotky'); MAN = os.path.join(HERE, 'out', 'pohlady', 'fotky.json')
+SRC = os.environ.get('ZDROJ') or os.path.join(HERE, 'out', 'rez'); DST = os.path.join(ROOT, 'kempy', 'pullmann', 'fotky'); MAN = os.path.join(HERE, 'out', 'pohlady', 'fotky.json')
 Q = int(os.environ.get('KVALITA', 82))
 os.makedirs(DST, exist_ok=True)
 M = json.load(open(MAN, encoding='utf-8'))
@@ -50,7 +50,7 @@ if os.path.exists(OB):
     o = json.load(open(os.path.splitext(OB)[0] + '.json', encoding='utf-8'))
     M['obloha'] = {'img': 'obloha.hdr', 'E': o['slnko']['E'], 'rgb': o['slnko']['rgb'], 'ev': 0.4, 'k': 1}
 # nastavenie času: mapy tieňov na zemi (tiene.py) -> fotky/tiene/*.webp; v opise ich poloha, hodiny a podiel tieňa na každom mieste (v %)
-TS, TD = os.path.join(HERE, 'out', 'tiene'), os.path.join(DST, 'tiene')
+TS, TD = os.environ.get('TIENE') or os.path.join(HERE, 'out', 'tiene'), os.path.join(DST, 'tiene')
 if all(os.path.exists(os.path.join(TS, f)) for f in ('tiene.json', 'zaklad.png', 'obloha.png')):
     from PIL import ImageChops, ImageDraw, ImageFilter
     import pohlady

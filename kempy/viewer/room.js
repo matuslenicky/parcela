@@ -158,7 +158,7 @@ export function createRoom(o) {
       const free = (s) => { it.side = s; seat(it); items.forEach((b) => { b.poly = poly(b); }); return !it.poly.some((p) => Math.abs(p[0]) > P.w / 2 + 0.03 || Math.abs(p[1]) > P.h / 2 + 0.03) && !items.some((b) => clash(it, b)); };
       if (!free(1) && !free(-1)) free(1);                    // strana, na ktorej je miesto; inak pravá (dvere)
     } else { it = make(e); const ok = autoPlace(it); if (!ok) note(L('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
-    select(it); changed(); say(L(P.zone ? '{n} pridané na miesto.' : '{n} pridané na parcelu.', { n: L(e.n) }));
+    select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: L(e.n) }));
     if (!it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }

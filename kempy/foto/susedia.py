@@ -186,6 +186,15 @@ def susedia():
     for v in lem.values(): tube([v[0], v[-1]], .025, OBL, 8)
     for p, w_, h, an, m in (((2118, 1111), 2.4, 2.0, 1.2, CERV), ((2134, 1107), 2.8, .8, .6, MODRE), ((2200, 1057), 1.9, 2.3, 1.25, CERV), ((2232, 1054), 2.2, 2.2, .2, MODRE)): g.box(P(p), w_, .12, z, z + h, an, m)
     g.obj('susedia sever', C_PHOTO)
+    # vjazd do kempu od ulice Odborárska: lievik asfaltu podľa mapy používateľa (žltá čiara, 14. 12. 2026) a ortofota, ulica po hlavnú cestu. Do 22. 12. 2026 cesta
+    # v kempe končila pri bráne trávnikom (prechod medzi trávou kempu a ortofotom ulicu na okraji rozmazal).
+    g = GB(); ASFU = pbr('foto asfalt ulica', 'strk', 1.0, color='#8c8a86', keep=.05, vary=.14, vary_scale=.12)
+    v = [g.bm.verts.new((*P(p), .11)) for p in ((1900, 2690), (2080, 2666), (2200, 2636), (2280, 2606), (2345, 2592), (2380, 2578), (2394, 2555), (2393, 2520), (2378, 2490), (2350, 2448), (2416, 2440), (2431, 2466), (2447, 2490), (2475, 2517), (2500, 2527), (2560, 2517), (2612, 2497), (2720, 2452),
+                                                 (2800, 2424), (2905, 2392), (2905, 2432), (2800, 2466), (2740, 2490), (2640, 2534), (2560, 2568), (2500, 2608), (2440, 2632), (2400, 2655), (2340, 2678), (2280, 2692), (2200, 2712), (2080, 2734), (1900, 2745))]
+    f = g.bm.faces.new(v); f.normal_update(); (f.normal.z < 0 and f.normal_flip()); f.material_index = g.mi(ASFU)
+    OB = [Vector(P(p)) for p in ((2416, 2440), (2431, 2466), (2447, 2490), (2475, 2517), (2500, 2527), (2560, 2517))]                    # obrubník trávnika s múrikom (A/01)
+    for a_, b_ in zip(OB, OB[1:]): d_ = b_ - a_; g.box((a_ + b_) / 2, d_.length + .08, .14, -.1, .22, math.atan2(d_.y, d_.x), BETON)
+    g.obj('vjazd od ulice', C_PHOTO)
     # múr pozdĺž cesty severne od dvora (dk/012)
     g = GB(); R_ = [(1060, 2707), (1000, 2700), (900, 2687), (750, 2666), (600, 2645), (450, 2624), (300, 2604)]
     for (y0, xa), (y1, xb) in zip(R_, R_[1:]):

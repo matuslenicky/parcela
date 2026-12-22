@@ -70,6 +70,9 @@ def uvolni(eye, obrys_):                                       # ktoré koruny z
             for i in np.where(np.hypot(s_['co'][:, 0] - c_[0], s_['co'][:, 1] - c_[1]) < 45)[0]:
                 x_, y_, z_ = s_['co'][i]; h_ = s_['h'] * s_['mi'][i][2]; r_ = s_['r'] * s_['mi'][i][0]; d_ = T - E; t_ = np.clip(((x_ - E[0]) * d_[:, 0] + (y_ - E[1]) * d_[:, 1]) / (d_[:, 0] ** 2 + d_[:, 1] ** 2), 0, 1)
                 q_ = E + d_ * t_[:, None]; hit = (np.hypot(q_[:, 0] - x_, q_[:, 1] - y_) < r_ * .95) & (q_[:, 2] < z_ + h_) & (t_ < .985)
+                # nízka koruna tesne pred kamerou: nad jej stredom čiara ešte prejde ponad vrchol, za ním už ide cez lístie (m8-2, 22. 12.: tretina parcely za olivou)
+                L_ = np.hypot(d_[:, 0], d_[:, 1]); od_ = np.hypot(q_[:, 0] - x_, q_[:, 1] - y_); t2 = t_ + .6 * np.sqrt(np.maximum((r_ * .95) ** 2 - od_ ** 2, 0)) / L_
+                hit |= (od_ < r_ * .95) & (t2 < .985) & (E[2] + d_[:, 2] * t2 < z_ + h_ * .88)
                 m_[i] = hit.mean() > .06
         # koruna, v ktorej kamera stojí (do 2 m od okraja a pod vrcholom): zakryla by objektív
         dxy = np.hypot(s_['co'][:, 0] - Ee[0], s_['co'][:, 1] - Ee[1]); hh = s_['h'] * s_['mi'][:, 2]; rr = s_['r'] * s_['mi'][:, 0]

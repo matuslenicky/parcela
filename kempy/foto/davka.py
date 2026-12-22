@@ -4,6 +4,8 @@
 import json, os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); PO = os.path.join(HERE, 'out', 'pohlady')
 os.chdir(ROOT)
+if os.name == 'nt':                                             # kým dávka beží, počítač nezaspí (len pre tento proces, nastavenie napájania sa nemení)
+    import ctypes; ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
 D = json.load(open(os.path.join(PO, 'davky.json'), encoding='utf-8'))
 PODLA = {d['meno']: d for d in D}
 for d in [PODLA[m] for m in sys.argv[1:]] or D:                 # poradie podľa príkazového riadku

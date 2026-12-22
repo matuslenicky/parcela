@@ -19,15 +19,29 @@ const pm = path.join(dir, 'props.models.json'), placed = fs.existsSync(pm) ? JSO
 (slim.props || []).forEach((p, i) => { const m = cat[p.model || (placed[i] && placed[i].model)]; if (m) p.dims = [(m.Ltotal || m.L) / 1000, m.W / 1000]; });
 // rezervácia z hotových záberov (kempy/foto/publikuj.py): opis kamier ide do prehliadky, obrázky ostávajú v <slug>/fotky a načítajú sa podľa potreby
 const fj = path.join(dir, 'fotky', 'fotky.json'); if (fs.existsSync(fj)) slim.fotky = JSON.parse(fs.readFileSync(fj, 'utf8'));
-const tmp = path.join(dir, 'camp.viewer.json'); fs.writeFileSync(tmp, JSON.stringify(slim));
-esbuild.build({
+const tmp = path.join(dir, 'camp.viewer.json'); let emb = min;
+/* kemp so zábermi (fotky): celý model (600 kB) sa nekreslí, v balíku ostanú len čísla parciel. Model leží vedľa záberov (fotky/model.glb) a prehliadka si ho
+   stiahne, len keby musela ukázať živú scénu (miesto bez záberov, prehliadač, ktorý zábery nezvládne). */
+async function cisla() {
+  if (!slim.fotky) return;
+  const { NodeIO } = require('@gltf-transform/core'), { ALL_EXTENSIONS } = require('@gltf-transform/extensions'), { prune, weld, simplify, meshopt } = require('@gltf-transform/functions'), { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } = require('meshoptimizer');
+  await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }), doc = await io.read(glb);
+  doc.getRoot().listScenes().forEach((s) => s.listChildren().forEach((n) => { if (!/^stitok/i.test(n.getName())) n.dispose(); }));
+  const sum = () => doc.getRoot().listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((t, p) => t + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0), 0);
+  doc.setLogger(new (require('@gltf-transform/core').Logger)(1)); await doc.transform(prune()); const t0 = sum();
+  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.2, error: 0.004 })); console.log('čísla parciel', t0, '->', sum(), 'trojuholníkov');   // písmená z Blendera majú zbytočne jemné oblúky
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  emb = path.join(dir, 'camp.stitky.glb'); await io.write(emb, doc); fs.copyFileSync(min, path.join(dir, 'fotky', 'model.glb')); slim.model = 'model.glb';
+}
+cisla().then(() => { fs.writeFileSync(tmp, JSON.stringify(slim)); return esbuild.build({
   entryPoints: [path.join(__dirname, 'viewer', 'main.js')], bundle: true, minify: true, format: 'iife', target: ['es2020'],
   loader: { '.glb': 'binary' }, outfile: out, legalComments: 'none', charset: 'utf8',
-  plugins: [{ name: 'camp', setup(b) { b.onResolve({ filter: /^camp-(glb|json)$/ }, (a) => ({ path: a.path === 'camp-glb' ? min : tmp })); } }],
+  plugins: [{ name: 'camp', setup(b) { b.onResolve({ filter: /^camp-(glb|json)$/ }, (a) => ({ path: a.path === 'camp-glb' ? emb : tmp })); } }],
   banner: { js: '/* 3D prehliadka kempu (Parcela). three.js (MIT, mrdoob a prispievatelia). */' },
-}).then(() => {
+}); }).then(() => {
   fs.unlinkSync(tmp);
   const s = fs.readFileSync(out, 'utf8');
   if (/<\/script/i.test(s)) { console.error('balík obsahuje uzatváraciu značku script'); process.exit(1); }
-  console.log('camp3d.js', Math.round(s.length / 1024) + ' kB (model ' + Math.round(fs.statSync(min).size / 1024) + ' kB)');
+  console.log('camp3d.js', Math.round(s.length / 1024) + ' kB (model ' + Math.round(fs.statSync(emb).size / 1024) + ' kB)');
 }).catch((e) => { console.error(e.message); process.exit(1); });

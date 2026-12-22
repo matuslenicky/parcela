@@ -60,7 +60,10 @@ vec3 daylight(vec3 col, vec3 lo, vec3 p) {
     S *= mix(1.0, clamp(dot(xl.rg / R, vec2(0.5)) / max(sa, 0.01), 0.5, 1.25), 1.0 - smoothstep(0.02, 0.25, max(mb, m0)));
     vec3 now = S * uSkyT + (1.0 - S) * uSunT * sunNow(p), q = now / max(S + (1.0 - S) * m0, vec3(0.06));
     float top = max(1.0, 0.5 * (now.r + now.g) / max(L, 0.02));
-    k = mix(uAll, q * min(1.0, top / max(0.5 * (q.r + q.g), 0.001)), g);
+    vec3 kk = q * min(1.0, top / max(0.5 * (q.r + q.g), 0.001));
+    /* asfalt v hlbokom tieni osvetľuje len modrá obloha a po osvetlení by vyšiel bledomodrý: na slnku má svoju neutrálnu sivú (zmerané na zábere 0,65 / 0,66 / 0,65) */
+    kk = mix(kk, dot((x * kk).rg, vec2(0.5)) * vec3(0.99, 1.0, 0.985) * uSunT / max(x, vec3(0.004)), w.z * (1.0 - m0) * sunNow(p));
+    k = mix(uAll, kk, g);
   }
   return mix(col, pow(clamp(x * k, 0.0, 1.0), vec3(1.0 / 1.32)), uSun);
 }
@@ -323,7 +326,7 @@ export function createPhotos(o) {
       const first = !SU.uSB.value || SU.uSun.value < 0.002, off = offOf(Math.max(d.el, 3 * D2R), d.az);
       if (first) { SU.uSA.value = tx; SU.uOffA.value.fromArray(off); } else { SU.uSA.value = SU.uSB.value; SU.uOffA.value.copy(SU.uOffB.value); }
       SU.uSB.value = tx; SU.uOffB.value.fromArray(off); SU.uSMix.value = first ? 1 : 0;
-      const q = dayTone(d.el), tone = [q.sky, q.sun, q.sun.map((w, i) => 0.6 * w + 0.4 * q.sky[i])];
+      const q = dayTone(d.el), low = lerp(0.6, 1, clamp((d.el / D2R - 6) / 9, 0, 1)), tone = [q.sky, q.sun, q.sun.map((w, i) => low * (0.6 * w + 0.4 * q.sky[i]))];   // skoro ráno a večer je takmer všetko v dlhých tieňoch: stlmí sa aj okolie, pre ktoré mapa tieňov nie je
       if (first) { SU.uSkyT.value.fromArray(tone[0]); SU.uSunT.value.fromArray(tone[1]); SU.uAll.value.fromArray(tone[2]); }
       go({ sun: 1, tone }); return true;
     });
