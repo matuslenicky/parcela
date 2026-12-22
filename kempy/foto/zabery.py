@@ -90,8 +90,13 @@ def uvolni(eye, obrys_):                                       # ktoré koruny z
             od = np.hypot(*(Ee[:2] + d_[:, None, :] * t_[..., None] - HC[None, :, :]).transpose(2, 0, 1))
             za = (od < HR[None, :] * .95) & (t_ > .05) & (t_ < .98) & (np.hypot(*(c2[:, None, :] - HC[None, :, :]).transpose(2, 0, 1)) < rr[:, None] + HR[None, :] + 6.0)
             k_ = ~m_ & za.any(1) & (top > Ee[2] - 2.0)
+            # koruna z veľkej časti pod skrytou korunou je v jej tieni celá: pri pohľade zhora z nej ostala čierna škvrna (e-8, 22. 12.)
+            k_ |= ~m_ & (np.hypot(*(c2[:, None, :] - HC[None, :, :]).transpose(2, 0, 1)) < .8 * np.maximum(rr[:, None], HR[None, :])).any(1) & (rr > 3)
             if k_.any(): m_ |= k_; nove += int(k_.sum())
         if not nove: break
+    if os.environ.get('LADENIE'):
+        for s_, m_ in zip(SADY, MM):
+            for i in np.where(np.hypot(s_['co'][:, 0] - Ee[0], s_['co'][:, 1] - Ee[1]) < 24)[0]: print('[strom]', s_['o'].name, i, 'skryty' if m_[i] else 'vidno', [round(float(q_), 1) for q_ in s_['co'][i]], 'r %.1f h %.1f' % (s_['r'] * s_['mi'][i][0], s_['h'] * s_['mi'][i][2]), 'od oka %.1f' % np.hypot(s_['co'][i, 0] - Ee[0], s_['co'][i, 1] - Ee[1]))
     for s_, m_ in zip(SADY, MM):
         if (m_ != s_['m']).any(): nastav(s_['o'], s_, ~m_); nastav(s_['tw'], s_, m_); s_['m'] = m_
         n += int(m_.sum())
