@@ -1,0 +1,13 @@
+{
+  "//": "Vzorové zostavy hosťa: kľúč = s čím príde a dĺžka vozidla (hodnota data-len na stránke) alebo veľkosť skupiny; modely sú z kempy/viewer/catalog.json. Číta ich stránka pre hostí, Recepcia aj kempy/foto/zostavy.cjs.",
+  "stan-2": ["bizon3"],
+  "stan-4": ["vail4"],
+  "autostan-2": ["octaviacombi", "bizon3"],
+  "autostan-4": ["octaviacombi", "vail4"],
+  "karavan-6": ["troll530", "octaviacombi"],
+  "karavan-7.5": ["hobby495", "octaviacombi"],
+  "karavan-9.5": ["hobby720", "octaviacombi"],
+  "obytne-6": ["sunlightt58"],
+  "obytne-7.5": ["caradoa464"],
+  "obytne-9.5": ["hymerbml890"]
+}

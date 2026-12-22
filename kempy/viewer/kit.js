@@ -101,6 +101,8 @@ export function fetchFlat(id, base) {               // model do pohľadu na cel�
   return flat[id];
 }
 
+export const fetchBest = (id, base) => full[id] || fetchFlat(id, base);   // plný model, ak ho už izba parcely stiahla (rovnaká farba a detail ako v nej), inak ľahký
+
 /* ---------------- geometria */
 export function overlap(A, B) {       // dva konvexné štvoruholníky sa prekrývajú (oddeľovacia os)
   for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
@@ -171,8 +173,8 @@ export function autoPlace(K, it) {     // jedna vec: prvé voľné miesto od roh
 }
 /* Celá zostava nanovo: vozidlo sa ukladá spolu s tým, čo je naň pripojené (markíza sa skúsi z oboch strán), od najväčšieho po najmenšie.
    Je to rozumné, nie najlepšie možné rozloženie: keď nevyjde, človek ho v izbe parcely ešte môže poskladať ručne. */
-export function arrange(K) {
-  const { P, items, trunks } = K, hw = P.w / 2 + 0.03, hh = P.h / 2 + 0.03, STEP = 0.25;
+export function arrange(K, STEP = 0.25) {   // STEP: krok hľadania miesta v metroch; jemnejší nájde aj tesné rozloženie, len trvá dlhšie
+  const { P, items, trunks } = K, hw = P.w / 2 + 0.03, hh = P.h / 2 + 0.03;
   const top = items.filter((it) => !it.host), kidsOf = (it) => items.filter((c) => c.host === it);
   const area = (it) => { const b = it.e.box; return (b[2] - b[0]) * (b[3] - b[1]); }, whole = (it) => kidsOf(it).reduce((s, c) => s + area(c), area(it));
   const long = P.h > P.w ? Math.PI / 2 : 0, cx = long ? P.w / 2 : -P.w / 2, cz = -P.h / 2, placed = [];

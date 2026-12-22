@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="sk" data-cesta="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-t="okp.titul">Výlety z kempu v Piešťanoch na mape</title>
+<meta name="description" content="Cyklotrasy, turistika, hrady a kúpele okolo Piešťan so vzdialenosťou a časom priamo z kempu.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Výlety z kempu v Piešťanoch na mape">
+<meta property="og:description" content="Cyklotrasy, turistika, hrady a kúpele so vzdialenosťou a časom priamo z kempu.">
+<meta property="og:url" content="https://matuslenicky.github.io/parcela/kempy/pullmann/web/okolie/">
+<meta property="og:image" content="https://matuslenicky.github.io/parcela/kempy/pullmann/web/obr/nahlad-okolie.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317694a'/%3E%3Cpath d='M16 7 26 24h-7l-3-5.500L13 24H6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="../pismo/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../web.css">
+<script>(function(d,J){var q=new URLSearchParams(location.search),l=q.get('lang');try{l=l||localStorage.getItem('parcela-jazyk')}catch(e){}if(J.indexOf(l)<0)l='sk';d.lang=l;if(l!=='sk')d.classList.add('cakam');var p=document.createElement('link');p.rel='preload';p.as='fetch';p.crossOrigin='anonymous';p.href=(d.dataset.cesta||'')+'txt/'+l+'.json';document.head.appendChild(p);p=p.cloneNode();p.href='../txt/vylety-'+l+'.json';document.head.appendChild(p)})(document.documentElement,['sk','cs','en','de','pl'])</script>
+<script type="module" src="../web.js"></script>
+<link rel="modulepreload" href="../okolie.js"><link rel="modulepreload" href="../relief.js"><link rel="modulepreload" href="../znaky.js"><link rel="modulepreload" href="../mapa/projekcia.js">
+<link rel="preload" href="../data/tipy.json" as="fetch" crossorigin><link rel="preload" href="../data/nazvy.json" as="fetch" crossorigin><link rel="preload" href="../data/cesty.json" as="fetch" crossorigin><link rel="preload" href="../mapa/projekcia.json" as="fetch" crossorigin><link rel="preload" href="../mapa/premietnute.json" as="fetch" crossorigin><link rel="preload" href="../mapa/okolie.webp" as="fetch" crossorigin fetchpriority="low">
+<noscript><style>.s-mapou { height: auto; overflow: visible; } .s-mapou .okolie { display: none; }</style></noscript>
+</head>
+<body class="s-mapou">
+<header class="hlava">
+  <a class="znacka" href="../#rezervacia"><b>Camping Pullmann</b><small data-t="hlava.ukazka">Ukážka návrhu, nie oficiálna stránka kempu</small></a>
+  <nav id="menu" aria-label="Menu"><a href="./" aria-current="page" data-t="hlava.okolie">Okolie</a><a href="../#miesta" data-t="hlava.miesta">Miesta a ceny</a><a href="../#kemp" data-t="hlava.kemp">Kemp</a><a href="../#otazky" data-t="hlava.otazky">Otázky</a><a href="../#cesta" data-t="hlava.cesta">Kontakt</a></nav>
+  <label class="jazyky"><span class="sr" data-t="hlava.jazyk">Jazyk</span><select data-jazyk><option value="sk" lang="sk">Slovensky</option><option value="cs" lang="cs">Česky</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option><option value="pl" lang="pl">Polski</option></select><span class="jaz" aria-hidden="true">SK</span></label>
+  <button type="button" class="menu-tl" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu" data-tl="hlava.menu"><i></i></button>
+  <a class="tl tl-plne" data-rez href="../../" data-t="hlava.rezervovat">Rezervovať</a>
+</header>
+<main id="obsah">
+  <section class="okolie plna" id="okolie" data-stala aria-labelledby="okolie-h">
+    <div class="ok-hlava">
+      <h1 id="okolie-h" data-t="okp.nadpis">Výlety z kempu na mape</h1>
+      <p data-t="ok.text">Ťuknite na trasu alebo miesto a mapa ukáže cestu z kempu, vzdialenosť aj čas.</p>
+      <div class="ok-filtre" role="group" aria-label="Na čo máte chuť" data-tl="ok.chut"><button type="button" data-filter="vsetko" aria-pressed="true" data-t="ok.f.vsetko">Naše tipy</button><button type="button" data-filter="bicykel" aria-pressed="false" data-t="ok.f.bicykel">Na bicykli</button><button type="button" data-filter="pesi" aria-pressed="false" data-t="ok.f.pesi">Pešo</button><button type="button" data-filter="deti" aria-pressed="false" data-t="ok.f.deti">S deťmi</button><button type="button" data-filter="dazd" aria-pressed="false" data-t="ok.f.dazd">Keď prší</button><button type="button" data-filter="voda" aria-pressed="false" data-t="ok.f.voda">Voda a kúpele</button><button type="button" data-filter="hrady" aria-pressed="false" data-t="ok.f.hrady">Hrady a zámky</button></div>
+    </div>
+    <div class="ok-scena">
+      <div class="ok-mapa">
+        <canvas class="ok-relief" aria-hidden="true"></canvas><canvas class="ok-ciary" aria-hidden="true"></canvas><div class="ok-body"></div>
+        <div class="ok-ovl"><button type="button" data-zoom="1.7" aria-label="Priblížiť" data-tl="ok.priblizit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button><button type="button" data-zoom="0.588" aria-label="Oddialiť" data-tl="ok.oddialit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button><button type="button" data-celok aria-label="Celá mapa" data-tl="ok.cela"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button></div>
+        <span class="ok-zdroj-k">© OpenStreetMap</span>
+      </div>
+      <div class="ok-panel"><div class="ok-list"><h2 class="sr" data-t="ok.zoznam">Zoznam výletov</h2><div class="ok-obsah"><p class="ok-veta" data-tv="ok.veta.vsetko" data-n="75">Dvanásť výletov, ktorými by sme začali. Vyberte skupinu a uvidíte všetkých 75.</p></div></div></div>
+      <a class="ok-zavri" href="../#okolie" aria-label="Späť do kempu" data-tl="okp.spat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg></a>
+      <p class="ok-zdroj" data-th="ok.zdroj">Mapové údaje © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">prispievatelia OpenStreetMap</a> (ODbL). Výšky: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, vytvorené s použitím údajov a informácií Copernicus financovaných Európskou úniou (vrstvy EU-DEM).</p>
+    </div>
+  </section>
+  <noscript data-zoznam><div class="bez-js">
+<h2>Na bicykli</h2>
+<ul>
+<li><b>Kúpeľný ostrov</b> (7,3 km, 35 min): Rovinka popri Váhu a cez kúpeľný park, vhodná aj na prvý večer. Skoro celá vedie mimo áut, preto ju zvládnu aj deti.</li>
+<li><b>Okolo jazera Sĺňava</b> (12,2 km, 50 min): Dvanásť kilometrov asfaltu okolo jazera, celé po rovine a takmer bez áut. Na oboch brehoch sú bufety, kde sa dá zastaviť pri vode.</li>
+<li><b>Hradisko Kostolec</b> (18,9 km, 1 h 55 min): Po hrádzi Váhu prídete pod veľkomoravské hradisko s kópiou palisády a základmi rotundy. Z plošiny vidno do údolia až k Piešťanom.</li>
+<li><b>Zelená cesta do Vrbového</b> (29,3 km, 2 h 15 min): Asfaltová cyklocesta na mieste zrušenej železnice vás bez áut dovedie do Vrbového. V meste stojí šikmá veža a kúsok za ním je nádrž Čerenec.</li>
+<li><b>Sedlo Havran a Ahoj</b> (13,3 km, 1 h 50 min): Hneď za kempom sa stúpa do lesa a asi za hodinu a štvrť ste v sedle Havran. Späť sa ide ponad Banku, kde sú pri svahu Ahoj dve vyhliadky.</li>
+<li><b>Havran, Jalšové a späť popri Sĺňave</b> (29,9 km, 3 h 50 min): Lesom po hrebeni na juh, zjazd do Jalšového a návrat po hrádzi popri vode. Celý okruh drží na značených cyklotrasách a áut stretnete málo.</li>
+<li><b>Striebornica, Výtoky a Gonove lazy</b> (27,2 km, 2 h 55 min): Popri nádrži Striebornica a dolinou Výtoky vystúpate na bývalý majer Gonove lazy. Zjazd končí v Hubine a odtiaľ je to do kempu už po rovine.</li>
+<li><b>Po hrádzi na Zelenú vodu</b> (47,6 km, 3 h 20 min): Takmer celá cesta vedie po asfaltovej hrádzi Váhu bez áut a po rovine. Na konci je jazero Zelená voda pri Novom Meste nad Váhom.</li>
+<li><b>Hrad Beckov</b> (62 km, 4 h 40 min): Tam sa ide dedinami popod Považský Inovec, späť po hrádzi Váhu bez áut. V polovici je hrad Beckov na skale nad obcou.</li>
+<li><b>Hlohovec po oboch brehoch Váhu</b> (42,2 km, 3 h 25 min): Popri Sĺňave a ďalej po brehu Váhu prídete do Hlohovca s múzeom pri františkánskom kláštore. Stúpania skoro niet, zato kus trasy je poľná cesta.</li>
+<li><b>Bátoričkin cyklookruh</b> (61,8 km, 5 h 15 min): Kopanice, pohľad na Čachtický hrad a Park miniatúr v Podolí sa dajú spojiť do jedného dňa. Celé je to po asfalte, takže stačí aj cestný bicykel.</li>
+<li><b>Mohyla na Bradle</b> (70,6 km, 6 h 50 min): Cez Vrbové a kopanice vystúpate na Bradlo k mohyle Milana Rastislava Štefánika, odkiaľ je kruhový výhľad. V Košariskách má Štefánik múzeum a dá sa tam najesť.</li>
+<li><b>Hrebeň Inovca: Bezovec a Marhát</b> (47,7 km, 6 h 50 min): Celý deň v lese po hrebeni Považského Inovca, najesť sa dá na Bezovci. Cestou späť je krátka odbočka na Marhát (748 m).</li>
+<li><b>Okolo Považského Inovca</b> (128,2 km, 15 h 50 min): Značený okruh okolo celého pohoria, ktorý ide priamo popri kempe. Má 128 km a vyše 2 100 m stúpania, preto si ho pokojne rozdeľte na dva dni.</li>
+</ul>
+<h2>Pešo</h2>
+<ul>
+<li><b>Červená veža</b> (3,6 km, 1 h 10 min): Krátky okruh z kempu do lesoparku na kopci nad Váhom, stačí naň asi hodina. Medzi stromami vidno rieku, kúpele a Moravany nad Váhom.</li>
+<li><b>Kopec Ahoj nad Bankou</b> (12,1 km, 3 h 40 min): Cez kúpeľný park a Banku vyjdete na kopec Ahoj s dvomi vyhliadkami nad lyžiarskym svahom. Späť sa ide lesom cez Obrázkovú horu.</li>
+<li><b>Havran a jaskyňa Čertova pec</b> (21,8 km, 6 h 55 min): Celodenný okruh lesom priamo z kempu k jaskyni, kde žili ľudia už v staršej dobe kamennej. V polovici je reštaurácia Čertova pec, otváracie hodiny si overte vopred.</li>
+<li><b>Kostolec a Skalka nad Hubinou</b> (4,6 km, 1 h 40 min, začiatok 7 km od kempu): Najprv je veľkomoravské hradisko Kostolec, potom chodník popod skaly na Skalku (377 m) s dvojkrížom. Hore vidno Hubinu, Piešťany a z druhej strany hrad Tematín.</li>
+<li><b>Sokolie skaly a jaskyne nad Výtokmi</b> (7,7 km, 2 h 50 min, začiatok 9 km od kempu): Strmý, ale krátky výstup k dvom jaskyniam a vyhliadkam na Sokolích skalách. Odbočka na Visiace skaly pridá výhľad na druhú stranu hrebeňa.</li>
+<li><b>Marhát a rotunda Jurko</b> (12,7 km, 4 h 55 min, začiatok 9 km od kempu): Hore je vrch Marhát (748 m) s drevenou rozhľadňou, cestou späť rotunda svätého Juraja z 9. storočia. Okruh ide lesom a prejde aj popod Sokolie skaly.</li>
+<li><b>Hrad Tematín z Bezovca</b> (8,2 km, 2 h 40 min, začiatok 21 km od kempu): Najľahšia cesta na Tematín vedie z Bezovca po hrebeni bez veľkého stúpania. Zrúcanina je prístupná celý rok a je pri nej vyhliadka.</li>
+<li><b>Inovec (1042 m)</b> (15,1 km, 5 h 50 min, začiatok 52 km od kempu): Najvyšší vrch pohoria má 22 m vysokú rozhľadňu, z ktorej za jasného dňa vidno až Tatry. Cestou je Inovecká chata s kuchyňou.</li>
+<li><b>Topoľčiansky hrad a Úhrad</b> (6,6 km, 2 h 30 min, začiatok 41 km od kempu): Zrúcanina s vežou stojí kúsok nad Podhradím a za ňou pokračuje lesný hrebeň s vyhliadkami na Úhrade (685 m). S deťmi stačí ísť len na hrad, výstup z parkoviska je krátky.</li>
+<li><b>Beckov a prírodná rezervácia Skalice</b> (7 km, 2 h 25 min, začiatok 32 km od kempu): Hrad na skale nad obcou sa dá spojiť s náučným chodníkom cez rezerváciu Beckovské Skalice. Na chodníku je sedem tabúľ o prírode a vyhliadky do údolia Váhu.</li>
+<li><b>Popod Čachtický hrad na Drapliak</b> (10,8 km, 3 h 50 min, začiatok 29 km od kempu): Okruh z Višňového ide popod Čachtický hrad a potom lesným hrebeňom s vyhliadkou späť do dediny. Hrad je teraz v rekonštrukcii, zvonka ho však uvidíte.</li>
+<li><b>Orlie skaly nad Šterusami</b> (9,9 km, 3 h, začiatok 17 km od kempu): Najbližší výlet do Malých Karpát: lesom hore k vápencovým skalám s výhľadom. Na chodníku sú štyri zastávky s tabuľou a lavičkou.</li>
+<li><b>Bradlo z Košarísk</b> (7,5 km, 2 h 35 min, začiatok 26 km od kempu): Z dediny, kde má Milan Rastislav Štefánik múzeum, vyjdete po značke k jeho mohyle na Bradle. Hore je kruhový výhľad a pri mohyle kaviareň.</li>
+<li><b>Zrúcanina kláštora Katarínka</b> (3 km, 55 min, začiatok 29 km od kempu): Ruiny kláštora uprostred lesa zachraňujú od roku 1994 dobrovoľníci a kostolnú vežu už opravili. Od parkoviska je to ľahká lesná cesta, za sucha aj s kočíkom.</li>
+<li><b>Smolenice: zámok, Molpír a jaskyňa Driny</b> (8,7 km, 2 h 55 min, začiatok 41 km od kempu): Jeden okruh spojí Smolenický zámok, hradisko Molpír a jaskyňu Driny. Na hradisku sú vyhliadky a do jaskyne sa chodí so sprievodcom.</li>
+<li><b>Haluzická tiesňava</b> (1,4 km, 25 min, začiatok 37 km od kempu): Krátky chodník na dno rokliny hlbokej asi 50 metrov, hneď vedľa stojí zrúcanina opevneného románskeho kostola. Stačí hodina, preto sa dá spojiť s Beckovom.</li>
+</ul>
+<h2>Miesta v okolí</h2>
+<ul>
+<li><b>Sĺňava</b> (0 km z kempu): Veľké jazero na Váhu sa začína hneď pri kempe a okolo neho vedie rovný asfaltový okruh pre bicykle, korčule aj chodcov. Na ostrovčeku uprostred hniezdia tisíce čajok a na jar aj na jeseň sa tu zastavujú sťahovavé vtáky.</li>
+<li><b>Plavba loďou po Sĺňave</b> (2,1 km z kempu): Výletná loď Trajan vypláva od Kolonádového mosta po Váhu na Sĺňavu a k Vtáčiemu ostrovu. Kratší okruh trvá asi 50 minút, dlhší 75 minút.</li>
+<li><b>Kúpalisko Eva</b> (2 km z kempu): Termálne kúpalisko v parku na Kúpeľnom ostrove otvorili v roku 1934 a dnes je kultúrnou pamiatkou. Má 50-metrový bazén, teplejší oddychový bazén, bazén pre deti a veľa trávy pod stromami.</li>
+<li><b>Letné kúpalisko Hlohovec</b> (20,2 km z kempu): Mestské kúpalisko s bazénmi, ihriskom na volejbal, minigolfom a letným bufetom. Leží kúsok od Hlohovského zámku, takže sa dá spojiť s prehliadkou.</li>
+<li><b>Kúpeľný ostrov a Thermia Palace</b> (1,5 km z kempu): Park medzi ramenami Váhu so sochami, termálnymi jazierkami s lotosmi a secesným hotelom Thermia Palace z roku 1912. Medzi hotelom a kúpeľmi Irma ochutnáte termálnu vodu, ktorej miestni hovoria vajcovka.</li>
+<li><b>Kolonádový most a centrum Piešťan</b> (2,1 km z kempu): Krytý most z rokov 1930 až 1932 spája kúpele s mestom a pri jeho vchode stojí socha Barlolámača, symbol Piešťan. Na mestskej strane nájdete námestie, kaviarne a mestský park.</li>
+<li><b>Balneologické múzeum Imricha Wintera</b> (2,6 km z kempu): Dejiny kúpeľov, mamutí kel, nálezy z kniežacích hrobov a celý ľudový dom aj so zariadením. Hlavná expozícia je v Kúpeľnej dvorane v mestskom parku, výstavy bývajú aj vo Vile Dr. Lisku.</li>
+<li><b>Vojenské historické múzeum</b> (4,4 km z kempu): Lietadlá, tanky a ďalšia vojenská technika v halách aj vonku na bývalom vojenskom letisku. Po trojročnej prestavbe otvorili 8. septembra 2026 novú expozíciu o vojenských dejinách po roku 1945.</li>
+<li><b>EkoPark Piešťany</b> (7,1 km z kempu): Kontaktná zoo pri Sĺňave, kde uvidíte lemury, tučniaky, papagáje aj dikobrazy, a k tomu detské ihrisko. Cez víkendy býva komentované kŕmenie.</li>
+<li><b>Dom umenia Slovenskej filharmónie</b> (4,5 km z kempu): Koncerty, divadlo, filmy a výstavy v budove architekta Ferdinanda Milučkého z roku 1980 na brehu Váhu. V máji sa tu začína Music festival Piešťany, v roku 2026 to bol už 71. ročník.</li>
+<li><b>Welialand Wellness</b> (1,1 km z kempu): Slaný bazén s vodou 31 až 32 °C, sauny, ochladzovací bazén a záhrada na oddych, asi kilometer od kempu. Hodí sa na chladný alebo daždivý deň aj s malými deťmi.</li>
+<li><b>Vodný a saunový svet hotela Esplanade</b> (2,3 km z kempu): Vonkajší a krytý bazén a sauny kúpeľného hotela na Kúpeľnom ostrove, kam sa dá kúpiť aj celodenný vstup bez ubytovania. Príjemné miesto na pol dňa, keď prší.</li>
+<li><b>Golf a footgolf na Kúpeľnom ostrove</b> (3,4 km z kempu): Deväťjamkové ihrisko v starom parku patrí najstaršiemu golfovému klubu na Slovensku, založenému v roku 1914. Kto golf nehrá, môže skúsiť footgolf: rovnaká hra, ale s futbalovou loptou.</li>
+<li><b>Pivovar ŽiWELL</b> (3,4 km z kempu): Malý pivovar pri lodenici varí ležiaky, IPA, pšeničné aj tmavé pivá a podáva k nim obedy. Druhú reštauráciu má v Kursalone, historickej budove z roku 1894 v mestskom parku.</li>
+<li><b>Vláčik Piešťanský expres</b> (2,3 km z kempu): Cestný vláčik vozí ľudí medzi Kúpeľným ostrovom a centrom, celý okruh trvá asi 40 minút. Má jedenásť zastávok a nastúpiť aj vystúpiť môžete na ktorejkoľvek.</li>
+<li><b>Splav Váhu</b> (18,6 km z kempu): Na kanoe, rafte alebo paddleboarde sa plaví po starom ramene Váhu zo Sokoloviec do Hlohovca. Výbavu, inštruktáž aj autobus na štart zabezpečí organizátor a po ceste je prestávka na opekanie.</li>
+<li><b>Kostolec v Ducovom</b> (7,5 km z kempu): Na kopci nad Váhom stoja základy rotundy a kus drevenej palisády, ktoré pripomínajú sídlo veľmoža z 9. storočia. Vstup je voľný, príbeh miesta vysvetľujú tabule a odmenou je široký výhľad.</li>
+<li><b>Jaskyňa Čertova pec</b> (9,4 km z kempu): Krátka jaskyňa, ktorou sa dá prejsť z jednej strany na druhú, patrí k najstarším obývaným miestam na Slovensku. Vstup je voľný a pri motoreste vedľa je malá zvernica.</li>
+<li><b>Chateau Krakovany</b> (10,7 km z kempu): Kaštieľ z roku 1736 robí víno z vlastných viníc a ochutnáva sa priamo v jeho pivnici. Má aj reštauráciu a súkromný wellness so saunou a vírivkou.</li>
+<li><b>Vrbové: šikmá veža a Móric Beňovský</b> (12,4 km z kempu): Zvonica pri kostole svätého Martina je naklonená takmer o meter, preto Vrbovému hovoria slovenská Pisa. Blízko nej je rodný dom cestovateľa Mórica Beňovského, ktorého na Madagaskare zvolili za kráľa.</li>
+<li><b>Pivnica Radošina</b> (11,6 km z kempu): Vinárstvo na druhej strane Považského Inovca preslávil Radošinský klevner, ktorý sa podával aj na anglickom kráľovskom dvore. V predajni si víno kúpite, prehliadku starých pivníc s ochutnávkou si treba objednať.</li>
+<li><b>Rotunda svätého Juraja pod Marhátom</b> (14,6 km z kempu): Biely kostolík na lúke uprostred lesa vznikol v 9. storočí a patrí k najstarším stavbám na Slovensku. Vedie k nemu zelená značka z Nitrianskej Blatnice a zdatnejší môžu pokračovať na vrch Marhát (748 m).</li>
+<li><b>Park miniatúr Podolie</b> (16,4 km z kempu): Desiatky modelov slovenských hradov, zámkov a kostolov pod holým nebom ukazujú, ako vyzerali, kým z nich ostali zrúcaniny. Nájdete medzi nimi aj Tematín a Beckov, ktoré si potom môžete pozrieť naozaj.</li>
+<li><b>Hrad Tematín</b> (21 km z kempu): Zrúcanina hradu z 13. storočia na hrebeni Považského Inovca, ktorú roky zachraňujú dobrovoľníci. Dostanete sa k nej len pešo, najľahšie z Bezovca po hrebeni asi za hodinu a štvrť.</li>
+<li><b>Kostol svätého Michala nad Lančárom</b> (20,1 km z kempu): Opevnený kostol zo 17. storočia stojí na skalnatom kopci a vidno od neho na Trnavskú pahorkatinu. Od parkoviska je to asi desať minút do kopca.</li>
+<li><b>Kaštieľ Chtelnica</b> (22,6 km z kempu): Barokový kaštieľ, v ktorom hostili Máriu Teréziu, má v starých vínnych pivniciach regionálne múzeum a v pavilóne galériu. Za kaštieľom je park s rybníkom.</li>
+<li><b>Hlohovský zámok</b> (20,1 km z kempu): Zámok Erdődyovcov nad mestom ukazuje svoju minulosť aj vo virtuálnej realite a prehliadka sa začína každú celú hodinu. V záhrade stojí najstaršie zachované divadlo na Slovensku z roku 1802.</li>
+<li><b>Slovanské hradisko Bojná – Valy</b> (21,6 km z kempu): V lese nad Bojnou stoja repliky slovanských domov a mohutná drevená brána na mieste pevnosti z 9. storočia. Pôvodné nálezy vrátane starého zvona sú v múzeu priamo v obci.</li>
+<li><b>Ranč pod Babicou</b> (24,1 km z kempu): Tiger, lev, ťavy a desiatky ďalších zvierat, teráriá s plazmi, westernové mestečko a ihriská. Priamo na mieste je aj reštaurácia so slovenskou kuchyňou.</li>
+<li><b>Draškovičov kaštieľ v Čachticiach</b> (21,1 km z kempu): Moderné múzeum v kaštieli zo 17. storočia rozpráva príbeh Alžbety Báthoryovej. Kreslá tu hovoria, knižnica má tajné dvere a vystavené sú aj šaty ušité podľa jej portrétu.</li>
+<li><b>Rozhľadňa pod Klenovou</b> (22,4 km z kempu): Z päťposchodovej drevenej veže v Malých Karpatoch sú široké výhľady, postavili ju na stráženie lesov pred požiarmi. Z Hornej Pustej Vsi pri Prašníku je to k nej necelé štyri kilometre lesom.</li>
+<li><b>Zelená voda</b> (24,9 km z kempu): Jazero pri Novom Meste nad Váhom s plážou, barom, detským ihriskom, paddleboardmi a plážovým volejbalom. Na sezónu 2027 prevádzkovateľ chystá väčšiu pláž a obnovený amfiteáter.</li>
+<li><b>Rodný dom Milana Rastislava Štefánika</b> (26,4 km z kempu): Na evanjelickej fare v Košariskách sa narodil vedec, vojak a diplomat Milan Rastislav Štefánik. Expozícia obnovená v roku 2021 ukazuje viac ako 400 predmetov z jeho života a ciest.</li>
+<li><b>Mohyla M. R. Štefánika na Bradle</b> (36 km z kempu): Biela kamenná mohyla od architekta Dušana Jurkoviča stojí na vrchu Bradlo vo výške 544 metrov. Je miestom posledného odpočinku Milana Rastislava Štefánika a zároveň vyhliadkou pár minút od parkoviska.</li>
+<li><b>Farmpark Madonan</b> (26,4 km z kempu): Farma s domácimi zvieratami, veľkými trampolínami, preliezkami, mini zipline a simulátorom bagra. Deti sa vybehajú a rodičia si zatiaľ sadnú v bare.</li>
+<li><b>Hrad Beckov</b> (28,4 km z kempu): Zrúcanina na strmej 60-metrovej skale patrí k najkrajším hradom na Slovensku a stále sa obnovuje. Prejdete ju sami alebo so sprievodcom a z hradieb vidno ďaleko do Považia.</li>
+<li><b>Zrúcanina kláštora Katarínka</b> (29,3 km z kempu): Zrúcanina kláštora zo 17. storočia stojí v lese a už viac ako 30 rokov ju zachraňujú mladí dobrovoľníci. V sezóne sa dá so sprievodcom vyjsť na kostolnú vežu.</li>
+<li><b>Haluzická tiesňava</b> (33,5 km z kempu): Potok tu vyryl hlbokú rokľu hneď vedľa dediny a jej dnom vedie náučný chodník popri storočných prehrádzkach. Nad rokľou stoja múry románskeho kostolíka z 13. storočia.</li>
+<li><b>Trnava</b> (36,2 km z kempu): Historické centrum s hradbami, kostolmi a mestskou vežou zo 16. storočia, na ktorú vedie 143 schodov. Po prehliadke sa dá zájsť do pivovaru Sessler alebo na ochutnávku k vinárom Mrva &amp; Stanko.</li>
+<li><b>Aquapark Trnava</b> (35,6 km z kempu): Krytý aquapark s plaveckými dráhami, divokou riekou, detským bazénom, vírivkou a saunovým svetom, v lete pribudne veľký vonkajší bazén. Otvorený je po celý rok, takže zachráni aj daždivý deň.</li>
+<li><b>Topoľčiansky hrad</b> (40,7 km z kempu): Mohutná zrúcanina s vežou a stupňovitým štítom stojí na skale nad dedinou Podhradie. Obnovený horný hrad je prístupný a z plošiny gotického paláca vidno lesy aj údolie Nitry.</li>
+<li><b>Smolenický zámok</b> (41,2 km z kempu): Romantický zámok s vysokou vežou v lesoch Malých Karpát vyrástol na mieste starého strážneho hradu. Dnu sa chodí na prehliadku každú celú hodinu a na zámku je kaviareň s bistrom.</li>
+<li><b>Jaskyňa Driny</b> (43,5 km z kempu): Jediná sprístupnená jaskyňa na západnom Slovensku má úzke chodby plné kvapľov a stále okolo 7 °C. Prehliadka trvá 35 minút a od parkoviska sa k nej ide asi 20 minút lesom.</li>
+<li><b>Trenčín a Trenčiansky hrad</b> (51,4 km z kempu): Hrad s Matúšovou vežou stojí na skale priamo nad starým mestom a otvorený je denne. Starý železničný most cez Váh sa v novembri 2026 zmenil na promenádu s trampolínami, lezeckými stenami a ihriskami.</li>
+<li><b>Nitriansky hrad a Horné mesto</b> (46,4 km z kempu): Hradný kopec s katedrálou, vežou a Diecéznym múzeom patrí k najstarším sídlam na Slovensku. Pod ním sa dá poprechádzať uličkami Horného mesta.</li>
+</ul>
+</div></noscript>
+</main>
+</body>
+</html>

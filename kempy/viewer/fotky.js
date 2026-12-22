@@ -258,14 +258,24 @@ export function createPhotos(o) {
   /* ---------- textúry: farba s mipmapami (rozmazaný okraj, zmenšenie), mapa výšok bez nich */
   const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
   const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  /* obraz sa rozbaľuje mimo hlavného vlákna (createImageBitmap): záber 2048 px inak na slabšom telefóne zastavil stránku na pol sekundy.
+     Prevrátenie zvisle musí vedieť urobiť prehliadač (starší iPhone ho nepozná, overí sa na dvoch bodoch), inak sa načíta ako doteraz. */
+  const BMP = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const bmpOk = typeof createImageBitmap !== 'function' || !/^http/.test(BASE) ? Promise.resolve(false) : (async () => {
+    try {
+      const d = new ImageData(new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]), 1, 2), c = document.createElement('canvas'); c.width = 1; c.height = 2; const g = c.getContext('2d'); g.putImageData(d, 0, 0);
+      const bl = await new Promise((r) => c.toBlob(r)), b = await createImageBitmap(bl, BMP); g.clearRect(0, 0, 1, 2); g.drawImage(b, 0, 0); return g.getImageData(0, 0, 1, 1).data[2] > 200;
+    } catch (e) { return false; }
+  })();
+  const pull = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error('záber ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), BMP)); t.flipY = false; return t; };
   function texLoad(url, color) {
-    return new Promise((ok, no) => loader.load(url, (t) => {
+    return bmpOk.then((yes) => (yes ? pull(url) : new Promise((ok, no) => loader.load(url, ok, undefined, no)))).then((t) => new Promise((ok, no) => {
       try {
         t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter;
         t.generateMipmaps = color; t.minFilter = color ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = color ? aniso : 1;
         t.needsUpdate = true; renderer.initTexture(t); ok(t);
       } catch (e) { no(e); }
-    }, undefined, no));
+    }));
   }
   /* grafická karta drží len posledné zábery: miest (~11 MB), smerov prehľadu (~22 MB) a podrobných dielov (~22 MB) */
   const store = new Map(), cpu = new Map(); let tick = 0;
@@ -280,7 +290,7 @@ export function createPhotos(o) {
       s.p.catch(() => { if (store.get(name) === s) store.delete(name); });
       store.set(name, s);
       const old = [...store.values()].filter((x) => x.ok && x.pool === s.pool).sort((a, b) => a.used - b.used);
-      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; x.col.dispose(); if (x.hgt) x.hgt.dispose(); store.delete(x.name); cpu.delete(x.name); }
+      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; [x.col, x.hgt].forEach((t) => { if (!t) return; t.dispose(); if (t.image && t.image.close) t.image.close(); }); store.delete(x.name); cpu.delete(x.name); }
     }
     s.used = ++tick; return s.p;
   }
@@ -292,7 +302,7 @@ export function createPhotos(o) {
     let c = cpu.get(cap.name); if (c) return c;
     const s = have(cap.name); if (!s || !s.hgt) return null;
     const img = s.hgt.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+    const g = cv.getContext('2d', { willReadFrequently: true }); if (!s.hgt.flipY) g.setTransform(1, 0, 0, -1, 0, h); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
     c = { a, w, h }; cpu.set(cap.name, c); return c;
   }
@@ -518,7 +528,7 @@ export function createPhotos(o) {
     const x = camera.view.offsetX, y = camera.view.offsetY, F = camera.view.fullWidth, { x0, y0, x1, y1 } = vw.fr; if (x + x0 > -1 && x + x1 < F + 1 && y + y0 > -1 && y + y1 < F + 1) return;
     const k = nearestK(OVR, st.a), best = OVR.caps[k]; if (!have(best.name) && !coarse) get(best.name);
     const uc = have(best.name) ? best : underCap(), us = uc && have(uc.name); if (!us || !us.hgt) return;
-    targets(); const sig = [uc.name, rtA.width, rtA.height, SU.uSun.value, SU.uSMix.value, dayKey, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements].join();
+    targets(); const sig = [uc.name, rtA.width, rtA.height, SU.uSun.value, SU.uSMix.value, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements].join();
     if (sig !== outSig) {
       const cc = renderer.getClearColor(new THREE.Color()), ca0 = renderer.getClearAlpha(), rt0 = renderer.getRenderTarget();
       setCap(relO.material.uniforms, uc, us); renderer.setRenderTarget(rtA); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, false); renderer.render(sceneO, camera); renderer.setRenderTarget(rt0); renderer.setClearColor(cc, ca0); outSig = sig;
@@ -682,7 +692,9 @@ export function createPhotos(o) {
        (stránka otvorená z disku: obraz sa nedá prečítať), prehliadka ostane živá */
     start() {
       return get(OV.name).then(() => {
-        try { if (!cpuOf(OV)) throw new Error('výšky prehľadu'); } catch (e) { console.warn('fotky kempu:', e && e.message); return null; }
+        /* obraz stiahnutý cez fetch sa prečítať dá, výšky do pamäte procesora sa preto pripravia až vo voľnej chvíli */
+        const bm = have(OV.name).hgt.flipY === false; if (bm) (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { if (have(OV.name)) cpuOf(OV); }, { timeout: 8000 });
+        try { if (!bm && !cpuOf(OV)) throw new Error('výšky prehľadu'); } catch (e) { console.warn('fotky kempu:', e && e.message); return null; }
         st.on = true; back.visible = true; return true;
       }, (e) => { console.warn('fotky kempu: záber prehľadu sa nenačítal', (e && e.message) || ''); return false; });
     },

@@ -1,5 +1,5 @@
 /* Zostavy v celom kempe: na každom obsadenom mieste stojí to, s čím hosť príde (auto, karavan, stan, markíza, stôl…).
-   Stránka dá zoznam api.kits() -> [{ key, unit, slot, layout }] pre zvolený deň (kalendár v aplikácii Recepcia); layout má rovnaký
+   Stránka dá zoznam api.kits() -> [{ key, unit, slot, layout, mid }] pre zvolený deň (kalendár v aplikácii Recepcia); layout má rovnaký
    tvar ako zostava z izby parcely. Parcela = jedna zostava. Na voľnej ploche (unit: zone) stoja posádky vedľa seba: každá zostava
    sa poukladá do najmenšieho obdĺžnika, do ktorého sa zmestí (najviac 7 × 7 m, plocha je „max. 50 m²“ na posádku), zmeria sa jej pôdorys a pôdorysy sa s odstupom ukladajú
    do obrysu plochy po riadkoch, v poradí slot. Keď sa všetky nezmestia, odstup sa zmenší (plná plocha vyzerá natlačene, ako naozaj);
@@ -7,7 +7,7 @@
    Zostava uložená pre inú parcelu alebo bez polôh sa poukladá sama (kit.js: arrange), rovnako ako v izbe parcely.
    fit(unit, layout) vráti, či sa zostava na miesto zmestí: Recepcia tak vie hosťovi vopred napísať, alebo ponúknuť vhodnejšie miesto. */
 import * as THREE from 'three';
-import { fetchFlat, seat, arrange, validate, trunksOf, itemsOf, cls } from './kit.js';
+import { fetchFlat, fetchBest, seat, arrange, validate, trunksOf, itemsOf, cls } from './kit.js';
 
 const CELL = 7, PADS = [1, 0.6, 0.3, 0.1], STEP = 0.5;     // štvorec posádky na voľnej ploche, odstup okolo zostavy (od voľného po tesný) a krok hľadania miesta (m)
 const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -74,7 +74,7 @@ export function createCrowd(o) {
   }
   /* posádky jednej plochy: kam ktorá zostava príde. Vráti { kľúč: miesto }; komu miesto nevyšlo, v ňom chýba. */
   function pack(unit, crews) {
-    const u = byId[unit], sig = unit + '>' + crews.map((k) => k.key + '=' + sigOf(k.layout)).join('>');
+    const u = byId[unit], sig = unit + '>' + crews.map((k) => k.key + (k.mid ? '*' : '') + '=' + sigOf(k.layout)).join('>');
     if (packs.has(sig)) return packs.get(sig);
     let res = {};
     for (const pad of PADS) { res = packWith(u, unit, crews, pad); if (Object.keys(res).length === crews.length) break; }
@@ -90,11 +90,12 @@ export function createCrowd(o) {
     };
     crews.forEach((k) => {
       const f = footOf(k.layout), w = f.bx - f.ax + 2 * PAD, h = f.bz - f.az + 2 * PAD, wide = x1 - x0 >= z1 - z0;
-      let at = null;
-      for (let z = z0; z <= z1 && !at; z += STEP) for (let x = x0; x <= x1 && !at; x += STEP) {
+      let at = null, best = Infinity;
+      for (let z = z0; z <= z1 && (!at || k.mid); z += STEP) for (let x = x0; x <= x1 && (!at || k.mid); x += STEP) {
         for (const turned of (w >= h) === wide ? [0, 1] : [1, 0]) {   // dlhšou stranou pozdĺž plochy, až potom naprieč
           const W = turned ? h : w, H = turned ? w : h;
-          if (x + W <= x1 + 0.01 && z + H <= z1 + 0.01 && free(x, z, W, H)) { at = [x, z, W, H, turned]; break; }
+          const far = k.mid ? Math.hypot(x + W / 2 - u.c[0], z + H / 2 - u.c[1]) : 0; if (far >= best) continue;   // mid: jedna posádka na stránke pre hostí stojí v strede plochy, nie v rohu
+          if (x + W <= x1 + 0.01 && z + H <= z1 + 0.01 && free(x, z, W, H)) { at = [x, z, W, H, turned]; if (k.mid) best = far; break; }
         }
       }
       if (!at) return;
@@ -110,7 +111,7 @@ export function createCrowd(o) {
     const r = solve(P, k.layout), en = { sig, unit: k.unit, G, items: r.items, ok: r.ok, dead: false, mats: [], loaded: 0 };
     r.items.forEach((it) => { it.obj = new THREE.Group(); });
     r.items.forEach((it) => { (it.host ? it.host.obj : G).add(it.obj); seat(it); });
-    r.items.forEach((it) => fetchFlat(it.e.id, BASE).then((tpl) => {
+    r.items.forEach((it) => (k.mid ? fetchBest : fetchFlat)(it.e.id, BASE).then((tpl) => {   // mid: jediná zostava na stránke pre hostí
       if (en.dead) return;
       const m = tpl.clone(true);
       if (it.color) m.traverse((q) => { if (q.isMesh && /^lak /.test(q.material.name)) { q.material = q.material.clone(); q.material.color.set(it.color); en.mats.push(q.material); } });
@@ -125,7 +126,7 @@ export function createCrowd(o) {
     (list || []).forEach((k) => {
       if (!k || !k.layout || !Array.isArray(k.layout.items) || !k.layout.items.length) return;
       const u = byId[k.unit]; if (!u || u.unit === 'cabin') return;
-      const q = { key: String(k.key || k.unit), unit: k.unit, slot: k.slot | 0, layout: k.layout };
+      const q = { key: String(k.key || k.unit), unit: k.unit, slot: k.slot | 0, layout: k.layout, mid: !!k.mid };
       if (u.unit === 'zone') (zones[k.unit] = zones[k.unit] || []).push(q); else todo.push([q, plotOf(k.unit)]);
     });
     out = [];
@@ -146,7 +147,7 @@ export function createCrowd(o) {
   function hide(unit) {                  // v izbe parcely kreslí zostavu room.js (plné modely, dá sa upravovať)
     hidden = unit || null; live.forEach((en) => { en.G.visible = en.unit !== hidden; }); kick();
   }
-  return { sync, hide, fit,
+  return { sync, hide, fit, count: () => live.size, has: (unit) => { for (const en of live.values()) if (en.unit === unit) return true; return false; },
     state: () => { let items = 0, loaded = 0; const bad = []; live.forEach((en, key) => { items += en.items.length; loaded += en.loaded; if (!en.ok) bad.push(key); }); return { kits: live.size, items, loaded, bad, out: out.slice() }; },
     dispose() { clearTimeout(kickT); live.forEach(drop); live.clear(); scene.remove(root); } };
 }

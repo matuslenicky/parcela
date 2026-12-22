@@ -18,7 +18,7 @@ const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026
 
 // only what the page needs goes into the page
 const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
-  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep', 'season', 'seasonYear', 'solo', 'hours', 'storno'];
+  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep', 'season', 'seasonYear', 'solo', 'hours', 'storno', 'desk'];
 // texty stránky: kemp s chatkami alebo bez parciel si ich nastaví v camp.json, inak platia tieto
 const TEXT = {
   H1: camp.headline || 'Vyberte si miesto, na ktorom budete stáť',
@@ -72,6 +72,12 @@ for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
 if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), stránke stačia zmerané údaje o miestach
   for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX']) delete data[k];
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
+  // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), zostavy = pre ktoré miesta je hotový obrázok (fotky/z, kempy/foto/zostavy.cjs)
+  const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');
+  if (fs.existsSync(kf)) { data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//']; }
+  if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
+  // obsadenosť po nociach zhodná s ukážkou Recepcie (súbor vyrába Recepcia); keď chýba, stránka si vzorovú obsadenosť dopočíta
+  const of = path.join(dir, 'obsadenost.json'); if (fs.existsSync(of)) data.obsadenost = JSON.parse(fs.readFileSync(of, 'utf8'));
 }
 
 const jpg = path.join(dir, 'render_3d.jpg');
@@ -103,7 +109,7 @@ for (const file of i18nFiles) {
 if (i18nBad.length) { console.error('preklady:\n  ' + i18nBad.join('\n  ')); process.exit(1); }
 let html = tpl
   .replace('/*CAMP_DATA*/null', JSON.stringify(data).replace(/</g, '\\u003c'))
-  .replace('/*I18N_DATA*/null', () => JSON.stringify(I18N).replace(/</g, '\\u003c'))
+  .replace('/*I18N_DATA*/null', () => (FLOWAPP ? 'window.PARCELA_I18N || null' : JSON.stringify(I18N).replace(/</g, '\\x3c')))
   .replace(/\{\{NAME\}\}/g, esc(camp.name))
   .replace(/\{\{PLACE\}\}/g, esc(camp.place || ''))
   .replace(/\{\{SITE\}\}/g, SITE)
@@ -112,5 +118,13 @@ let html = tpl
   .replace("fill='%230a5bab'", B ? "fill='%23" + B.light[0].replace('#', '') + "'" : "fill='%230a5bab'")
   .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT|PAYSTEP)\}\}/g, (m, k) => esc(TEXT[k]))
   .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|FACTS|OWNER|DONE_ADMIN|BRAND_CSS|OG)\}\}/g, (m, k) => RAW[k]);
+if (FLOWAPP) {   // stránka s ponukou má byť na prvé otvorenie čo najľahšia
+  // preklady: každý jazyk má vlastný súbor, stránka si stiahne len ten, ktorý treba (slovenčina žiadny)
+  const jd = path.join(dir, 'jazyk'); fs.mkdirSync(jd, { recursive: true });
+  for (const l of LANGS) fs.writeFileSync(path.join(jd, l + '.js'), 'window.PARCELA_I18N=' + JSON.stringify({ [l]: I18N[l] }).replace(/</g, '\\x3c') + ';\n');
+  // komentáre a odsadenie zo šablóny do stránky nejdú; názvy ani poradie sa nemenia
+  const es = require('esbuild'), min = (s, o) => es.transformSync(s, { minifyWhitespace: true, charset: 'utf8', legalComments: 'none', ...o }).code.trim();
+  html = html.replace(/<style>([\s\S]*?)<\/style>/g, (m, s) => '<style>' + min(s, { loader: 'css' }) + '</style>').replace(/<script>([\s\S]*?)<\/script>/g, (m, s) => '<script>' + min(s, { target: 'es2020' }) + '</script>');
+}
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 console.log('wrote', path.join(dir, 'index.html'), Math.round(html.length / 1024) + ' kB');

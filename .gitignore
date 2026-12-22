@@ -30,6 +30,14 @@ kempy/pullmann/*
 !kempy/pullmann/hero-m.webp
 # zábery rezervácie z Blendera (kempy/foto/publikuj.py), len moje rendre, nie fotky ani dron
 !kempy/pullmann/fotky/
+# druhá verzia: preklady stránky, pôdorys pre mapku k miestu a pre Recepciu, spoločná vymyslená obsadenosť
+!kempy/pullmann/jazyk/
+!kempy/pullmann/plan.js
+!kempy/pullmann/plan.webp
+!kempy/pullmann/plan-s.webp
+!kempy/pullmann/obsadenost.json
+# nový web kempu s mapou okolia (originály fotiek vynechá jeho vlastný .gitignore)
+!kempy/pullmann/web/
 
 # zdrojové CC0 textúry (veľké); do webu idú zmenšené z kempy/textury/ (načíta ich camp3d.js, musia byť zverejnené)
 kempy/textury-zdroj/

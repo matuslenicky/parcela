@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-t="titul">Camping Pullmann Piešťany: kemp pri Váhu</title>
+<meta name="description" content="Parcely pre stany, karavany a obytné autá, chatka a izby, asi dvadsať minút pešo od centra Piešťan. Pozrite si voľné miesta s celou cenou.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Camping Pullmann Piešťany (ukážka webu)">
+<meta property="og:description" content="Voľné miesta s celou cenou a mapa výletov z kempu.">
+<meta property="og:url" content="https://matuslenicky.github.io/parcela/kempy/pullmann/web/">
+<meta property="og:image" content="https://matuslenicky.github.io/parcela/kempy/pullmann/web/obr/nahlad.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317694a'/%3E%3Cpath d='M16 7 26 24h-7l-3-5.500L13 24H6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="pismo/national-park.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="web.css">
+<script>(function(d,J){var q=new URLSearchParams(location.search),l=q.get('lang');try{l=l||localStorage.getItem('parcela-jazyk')}catch(e){}if(J.indexOf(l)<0)l='sk';d.lang=l;if(l!=='sk')d.classList.add('cakam');var p=document.createElement('link');p.rel='preload';p.as='fetch';p.crossOrigin='anonymous';p.href=(d.dataset.cesta||'')+'txt/'+l+'.json';document.head.appendChild(p)})(document.documentElement,['sk','cs','en','de','pl'])</script>
+<script type="module" src="web.js"></script>
+</head>
+<body>
+<a class="skok" href="#obsah" data-t="preskocit">Preskočiť na obsah</a>
+<header class="hlava">
+  <a class="znacka" href="#rezervacia"><b>Camping Pullmann</b><small data-t="hlava.ukazka">Ukážka návrhu, nie oficiálna stránka kempu</small></a>
+  <nav id="menu" aria-label="Menu"><a href="#okolie" data-t="hlava.okolie">Okolie</a><a href="#miesta" data-t="hlava.miesta">Miesta a ceny</a><a href="#kemp" data-t="hlava.kemp">Kemp</a><a href="#otazky" data-t="hlava.otazky">Otázky</a><a href="#cesta" data-t="hlava.cesta">Kontakt</a></nav>
+  <label class="jazyky"><span class="sr" data-t="hlava.jazyk">Jazyk</span><select data-jazyk><option value="sk" lang="sk">Slovensky</option><option value="cs" lang="cs">Česky</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option><option value="pl" lang="pl">Polski</option></select><span class="jaz" aria-hidden="true">SK</span></label>
+  <button type="button" class="menu-tl" data-menu aria-expanded="false" aria-controls="menu" aria-label="Menu" data-tl="hlava.menu"><i></i></button>
+  <a class="tl tl-plne" data-rez href="../" data-t="hlava.rezervovat">Rezervovať</a>
+</header>
+<main id="obsah">
+  <section class="uvod" id="rezervacia">
+    <h1 data-t="uvod.nadpis">Kemp medzi Váhom a lesoparkom</h1><p class="uvod-p" data-t="uvod.text">Do centra Piešťan je to 1,7 km, pešo asi dvadsať minút. Cyklotrasa ide popri kempe.</p>
+    <div class="okno-obal">
+      <div class="okno" data-okno>
+        <div class="ob ob-sk" data-pc=".2172 .5761 462.4" data-tel=".2170 .5628 469.9" style="--h0:0.145;--hv:0.377;--at:0.8000;--st:0.723"><picture><source media="(max-width: 899px)" type="image/avif" srcset="obr/slovensko-tel-720.avif 720w, obr/slovensko-tel-1120.avif 1120w" sizes="100vw"><source media="(max-width: 899px)" type="image/webp" srcset="obr/slovensko-tel-720.webp 720w, obr/slovensko-tel-1120.webp 1120w" sizes="100vw"><source type="image/avif" srcset="obr/slovensko-800.avif 800w, obr/slovensko-1600.avif 1600w, obr/slovensko-1920.avif 1920w" sizes="86vw"><img src="obr/slovensko-1600.webp" srcset="obr/slovensko-800.webp 800w, obr/slovensko-1600.webp 1600w, obr/slovensko-1920.webp 1920w" sizes="86vw" width="1600" height="900" alt="Reliéf Slovenska, bod pri Piešťanoch ukazuje, kde je kemp" data-ta="uvod.alt_sk" fetchpriority="high"></picture></div>
+        <div class="ob ob-ok"></div>
+        <div class="ob ob-kemp"></div>
+        <div class="bodka" aria-hidden="true"><i></i><u></u><b>Camping Pullmann</b></div>
+        <button type="button" class="okno-tl" data-let hidden>Kde to je?</button>
+      </div>
+      <form class="rez" action="../" method="get" data-rezform aria-label="Rezervácia">
+        <button type="button" class="pole prazdne" data-pole="termin" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.termin">Termín</small><b data-hod="termin">Vyberte termín</b></button>
+        <button type="button" class="pole" data-pole="hostia" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.hostia">Hostia</small><b data-hod="hostia">2 dospelí</b></button>
+        <button type="button" class="pole siroke prazdne" data-pole="scim" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.s">S čím prídete?</small><b data-hod="scim">Vyberte</b></button>
+        <button type="submit" class="tl tl-plne hladat" data-t="rez.hladat">Ukázať voľné miesta</button>
+      </form>
+    </div>
+    <p class="rez-pod" data-t="rez.pod">Bez registrácie, rezerváciu vám potvrdíme e-mailom.</p>
+  </section>
+
+  <section class="istota"><p data-th="istota"><b>Cenu vidíte celú</b> ešte pred odoslaním, aj s elektrinou a daňou. <b>Parcelu platíte až v kempe,</b> nie cez internet. A keď sa plány zmenia, <b>miesto zrušíte zadarmo</b> najneskôr tri dni pred príchodom.</p></section>
+
+  <section class="okolie" id="okolie" aria-labelledby="okolie-h">
+    <div class="ok-hlava">
+      <h2 id="okolie-h" data-t="ok.nadpis">Kam na výlet z kempu</h2>
+      <p data-t="ok.text">Ťuknite na trasu alebo miesto a mapa ukáže cestu z kempu, vzdialenosť aj čas.</p>
+      <div class="ok-filtre" role="group" aria-label="Na čo máte chuť" data-tl="ok.chut"><button type="button" data-filter="vsetko" aria-pressed="true" data-t="ok.f.vsetko">Naše tipy</button><button type="button" data-filter="bicykel" aria-pressed="false" data-t="ok.f.bicykel">Na bicykli</button><button type="button" data-filter="pesi" aria-pressed="false" data-t="ok.f.pesi">Pešo</button><button type="button" data-filter="deti" aria-pressed="false" data-t="ok.f.deti">S deťmi</button><button type="button" data-filter="dazd" aria-pressed="false" data-t="ok.f.dazd">Keď prší</button><button type="button" data-filter="voda" aria-pressed="false" data-t="ok.f.voda">Voda a kúpele</button><button type="button" data-filter="hrady" aria-pressed="false" data-t="ok.f.hrady">Hrady a zámky</button></div>
+    </div>
+    <div class="ok-scena">
+      <div class="ok-mapa">
+        <canvas class="ok-relief" aria-hidden="true"></canvas><canvas class="ok-ciary" aria-hidden="true"></canvas><div class="ok-body"></div>
+        <div class="ok-ovl"><button type="button" data-zoom="1.7" aria-label="Priblížiť" data-tl="ok.priblizit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button><button type="button" data-zoom="0.588" aria-label="Oddialiť" data-tl="ok.oddialit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button><button type="button" data-celok aria-label="Celá mapa" data-tl="ok.cela"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button></div>
+        <span class="ok-zdroj-k">© OpenStreetMap</span>
+      </div>
+      <div class="ok-panel"><div class="ok-list"><div class="ok-obsah"></div></div></div>
+      <button type="button" class="tl ok-vsetky" data-plna data-t="ok.otvorit">Otvoriť mapu</button>
+      <button type="button" class="ok-zavri" data-plna aria-label="Zavrieť mapu" data-tl="ok.zavriet"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.500 4.500l11 11M15.500 4.500l-11 11"/></svg></button>
+      <p class="ok-zdroj" data-th="ok.zdroj">Mapové údaje © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">prispievatelia OpenStreetMap</a> (ODbL). Výšky: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, vytvorené s použitím údajov a informácií Copernicus financovaných Európskou úniou (vrstvy EU-DEM).</p>
+    </div>
+  </section>
+
+  <section class="miesta" id="miesta" aria-labelledby="miesta-h">
+    <div class="s-hlava"><h2 id="miesta-h" data-t="mi.nadpis">Vyberte si svoje miesto</h2><p data-t="mi.text">33 parciel s číslom, lúky bez čísla, jedna chatka a deväť izieb. K cene parcely sa pripočítajú osoby, elektrina a daň z ubytovania.</p></div>
+    <div class="mi" data-miesta>
+      <div class="mi-r" data-m="m"><h3><button type="button" class="mi-tl" aria-expanded="true" aria-controls="mi-m"><span class="mi-n" data-t="mi.m.n">Parcela M</span><span class="mi-c">13,50 €</span><span class="mi-u" data-t="mi.m.u">asi 75 m², elektrina</span></button></h3><div class="mi-d" id="mi-m"></div></div>
+      <div class="mi-r" data-m="l"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-l"><span class="mi-n" data-t="mi.l.n">Parcela L</span><span class="mi-c">18,50 €</span><span class="mi-u" data-t="mi.l.u">7,5 × 12 m, elektrina, voda, odpad</span></button></h3><div class="mi-d" id="mi-l" hidden></div></div>
+      <div class="mi-r" data-m="xl"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-xl"><span class="mi-n" data-t="mi.xl.n">Parcela XL</span><span class="mi-c">23,50 €</span><span class="mi-u" data-t="mi.xl.u">10 × 12 m, elektrina, voda, odpad</span></button></h3><div class="mi-d" id="mi-xl" hidden></div></div>
+      <div class="mi-r" data-m="v"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-v"><span class="mi-n" data-t="mi.v.n">Voľné státie a lúka</span><span class="mi-c">12 €</span><span class="mi-u" data-t="mi.v.u">do 50 m², elektrina</span></button></h3><div class="mi-d" id="mi-v" hidden></div></div>
+      <div class="mi-r" data-m="solo"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-solo"><span class="mi-n" data-t="mi.solo.n">Sám so stanom</span><span class="mi-c">15 €</span><span class="mi-u" data-t="mi.solo.u">aj s bicyklom alebo motorkou</span></button></h3><div class="mi-d" id="mi-solo" hidden></div></div>
+      <div class="mi-r" data-m="ch"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-ch"><span class="mi-n" data-t="mi.ch.n">Chatka pod lipami</span><span class="mi-c">69 €</span><span class="mi-u" data-t="mi.ch.u">pre dvoch, vlastná sprcha a WC</span></button></h3><div class="mi-d" id="mi-ch" hidden></div></div>
+      <div class="mi-r" data-m="u"><h3><button type="button" class="mi-tl" aria-expanded="false" aria-controls="mi-u"><span class="mi-n" data-t="mi.u.n">Izby v ubytovni</span><span class="mi-c">18,90 €</span><span class="mi-u" data-t="mi.u.u">2, 3 a 4 lôžka, máj až september</span></button></h3><div class="mi-d" id="mi-u" hidden></div></div>
+    </div>
+    <p class="mi-pata"><span data-t="mi.podla">Ceny podľa cenníka 2026 aj s daňou, leto je od 19. júna do 1. septembra.</span> <a href="ceny/" data-t="mi.cennik">Celý cenník a pravidlá</a></p>
+  </section>
+
+  <section class="kemp" id="kemp" aria-labelledby="kemp-h">
+    <div class="s-hlava"><h2 id="kemp-h" data-t="ke.nadpis">Čo nájdete v kempe</h2><p data-t="ke.text">Potok delí kemp na dve strany, spájajú ich tri mostíky. Na jednej je reštaurácia, bazény a lúky, na druhej väčšina parciel. Ťuknite na bod alebo prejdite celý deň.</p></div>
+    <div class="ke" data-kemp>
+      <div class="ke-okno"><div class="ke-platno"><picture><source media="(max-width: 899px)" srcset="obr/plan-tel-800.webp 800w, obr/plan-tel-1500.webp 1500w" sizes="100vw" width="1692" height="1451"><img src="obr/plan-2000.webp" srcset="obr/plan-1200.webp 1200w, obr/plan-2000.webp 2000w, obr/plan-2880.webp 2880w" sizes="100vw" width="3056" height="2052" loading="lazy" decoding="async" alt="Kemp zhora: reštaurácia a bazény vľavo hore, parcely s karavanmi vpravo, recepcia pri vjazde dole" data-ta="ke.alt"></picture><i class="ke-svetlo"></i></div><div class="ke-body"></div><p class="ke-veta" aria-live="polite" hidden></p></div>
+      <div class="ke-den"><h3 data-t="ke.den">Deň v kempe</h3><button type="button" class="ke-krok" data-den="8" aria-pressed="false"><b data-t="den.8">8:00</b><span data-t="den.8.t">Recepcia otvára. V obchodíku býva čerstvé pečivo a podľa sezóny aj domáce vajíčka.</span></button><button type="button" class="ke-krok" data-den="9" aria-pressed="false"><b data-t="den.9">9:00</b><span data-t="den.9.t">Otvárajú sa bazény, len pre ubytovaných hostí. Deti idú do vody s dospelým, zatvára sa o 19:00.</span></button><button type="button" class="ke-krok" data-den="obed" aria-pressed="false"><b data-t="den.obed">Na obed</b><span data-t="den.obed.t">Terasa reštaurácie Na Panvici: hamburgery, rebierka, cestoviny aj šaláty.</span></button><button type="button" class="ke-krok" data-den="15" aria-pressed="false"><b data-t="den.15">15:15</b><span data-t="den.15.t">V pracovný deň sa otvára prechod cez hať pri Drahovciach a okruh okolo Sĺňavy sa dá prejsť dookola. Meria 12,2 km.</span></button><button type="button" class="ke-krok" data-den="pod" aria-pressed="false"><b data-t="den.pod">Podvečer</b><span data-t="den.pod.t">Petang, stolný tenis a ihriská sú otvorené do 22:00. Hry a lopty požičia recepcia zadarmo.</span></button><button type="button" class="ke-krok" data-den="vecer" aria-pressed="false"><b data-t="den.vecer">Večer</b><span data-t="den.vecer.t">Oheň sa zakladá na ohnisku vedľa petangu, inde v kempe nie.</span></button><button type="button" class="ke-krok" data-den="23" aria-pressed="false"><b data-t="den.23">23:00</b><span data-t="den.23.t">Nočný pokoj do 7:00. Hudba sa v kempe nepúšťa ani cez deň.</span></button><p class="slabo" data-t="den.plati">Platí pre hlavnú sezónu.</p></div>
+    </div>
+    <div class="vcene"><div><h3 data-t="vc.nadpis">V cene pobytu</h3><p data-t="vc.text">Sprchy s teplou vodou, kuchyňa s vybavením, wifi, ihriská, hry a lopty na požičanie, pitná voda aj výlevka šedej vody a chemického WC. V hlavnej sezóne aj oba bazény.</p></div><p class="vc-pripl" data-t="vc.pripl">Za príplatok: elektrina 5 €, pes 3 €, pranie 4,50 €, bicykel 9 – 13 €.</p></div>
+  </section>
+
+  <section class="restauracia" id="restauracia" aria-labelledby="re-h">
+    <img src="obr/restauracia-1080.webp" srcset="obr/restauracia-800.webp 800w, obr/restauracia-1080.webp 1080w" sizes="(max-width: 899px) 100vw, 60vw" width="1080" height="648" loading="lazy" decoding="async" alt="Drevená reštaurácia s terasou medzi stromami" data-ta="re.alt">
+    <div><h2 id="re-h" data-t="re.nadpis">Reštaurácia Na Panvici</h2><p data-t="re.text">Drevená reštaurácia s terasou stojí v kempe hneď pri cyklotrase. Griluje hamburgery a rebierka, varí cestoviny a rizotá, k pivu pečie koleno. Otvorili ju v roku 2019.</p><div class="tlacidla"><a class="tl" href="https://napanvici.sk/" target="_blank" rel="noopener" data-t="re.listok">Jedálny lístok</a><a class="tl" href="tel:+421944884228" data-t="re.stol">Rezervovať stôl: 0944 884 228</a></div></div>
+  </section>
+
+  <section class="vikendy" id="vikendy"><h2 data-t="vi.nadpis">Víkendy s programom</h2><div><p data-t="vi.text">Taliansky či stredomorský víkend, spoločný splav Váhu, na jeseň kačacie hody. Na víkendy s programom sa neprijímajú rezervácie na jednu noc.</p><p class="slabo" data-t="vi.rok">Program na rok 2027 pripravujeme.</p></div></section>
+
+  <section class="otazky" id="otazky" aria-labelledby="ot-h">
+    <div><h2 id="ot-h" data-t="ot.nadpis">Na čo sa hostia pýtajú</h2></div>
+    <div class="ot"><details><summary data-t="q.prichod">Od kedy môžem prísť a dokedy musím odísť?</summary><p data-t="a.prichod">Na parcelu prídete od 13:00 do 20:00 a odchádzate do 12:00. Do chatky a izieb od 14:00 do 20:00, odchod je do 10:00.</p></details>
+      <details><summary data-t="q.po18">Čo ak prídem po 18:00?</summary><p data-t="a.po18">Dajte nám to vedieť vopred, telefonicky alebo e-mailom. Bez ohlásenia držíme rezerváciu len do 18:00. Recepcia je otvorená do 20:00.</p></details>
+      <details><summary data-t="q.platba">Kedy a ako sa platí?</summary><p data-t="a.platba">Parcelu zaplatíte v kempe pri príchode, cez internet nič neplatíte. Ak potrebujete faktúru, vystaví ju recepcia a platí sa v hotovosti.</p></details>
+      <details><summary data-t="q.storno">Čo stojí zrušenie rezervácie?</summary><p data-t="a.storno">Jedno miesto v kempe zrušíte zadarmo najneskôr tri dni pred príchodom. Chatka a izby majú vlastné podmienky, nájdete ich v pravidlách.</p></details>
+      <details><summary data-t="q.dlhy">Zmestí sa mi tam dlhý karavan?</summary><p data-t="a.dlhy">Napíšte do rezervácie dĺžku aj s ojom a ukáže vám miesta, kam dobre zacúvate. Najviac priestoru je na parcelách L a XL, z boku sa dá prísť na M6, M11 a M18.</p></details>
+      <details><summary data-t="q.pripojky">Je na parcele elektrina a voda?</summary><p data-t="a.pripojky">Elektrina je pri všetkých parcelách aj na voľnom státí. Vodu a odtok šedej vody priamo na mieste majú parcely L a XL, pre ostatných je servisné miesto.</p></details>
+      <details><summary data-t="q.pes">Môžem si vziať psa?</summary><p data-t="a.pes">Áno, za 3 € na noc. Pes musí byť stále na vôdzke alebo v ohrádke na parcele a nesmie do budov, teda ani do izieb a spŕch.</p></details>
+      <details><summary data-t="q.bazen">Kedy je otvorený bazén?</summary><p data-t="a.bazen">V hlavnej sezóne denne od 9:00 do 19:00, len pre ubytovaných hostí a v cene pobytu. Deti idú do vody s dospelým.</p></details>
+      <details><summary data-t="q.slnava">Dá sa obísť celá Sĺňava?</summary><p data-t="a.slnava">Áno, okruh má 12,2 km. Cez hať pri Drahovciach sa prechádza len od apríla do októbra: v pracovné dni od 15:15, cez víkend od 10:00 (v júli a auguste od 9:00).</p></details>
+      <details class="dalsia" hidden><summary data-t="q.skor">Môžem prísť skôr alebo odísť neskôr?</summary><p data-t="a.skor">Áno, najviac o štyri hodiny a po dohode vopred. Na voľnom státí a parcelách M a L to stojí 10 €, na parcele XL 15 €.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.noc">Dostanem sa do kempu aj v noci?</summary><p data-t="a.noc">Pešo áno, prístupový kód vám na požiadanie dá recepcia. Autom sa v noci do kempu nedá vojsť, areál je zamknutý.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.sezona">Kedy je kemp otvorený?</summary><p data-t="a.sezona">V roku 2026 od 2. apríla do 15. novembra. Termíny na rok 2027 sem doplníme.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.musim">Musím mať rezerváciu?</summary><p data-t="a.musim">Nemusíte, ale istotu miesta máte až vtedy, keď vám rezerváciu potvrdíme e-mailom.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.cislo">Môžem si vybrať konkrétnu parcelu?</summary><p data-t="a.cislo">Áno, číslo si vyberiete v rezervácii a kemp vám ho potvrdí e-mailom. Miesto na voľnom státí a na lúke pre stany určí recepcia pri príchode.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.jednanoc">Dá sa prísť len na jednu noc?</summary><p data-t="a.jednanoc">Áno, okrem víkendov v hlavnej sezóne a víkendov s programom. Na tie rezerváciu na jednu noc neprijímame.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.zlava">Je zľava za dlhší pobyt?</summary><p data-t="a.zlava">Pri pobyte dlhšom ako sedem nocí je zľava 10 %. Chatka a izby majú nižšiu cenu už pri dvoch nociach.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.kwh">Koľko elektriny je v cene?</summary><p data-t="a.kwh">Za 5 € na noc máte 6 kWh, každá ďalšia stojí 0,60 €.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.seda">Kde vypustím šedú vodu a chemické WC?</summary><p data-t="a.seda">Na servisnom mieste medzi recepciou a sprchami, je to v cene pobytu. Inde sa v kempe vylievať nesmie.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.cesta">Ktoré miesta sú najďalej od cesty?</summary><p data-t="a.cesta">Cesta na Hlohovec vedie za východným plotom pri parcelách L a XL. Najďalej od nej sú M1 až M5 a voľné státie pri reštaurácii. V rezervácii sa dajú miesta podľa toho zoradiť.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.tien">Nájdem v kempe tieň?</summary><p data-t="a.tien">Pri každom mieste v rezervácii vidíte, v ktorých hodinách je v lete v tieni.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.deti">Koľko platia deti?</summary><p data-t="a.deti">Do troch rokov nič. Od 3 do 12 rokov 6,50 € za noc v lete a 4 € mimo leta. V ubytovni sa platí každé lôžko, deti rovnako ako dospelí.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.predeti">Čo je v kempe pre deti?</summary><p data-t="a.predeti">Domček so šmykľavkou, hojdačky, pieskovisko, dve trampolíny a detský bazén. Bývajú tu aj papagáje, andulky a sliepky. Ihriská sa zatvárajú o 22:00.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.sprchy">Platí sa zvlášť za sprchy?</summary><p data-t="a.sprchy">Nie, sprchy s teplou vodou sú v cene pobytu.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.varit">Dá sa v kempe variť?</summary><p data-t="a.varit">Áno, v spoločnej kuchyni je chladnička, mikrovlnka, indukčná dvojplatnička, kanvica a základný riad. Riad umyjete vonku pri dvoch umývadlách.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.ohen">Môžem si založiť oheň?</summary><p data-t="a.ohen">Len na ohnisku. Inde je to pre riziko požiaru zakázané.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.pranie">Dá sa v kempe oprať?</summary><p data-t="a.pranie">Áno, pranie aj s kapsulou stojí 4,50 €. Sušiaky na bielizeň sú v kempe, na stromy šnúry prosím neviažte.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.nakup">Kde sa dá nakúpiť?</summary><p data-t="a.nakup">Pečivo a veci na raňajky má obchodík v kempe. Najbližšie potraviny v Piešťanoch sú 1,5 km, supermarket v centre asi 2 km.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.elektromobil">Nabijem tu elektromobil?</summary><p data-t="a.elektromobil">Áno, ale len po dohode na recepcii.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.znami">Môžu za mnou prísť známi?</summary><p data-t="a.znami">Áno, vopred ich nahláste na recepcii. Do dvoch hodín platia 2,50 €, dlhšia návšteva stojí ako bežná osoba a končí sa najneskôr o 21:00.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.bicykle">Požičiavate bicykle?</summary><p data-t="a.bicykle">Áno, za 9 až 13 €. Hry, lopty a badminton požičiame zadarmo.</p></details>
+      <details class="dalsia" hidden><summary data-t="q.centrum">Ako ďaleko je centrum Piešťan?</summary><p data-t="a.centrum">Do centra je to 1,7 km, pešo asi dvadsať minút popri Váhu. Kúpeľný ostrov je o kúsok bližšie.</p></details>
+      <button type="button" class="tl" data-otazky data-t="ot.vsetky">Všetky otázky</button></div>
+  </section>
+
+  <section class="cesta" id="cesta" aria-labelledby="ce-h">
+    <h2 id="ce-h" data-t="ce.nadpis">Ako sa k nám dostanete</h2>
+    <div class="ce">
+      <figure class="ce-mapa"><img src="obr/cesta.svg" width="1080" height="767" loading="lazy" decoding="async" alt="Cesta z diaľnice D1 cez Piešťany a cez most na druhý breh Váhu ku kempu" data-ta="ce.mapa"><span class="cm cm-z" style="left:17.6%;top:33.4%" data-t="ce.zjazd">Zjazd z D1</span><span class="cm cm-m" style="left:57%;top:19%">Piešťany</span><span class="cm cm-b" style="left:44.5%;top:29.9%" data-t="ce.stanica">Železničná stanica</span><span class="cm cm-v" style="left:55.4%;top:88%">Sĺňava</span><span class="cm cm-v" style="left:77%;top:17%">Váh</span><span class="cm" style="left:80%;top:56%">Banka</span><span class="cm cm-k" style="left:65.2%;top:71.5%"><i></i><b>Camping Pullmann</b></span></figure>
+      <address class="ce-kontakt">
+        <a class="ce-tel" href="tel:+421911201089">+421 911 201 089</a><span data-t="ce.recepcia">Recepcia, denne 8:00 – 20:00</span>
+        <a class="ce-mail" href="mailto:info@campingpiestany.sk">info@campingpiestany.sk</a><span data-t="ce.adresa">Cesta Janka Alexyho, 921 01 Banka</span><span>48.57639, 17.83500</span>
+        <a class="ce-nudz" href="tel:+421907096784">+421 907 096 784</a><span data-t="ce.nudz">Núdzové číslo do kempu</span>
+        <div class="tlacidla"><a class="tl" href="https://www.google.com/maps/dir/?api=1&amp;destination=48.57639,17.83500" target="_blank" rel="noopener" data-t="ce.navigovat">Navigovať</a></div>
+      </address>
+    </div>
+    <div class="ce-text"><div><h3 data-t="ce.auto">Autom</h3><p data-t="ce.text">Z diaľnice D1 zíďte v Piešťanoch a choďte rovno cez mesto až za most cez Váh. Tam odbočte doprava na Hlohovec, kemp je asi po kilometri. Od zjazdu je to asi päť kilometrov.</p></div><div><h3 data-t="ce.inak">Vlakom, autobusom, na bicykli</h3><p data-t="ce.vlak">Od železničnej stanice je to do kempu 3,3 km. Zastávka autobusu Banka, Sĺňava je 70 metrov od brány. Na bicykli prídete po cyklotrase okolo Sĺňavy až k reštaurácii.</p></div><div><h3 data-t="ce.neskoro">Prídete po 18:00?</h3><p data-t="ce.neskoro.t">Dajte nám to vedieť vopred, inak rezervácia platí len do 18:00. Recepcia je otvorená denne od 8:00 do 20:00.</p></div></div>
+  </section>
+
+  <section class="zaver">
+    <h2 data-t="za.nadpis">Kedy prídete?</h2><p data-t="za.text">Vyberte termín a uvidíte voľné miesta s cenou za celý pobyt.</p>
+    <form class="rez dole" action="../" method="get" data-rezform aria-label="Rezervácia">
+        <button type="button" class="pole prazdne" data-pole="termin" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.termin">Termín</small><b data-hod="termin">Vyberte termín</b></button>
+        <button type="button" class="pole" data-pole="hostia" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.hostia">Hostia</small><b data-hod="hostia">2 dospelí</b></button>
+        <button type="button" class="pole siroke prazdne" data-pole="scim" aria-expanded="false" aria-haspopup="dialog"><small data-t="rez.s">S čím prídete?</small><b data-hod="scim">Vyberte</b></button>
+        <button type="submit" class="tl tl-plne hladat" data-t="rez.hladat">Ukázať voľné miesta</button>
+      </form>
+  </section>
+</main>
+<footer class="pata">
+  <p class="pa-hore"><b data-t="pa.kemp">Camping Pullmann, rodinný kemp od roku 1990</b></p>
+  <nav aria-label="Päta"><a href="okolie/" data-t="pa.mapa">Mapa okolia</a><a href="ceny/" data-t="pa.ceny">Ceny a pravidlá</a><a data-rez href="../" data-t="pa.rezervacia">Rezervácia</a><a href="https://napanvici.sk/" target="_blank" rel="noopener">Na Panvici</a></nav>
+  <details class="zdroje"><summary data-t="pa.zdroje">Zdroje máp a fotografií</summary><p data-th="pa.zdroje.t">Reliéf Slovenska a okolia aj mapka príjazdu sú naše, nakreslené z údajov © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">prispievatelia OpenStreetMap</a> (ODbL). Výšky: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, vytvorené s použitím údajov a informácií Copernicus financovaných Európskou úniou (vrstvy EU-DEM), na západnom okraji © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich. Kemp je 3D model, podklad Ortofotomozaika SR © GKÚ Bratislava, NLC (CC BY 4.0).</p><p><span data-t="pa.fotky">Fotografie výletov:</span> <span data-fotky></span></p></details>
+  <p class="pa-ukazka" data-tv="pa.ukazka">Ukážka návrhu, nie oficiálna stránka kempu.</p>
+</footer>
+<div class="lista" data-lista hidden><button type="button" data-lista-termin><b data-hod="termin"></b><small data-hod="hostia"></small></button><a class="tl tl-plne" data-rez data-lista-rez href="../" data-t="rez.hladat">Ukázať voľné miesta</a></div>
+</body>
+</html>
