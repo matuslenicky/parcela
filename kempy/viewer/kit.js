@@ -171,6 +171,24 @@ export function autoPlace(K, it) {     // jedna vec: prvé voľné miesto od roh
   if (best) tryAt(K, it, best.x, best.z, best.r); else tryAt(K, it, 0, 0, long);
   return !!best;
 }
+/* doplnok (stôl, gril, bicykle, altánok) sa postaví vedľa hlavnej veci smerom do voľného stredu a k divákovi (eye: smer kamery v sústave parcely), nie do rohu:
+   tam ho hosť hneď vidí. Okolo neho ostane 40 cm, ak je kde. Dnu do predstanu sa nestavia, nebolo by ho vidieť. */
+export function placeNear(K, it, eye) {
+  const P = K.P, e0 = it.e, size = (b) => (b.e.box[2] - b.e.box[0]) * (b.e.box[3] - b.e.box[1]); let main = null;
+  K.items.forEach((b) => { if (b === it) return; b.poly = polyOf(b); if (!b.host && (!main || size(b) > size(main))) main = b; });
+  const m = main ? [(main.poly[0][0] + main.poly[2][0]) / 2, (main.poly[0][1] + main.poly[2][1]) / 2] : [0, 0], q = eye ? 1.4 / (Math.hypot(eye[0], eye[1]) || 1) : 0;
+  const tx = m[0] * 0.4 + (eye ? eye[0] * q : 0), tz = m[1] * 0.4 + (eye ? eye[1] * q : 0), tents = K.items.filter((b) => b !== it && b.e.cat === 'awningtent');
+  const wide = e0.box[2] - e0.box[0] >= e0.box[3] - e0.box[1], flat = (!eye || Math.abs(eye[1]) >= Math.abs(eye[0])) === wide;   // flat: bez otočenia leží dlhšou stranou k divákovi (stôl má stoličky po bokoch, bicykel vidno z boku)
+  for (const g of [0.4, 0]) {
+    let best = null; const b = e0.box; it.e = g ? Object.assign({}, e0, { box: [b[0] - g, b[1] - g, b[2] + g, b[3] + g] }) : e0;
+    for (const r of [0, Math.PI / 2]) for (let z = -P.h / 2 + 0.25; z <= P.h / 2 - 0.25; z += 0.25) for (let x = -P.w / 2 + 0.25; x <= P.w / 2 - 0.25; x += 0.25) {
+      const d = Math.hypot(x - tx, z - tz) + (!r === flat ? 0 : 0.6); if (best && d >= best.d) continue;
+      if (tryAt(K, it, x, z, r) && !tents.some((t) => overlap(it.poly, t.poly))) best = { x, z, r, d };
+    }
+    it.e = e0; if (best) { tryAt(K, it, best.x, best.z, best.r); return true; }
+  }
+  return false;
+}
 /* Celá zostava nanovo: vozidlo sa ukladá spolu s tým, čo je naň pripojené (markíza sa skúsi z oboch strán), od najväčšieho po najmenšie.
    Je to rozumné, nie najlepšie možné rozloženie: keď nevyjde, človek ho v izbe parcely ešte môže poskladať ručne. */
 export function arrange(K, STEP = 0.25) {   // STEP: krok hľadania miesta v metroch; jemnejší nájde aj tesné rozloženie, len trvá dlhšie

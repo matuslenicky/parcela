@@ -3,7 +3,7 @@
    Parcela má vlastnú sústavu: počiatok v strede, x pozdĺž šírky, z pozdĺž dĺžky, jednotky metre. Vec = { e: položka katalógu, x, z, rot, host, slide, side, color }.
    Pripojené veci (markíza a predstan na boku karavanu, strešný stan na aute) sú deti hostiteľa a posúvajú sa len pozdĺž neho. */
 import * as THREE from 'three';
-import { CAT, byCat, fetchModel, corners, seat, polyOf as poly, cls, clash, validate as check, autoPlace as placeOne, arrange, trunksOf } from './kit.js';
+import { CAT, byCat, fetchModel, corners, seat, polyOf as poly, cls, clash, validate as check, autoPlace as placeOne, placeNear, arrange, trunksOf } from './kit.js';
 export { registerModel } from './kit.js';
 import { L, P as nP, dec } from './t.js';
 
@@ -143,7 +143,8 @@ export function createRoom(o) {
     if (it.ghost) { it.ghost.geometry.dispose(); it.ghost = null; }   // vec odstránená skôr, než sa načítal model (Recepcia izbu po každom odchode vyprázdni)
     items = items.filter((x) => x !== it); if (sel === it) sel = null;
   }
-  const validate = () => check(K()), autoPlace = (it) => placeOne(K(), it);
+  const eyeOf = () => { const q = G.worldToLocal(camera.position.clone()); return [q.x, q.z]; };
+  const validate = () => check(K()), autoPlace = (it) => (it.e.tab === 'doplnky' && placeNear(K(), it, eyeOf())) || placeOne(K(), it);
   function hostFor(e) {
     const ok = (h) => !h.host && (h.e.host === e.att || h.e.host === 'both') && !items.some((c) => c.host === h && c.e.att === e.att);
     return sel && ok(sel) ? sel : items.find(ok) || null;
@@ -166,7 +167,10 @@ export function createRoom(o) {
       it = make(e, { x: old.x, z: old.z, rot: old.rot }); removeItem(old);
       kids.forEach((c) => { if (e.host === c.e.att || e.host === 'both') make(c.e, { host: it, slide: c.slide, side: c.side }); }); makeRoom();
     } else if (e.att) {
-      const h = hostFor(e);
+      const h = hostFor(e), ma = h ? null : items.find((c) => c.host && c.e.att === e.att && (c.host.e.host === e.att || c.host.e.host === 'both'));
+      if (ma) {                            // vozidlo už markízu, predstan alebo strešný stan má: nová ho vymení (napríklad za iný rozmer)
+        it = make(e, { host: ma.host, slide: ma.slide, side: ma.side }); removeItem(ma); makeRoom(); select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: L(e.n) })); return it;
+      }
       if (!h) { say(L(e.att === 'roof' ? 'Strešný stan patrí na auto. Najprv pridajte auto.' : 'Markíza a predstan patria ku karavanu alebo obytnému autu. Najprv ho pridajte.')); note(L(e.att === 'roof' ? 'Najprv pridajte auto, strešný stan sa položí naň.' : 'Najprv pridajte karavan alebo obytné auto.')); return null; }
       it = make(e, { host: h });
       const free = (s) => { it.side = s; seat(it); items.forEach((b) => { b.poly = poly(b); }); return !it.poly.some((p) => Math.abs(p[0]) > P.w / 2 + 0.03 || Math.abs(p[1]) > P.h / 2 + 0.03) && !items.some((b) => clash(it, b)); };

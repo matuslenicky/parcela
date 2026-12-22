@@ -60,6 +60,9 @@ RAW.TOUR_BTN2 = HAS3D ? '<button type="button" class="btn btn-line btn-sm" id="o
 const B = camp.brand;
 const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[0]}`;
 // stránka s panelom (flow 'app') je vždy biela, tmavý režim nemá: farba značky je len na znaku v hlavičke
+// kemp so svojím webom (camp.json: web = { cesta, logo, w, h, ikona }): v hlavičke rezervácie je jeho logo, vedie na web v jazyku hosťa (len jazyky, ktoré web naozaj má) a ikona stránky je tá istá
+const WEB = camp.web && fs.existsSync(path.join(dir, camp.web.logo)) ? camp.web : null;
+const LOGO = WEB && `<a class="brand logo" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"><span class="brand-t"><small>Ukážka, nie oficiálna stránka kempu</small></span></a>`;
 // náhľad odkazu vo WhatsApp, Messengeri a e-maile: nahlad.jpg (1200 × 630) vedľa stránky, inak bez obrázka
 const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://matuslenicky.github.io/parcela/kempy/' + slug + '/' : '';
 RAW.OG = OG ? ['og:type|website', 'og:url|' + OG, 'og:title|' + camp.name + ' – rezervácia miesta v 3D (ukážka)', 'og:description|Vyberte si parcelu priamo v 3D kempe a hneď uvidíte cenu. Ukážka návrhu, nie oficiálna stránka kempu.', 'og:image|' + OG + 'nahlad.jpg', 'og:image:width|1200', 'og:image:height|630']
@@ -76,6 +79,8 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
   const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');
   if (fs.existsSync(kf)) { data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//']; }
   if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
+  const vf = path.join(dir, 'fotky', 'z', 'vybava.json'); if (fs.existsSync(vf)) data.vybava = JSON.parse(fs.readFileSync(vf, 'utf8'));   // čo sa k vzorovej zostave na ktoré miesto už nezmestí (kempy/foto/vybava.cjs)
+  if (WEB) data.web = { cesta: WEB.cesta, jazyky: ['en', 'de', 'pl', 'cs'].filter((l) => fs.existsSync(path.join(dir, WEB.cesta, l, 'index.html'))) };
   // obsadenosť po nociach zhodná s ukážkou Recepcie (súbor vyrába Recepcia); keď chýba, stránka si vzorovú obsadenosť dopočíta
   const of = path.join(dir, 'obsadenost.json'); if (fs.existsSync(of)) data.obsadenost = JSON.parse(fs.readFileSync(of, 'utf8'));
 }
@@ -118,6 +123,9 @@ let html = tpl
   .replace("fill='%230a5bab'", B ? "fill='%23" + B.light[0].replace('#', '') + "'" : "fill='%230a5bab'")
   .replace(/\{\{(H1|LEAD3D|LEAD|NOTICE|NOTE|ALT3D|CAP3D|MAPOF|STEP1|PICK|CREDIT|PAYSTEP)\}\}/g, (m, k) => esc(TEXT[k]))
   .replace(/\{\{(TOUR_BTN2|TOUR_BTN|TOUR_DLG|FACTS|OWNER|DONE_ADMIN|BRAND_CSS|OG)\}\}/g, (m, k) => RAW[k]);
+// úvodný záber je najväčšia vec na prvej obrazovke: začne sa sťahovať skôr než logo a skript
+html = html.replace('{{PRELOAD}}\n', () => (hero && !hero.startsWith('data:') ? [[heroM, '(max-width: 700px)'], [hero, '(min-width: 700.02px)']].map(([f, m]) => '<link rel="preload" as="image" href="' + f + '" media="' + m + '" fetchpriority="high">').join('\n') + '\n' : ''));
+if (FLOWAPP && WEB) html = html.replace(/<a class="brand"[\s\S]*?<\/a>/, () => LOGO).replace(/<link rel="icon"[^>]*>/, () => '<link rel="icon" type="image/png" href="' + WEB.ikona + '">');
 if (FLOWAPP) {   // stránka s ponukou má byť na prvé otvorenie čo najľahšia
   // preklady: každý jazyk má vlastný súbor, stránka si stiahne len ten, ktorý treba (slovenčina žiadny)
   const jd = path.join(dir, 'jazyk'); fs.mkdirSync(jd, { recursive: true });

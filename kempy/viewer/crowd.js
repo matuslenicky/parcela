@@ -7,7 +7,7 @@
    Zostava uložená pre inú parcelu alebo bez polôh sa poukladá sama (kit.js: arrange), rovnako ako v izbe parcely.
    fit(unit, layout) vráti, či sa zostava na miesto zmestí: Recepcia tak vie hosťovi vopred napísať, alebo ponúknuť vhodnejšie miesto. */
 import * as THREE from 'three';
-import { fetchFlat, fetchBest, seat, arrange, validate, trunksOf, itemsOf, cls } from './kit.js';
+import { byCat, fetchFlat, fetchBest, seat, arrange, validate, trunksOf, itemsOf, cls, placeNear } from './kit.js';
 
 const CELL = 7, PADS = [1, 0.6, 0.3, 0.1], STEP = 0.5;     // štvorec posádky na voľnej ploche, odstup okolo zostavy (od voľného po tesný) a krok hľadania miesta (m)
 const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -33,6 +33,11 @@ export function createCrowd(o) {
     P.trunks = trunksOf(CAMP, u.c, ang, P);
     P.shape = P.w.toFixed(2) + 'x' + P.h.toFixed(2) + ':' + P.trunks.map((t) => t[0][0].toFixed(1) + ',' + t[0][1].toFixed(1)).join(';');   // rovnaké parcely bez stromov dajú rovnaký výsledok
     return plots[unit] = P;
+  }
+  /* vzorové miesto na ploche bez čísla, na ktorom si hosť v izbe veci poukladal (main.js: roomRaw): na zábere stoja presne tak isto */
+  function sample(unit) {
+    const u = byId[unit], raw = CAMP.parcels.find((p) => p.id === unit) || {}, al = (CAMP.types[raw.t] || {}).allow, P = { id: unit, key: unit + '@izba', zone: true, c: u.c, ang: 0, top: u.top, w: al ? 7 : 5.5, h: al ? 7 : 9 };
+    P.trunks = trunksOf(CAMP, u.c, 0, P); P.shape = P.key; return P;
   }
   const sigOf = (l) => (l.parcel || '') + '|' + (l.items || []).map((s) => [s.id, s.x, s.z, s.rot, s.host, s.slide, s.side, s.color].join(',')).join(';');
   /* rozloženie zostavy na mieste: uložené polohy, ak patria tejto parcele, inak sa poukladá sama */
@@ -127,7 +132,7 @@ export function createCrowd(o) {
       if (!k || !k.layout || !Array.isArray(k.layout.items) || !k.layout.items.length) return;
       const u = byId[k.unit]; if (!u || u.unit === 'cabin') return;
       const q = { key: String(k.key || k.unit), unit: k.unit, slot: k.slot | 0, layout: k.layout, mid: !!k.mid };
-      if (u.unit === 'zone') (zones[k.unit] = zones[k.unit] || []).push(q); else todo.push([q, plotOf(k.unit)]);
+      if (u.unit === 'zone' && !(q.mid && q.layout.parcel === k.unit)) (zones[k.unit] = zones[k.unit] || []).push(q); else todo.push([q, u.unit === 'zone' ? sample(k.unit) : plotOf(k.unit)]);
     });
     out = [];
     Object.keys(zones).forEach((unit) => {
@@ -144,10 +149,39 @@ export function createCrowd(o) {
     live.forEach((en, key) => { if (!seen.has(key)) { drop(en); live.delete(key); changed = true; } });
     if (changed) kick();
   }
+  /* ukážka pri mieste (stránka pre hostí): vedľa zostavy hosťa sa na chvíľu postaví ďalšia vec, najprv priesvitná, potom naplno; do zostavy nepatrí.
+     Vráti Promise: { at: bod nad vecou, foot: jej stred na zemi } alebo null, keď sa vedľa zostavy nezmestí alebo sa model nenačíta. calm = bez prelínania. */
+  let demo = null;
+  function tease(unit, id, eye, calm) {
+    untease(true); const u = byId[unit], e = byCat[id], own = [...live.values()].find((en) => en.unit === unit); if (!u || !e || !own) return Promise.resolve(null);
+    const G = new THREE.Group(); G.position.copy(own.G.position); G.rotation.copy(own.G.rotation); G.updateMatrixWorld(true);
+    const at = plotOf(unit), w = at === SQUARE ? CELL + 4 : at.w, P = Object.assign({}, at, { w, h: at === SQUARE ? w : at.h });   // plocha bez čísla: voľno okolo posádky
+    const trunks = at === SQUARE ? trunksOf(CAMP, [G.position.x, G.position.z], -G.rotation.y, P) : at.trunks, q = G.worldToLocal(eye.clone());
+    const it = { e, x: 0, z: 0, rot: 0, host: null, slide: 0, side: 1, color: null, bad: '', obj: new THREE.Group() };
+    if (!placeNear({ P, items: own.items.concat(it), trunks }, it, [q.x, q.z])) return Promise.resolve(null);
+    const d = demo = { G, mats: [], kill: 0 }; G.add(it.obj); seat(it);
+    return fetchBest(id, BASE).then((tpl) => {
+      if (demo !== d) return null; const m = tpl.clone(true);
+      m.traverse((o2) => { if (o2.isMesh) { o2.material = o2.material.clone(); o2.material.transparent = true; o2.castShadow = false; d.mats.push([o2.material, o2.material.opacity]); } });
+      const full = () => { m.traverse((o2) => { if (o2.isMesh) o2.castShadow = true; }); d.mats.forEach(([a, op]) => { a.opacity = op; a.transparent = op < 1; a.needsUpdate = true; }); kick(); };
+      it.obj.add(m); root.add(G); const t0 = performance.now(); d.at = 0;
+      const run = (now) => {                // 0,45 s nábeh na polovicu, 0,7 s stojí priesvitná, 0,5 s dobehne naplno; pri konci sa za 0,3 s rozplynie
+        if (demo !== d) return; const t = now - t0, k = d.end ? d.from * Math.max(0, 1 - (now - d.end) / 300) : t < 450 ? t / 450 * 0.5 : t < 1150 ? 0.5 : t < 1650 ? 0.5 + (t - 1150) / 1000 : 1;
+        d.at = k; if (d.end && !k) { untease(true); return; } if (k === 1 && !d.end) { full(); return; }
+        d.mats.forEach(([a, op]) => { a.opacity = op * k; }); requestAnimationFrame(run);
+      };
+      d.run = run; if (calm) { d.at = 1; full(); } else run(t0);
+      const b = e.box; const w = (y) => G.localToWorld(new THREE.Vector3(it.x + (b[0] + b[2]) / 2, y, it.z + (b[1] + b[3]) / 2)).toArray(); return { at: w((e.H || 1) + 0.25), foot: w(0) };
+    }).catch(() => null);
+  }
+  function untease(now) {                // koniec ukážky: vec sa rozplynie, now = hneď
+    const d = demo; if (!d) return; if (!now && d.at && d.run) { if (d.end) return; d.from = d.at; d.end = performance.now(); d.mats.forEach(([a]) => { a.transparent = true; a.needsUpdate = true; }); d.G.traverse((q) => { q.castShadow = false; }); kick(); d.run(d.end); return; }
+    demo = null; root.remove(d.G); d.mats.forEach(([a]) => a.dispose()); kick();
+  }
   function hide(unit) {                  // v izbe parcely kreslí zostavu room.js (plné modely, dá sa upravovať)
     hidden = unit || null; live.forEach((en) => { en.G.visible = en.unit !== hidden; }); kick();
   }
-  return { sync, hide, fit, count: () => live.size, has: (unit) => { for (const en of live.values()) if (en.unit === unit) return true; return false; },
+  return { sync, hide, fit, tease, untease, count: () => live.size, has: (unit) => { for (const en of live.values()) if (en.unit === unit) return true; return false; },
     state: () => { let items = 0, loaded = 0; const bad = []; live.forEach((en, key) => { items += en.items.length; loaded += en.loaded; if (!en.ok) bad.push(key); }); return { kits: live.size, items, loaded, bad, out: out.slice() }; },
-    dispose() { clearTimeout(kickT); live.forEach(drop); live.clear(); scene.remove(root); } };
+    dispose() { clearTimeout(kickT); untease(true); live.forEach(drop); live.clear(); scene.remove(root); } };
 }
