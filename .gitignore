@@ -23,6 +23,9 @@ kempy/pullmann/*
 !kempy/pullmann/index.html
 !kempy/pullmann/nahlad.jpg
 !kempy/pullmann/camp3d.js
+# prvá verzia ukážky (vzhľad do 21. 12. 2026) na vlastnej adrese, zábery má spoločné s druhou
+!kempy/pullmann/camp3d-v1.js
+!kempy/pullmann/v1/
 !kempy/pullmann/hero.webp
 !kempy/pullmann/hero-m.webp
 # zábery rezervácie z Blendera (kempy/foto/publikuj.py), len moje rendre, nie fotky ani dron

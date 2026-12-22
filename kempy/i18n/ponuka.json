@@ -1,5 +1,7 @@
 {
   "//": "Nový návrh stránky pre hostí (22. 12. 2026): ponuka miest, poradie, údaje o mieste. Poradie prekladov: EN, DE, PL, CS.",
+  "Ukážka má dve verzie, toto je druhá.": ["This demo has two versions; this is the second.","Diese Demo gibt es in zwei Versionen, dies ist die zweite.","Ten pokaz ma dwie wersje, to jest druga.","Ukázka má dvě verze, toto je druhá."],
+  "Otvoriť prvú verziu": ["Open the first version","Erste Version öffnen","Otwórz pierwszą wersję","Otevřít první verzi"],
   "Väčšinu dňa v tieni": ["Shaded most of the day","Den größten Teil des Tages im Schatten","Przez większość dnia w cieniu","Většinu dne ve stínu"],
   "Popoludní v tieni": ["Shaded in the afternoon","Nachmittags im Schatten","Po południu w cieniu","Odpoledne ve stínu"],
   "Na obed v tieni": ["Shaded at midday","Mittags im Schatten","W południe w cieniu","V poledne ve stínu"],
