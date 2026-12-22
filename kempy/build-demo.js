@@ -62,7 +62,7 @@ const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[
 // stránka s panelom (flow 'app') je vždy biela, tmavý režim nemá: farba značky je len na znaku v hlavičke
 // kemp so svojím webom (camp.json: web = { cesta, logo, w, h, ikona }): v hlavičke rezervácie je jeho logo, vedie na web v jazyku hosťa (len jazyky, ktoré web naozaj má) a ikona stránky je tá istá
 const WEB = camp.web && fs.existsSync(path.join(dir, camp.web.logo)) ? camp.web : null;
-const LOGO = WEB && `<a class="brand logo" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"><span class="brand-t"><small>Ukážka, nie oficiálna stránka kempu</small></span></a>`;
+const LOGO = WEB && `<a class="brand" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"></a>`;
 // náhľad odkazu vo WhatsApp, Messengeri a e-maile: nahlad.jpg (1200 × 630) vedľa stránky, inak bez obrázka
 const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://matuslenicky.github.io/parcela/kempy/' + slug + '/' : '';
 RAW.OG = OG ? ['og:type|website', 'og:url|' + OG, 'og:title|' + camp.name + ' – rezervácia miesta v 3D (ukážka)', 'og:description|Vyberte si parcelu priamo v 3D kempe a hneď uvidíte cenu. Ukážka návrhu, nie oficiálna stránka kempu.', 'og:image|' + OG + 'nahlad.jpg', 'og:image:width|1200', 'og:image:height|630']
@@ -75,10 +75,11 @@ for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
 if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), stránke stačia zmerané údaje o miestach
   for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX']) delete data[k];
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
-  // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), zostavy = pre ktoré miesta je hotový obrázok (fotky/z, kempy/foto/zostavy.cjs)
-  const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');
+  // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), druhy = ako sa vec volá v karte miesta („karavan, stôl, gril“)
+  const kf = path.join(__dirname, 'zostavy.json');
   if (fs.existsSync(kf)) { data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//']; }
-  if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
+  const KIND = { auto: 'Auto', obytne: 'Obytné auto', stan: 'Stan' }, IDS = { lounger: 'Ležadlo', loungers2: 'Ležadlá', hammock: 'Hojdacia sieť' };
+  data.druhy = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, 'viewer', 'catalog.json'), 'utf8')).map((e) => [e.id, IDS[e.id] || (e.sub === 'Karavan' ? 'Karavan' : KIND[e.tab]) || e.sub]));
   const vf = path.join(dir, 'fotky', 'z', 'vybava.json'); if (fs.existsSync(vf)) data.vybava = JSON.parse(fs.readFileSync(vf, 'utf8'));   // čo sa k vzorovej zostave na ktoré miesto už nezmestí (kempy/foto/vybava.cjs)
   if (WEB) data.web = { cesta: WEB.cesta, jazyky: ['en', 'de', 'pl', 'cs'].filter((l) => fs.existsSync(path.join(dir, WEB.cesta, l, 'index.html'))) };
   // obsadenosť po nociach zhodná s ukážkou Recepcie (súbor vyrába Recepcia); keď chýba, stránka si vzorovú obsadenosť dopočíta
@@ -87,9 +88,9 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
 
 const jpg = path.join(dir, 'render_3d.jpg');
 const render = fs.existsSync(jpg) ? 'data:image/jpeg;base64,' + fs.readFileSync(jpg).toString('base64') : '';
-// úvodná plocha: záber zo živej 3D prehliadky (hero.webp, na telefón hero-m.webp), inak render z Blenderu
-const hero = fs.existsSync(path.join(dir, 'hero.webp')) ? 'hero.webp' : render;
-const heroM = fs.existsSync(path.join(dir, 'hero-m.webp')) ? 'hero-m.webp' : hero;
+// úvodná plocha: záber kempu orezaný ako mapa (fotky/uvod.webp, na telefón uvod-m.webp), záber zo živej 3D prehliadky (hero.webp) alebo render z Blenderu
+const pick1 = (l, or) => l.find((f) => fs.existsSync(path.join(dir, f))) || or;
+const hero = pick1(FLOWAPP ? ['fotky/uvod.webp', 'hero.webp'] : ['hero.webp'], render), heroM = pick1(FLOWAPP ? ['fotky/uvod-m.webp', 'hero-m.webp'] : ['hero-m.webp'], hero);
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 // preklady stránky a 3D prehliadky: kempy/i18n/*.json (spoločné) + kempy/<slug>/i18n*.json (texty kempu)

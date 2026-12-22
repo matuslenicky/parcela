@@ -1,4 +1,5 @@
 /* „Izba parcely“ v 3D prehliadke: hosť si na vybranej parcele vec po veci poskladá, s čím príde (auto, karavan, stan, markíza, stôl…).
+   Stránka pre hostí (api.simple) má jednoduchý panel: veľké obrázky vecí, ťuknutie vec postaví, druhé ju odoberie; Recepcia katalóg so záložkami.
    Veci sú modely v skutočných rozmeroch z kempy/katalog (kempy/build-catalog.js); každý sa načíta až po výbere.
    Parcela má vlastnú sústavu: počiatok v strede, x pozdĺž šírky, z pozdĺž dĺžky, jednotky metre. Vec = { e: položka katalógu, x, z, rot, host, slide, side, color }.
    Pripojené veci (markíza a predstan na boku karavanu, strešný stan na aute) sú deti hostiteľa a posúvajú sa len pozdĺž neho. */
@@ -13,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICON = {
   back: '<path d="M15 5l-7 7 7 7"/>', rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
   flip: '<path d="M12 3v18M8 7 4 12l4 5M16 7l4 5-4 5"/>', paint: '<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.200 12 3 12 3z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
 };
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
@@ -57,9 +58,14 @@ export function createRoom(o) {
   const BASE = (api && api.catalogBase) || CAMP.catalogBase || '../katalog/', KEY = 'parcela-zostava:' + CAMP.name;
   const EXT = !!(api && typeof api.layout === 'function');   // zostavu drží stránka (Recepcia: pri rezervácii), nie úložisko prehliadača
   const TX = Object.assign({ pick: L('Vyberte, s čím prídete.'), none: L('Pokračovať bez zostavy'), fits: L('Hotovo, zmestím sa') }, (api && api.roomText) || {});
+  const EASY = !!(api && api.simple);
   const ui = document.createElement('div'); ui.className = 'c3r'; ui.hidden = true;
-  ui.innerHTML =
-    '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>' + L('Späť do kempu') + '</span></button>'
+  ui.innerHTML = EASY
+    ? '<div class="c3r-panel"><h2 tabindex="-1"></h2><p class="c3r-tip">' + L(touch ? 'Ťuknite na vec, prstom ju potom posuniete.' : 'Kliknite na vec, myšou ju potom posuniete.') + '</p><div class="c3r-cards"></div>'
+      + '<div class="c3r-ft"><button type="button" class="btn btn-go c3r-done">' + L('Hotovo') + '</button></div></div>'
+      + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><button type="button" data-a="rotr">' + ico('rotr') + '<span>' + L('Otočiť') + '</span></button><button type="button" data-a="bin">' + ico('bin') + '<span>' + L('Odobrať') + '</span></button></div>'
+      + '<p class="c3r-hint" role="status"></p><p class="sr c3r-say" role="status"></p>'
+    : '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>' + L('Späť do kempu') + '</span></button>'
     + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">' + L('Hotovo') + '</button></div>'
     + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><div class="c3r-th"><strong></strong><span class="chip"></span></div><p class="c3r-why"></p>'
     + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="' + L('Otočiť o 90 stupňov') + '">' + ico('rotr') + '</button>'
@@ -74,7 +80,7 @@ export function createRoom(o) {
 
   /* katalóg na telefóne = spodný list s úchytom (apple-design): ťuknutím alebo ťahom sa zbalí na riadok záložiek a uvoľní pohľad na parcelu.
      Ťah ide 1:1 s prstom, za dorazom pruží, po pustení rozhodne premietnutý koniec pohybu; pružina (odozva 0,3 s) ide z aktuálnej polohy rýchlosťou prsta. */
-  const grip = $('.c3r-grip'); let pRaf = 0, py = 0, pv = 0, pg = null, pAt = 0;
+  const grip = $('.c3r-grip') || document.createElement('button'); let pRaf = 0, py = 0, pv = 0, pg = null, pAt = 0;
   const pput = (q) => { py = q; panel.style.translate = Math.abs(q) < 0.3 ? '' : '0 ' + q.toFixed(1) + 'px'; };
   const psettle = (vel) => {
     cancelAnimationFrame(pRaf); pv = vel || 0; if (calm.matches) { pput(0); return; }
@@ -176,21 +182,25 @@ export function createRoom(o) {
       const free = (s) => { it.side = s; seat(it); items.forEach((b) => { b.poly = poly(b); }); return !it.poly.some((p) => Math.abs(p[0]) > P.w / 2 + 0.03 || Math.abs(p[1]) > P.h / 2 + 0.03) && !items.some((b) => clash(it, b)); };
       if (!free(1) && !free(-1)) { free(1); makeRoom(); }     // strana, na ktorej je miesto; inak pravá (dvere)
     } else { it = make(e); const ok = autoPlace(it); if (!ok && !makeRoom()) note(L('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
-    select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: L(e.n) }));
-    if (!it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
+    select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: nameOf(e) }));
+    if (!EASY && !it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }
   function changed() { dirty = true; o.shadows(); refresh(); save(); if (!$('.c3r-hint').classList.contains('warn')) hint(); }
 
   /* ---------------- uloženie zostavy (prenáša sa medzi parcelami) */
+  const pack = () => ({ parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color, ...(it.def ? { def: 1 } : {}) })) });
   function save() {
-    const d = { parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color, ...(it.def ? { def: 1 } : {}) })) };
+    const d = pack();
     if (EXT) { if (api.saveLayout) api.saveLayout(P.id, d); return; }
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* súkromný režim */ }
   }
   function load() {
     let d = null;
     if (EXT) d = api.layout(P.id) || null; else try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+    unpack(d);
+  }
+  function unpack(d) {
     if (!d || !Array.isArray(d.items)) return;
     const same = d.parcel === P.id, made = [];
     d.items.forEach((s) => { const e = byCat[s.id]; made.push(e && s.host < 0 ? make(e, { x: s.x, z: s.z, rot: s.rot, color: s.color || e.paint || null, def: !!(s.def || d.def) }) : null); });   // def: vzorová vec od stránky, nie od hosťa
@@ -200,11 +210,29 @@ export function createRoom(o) {
 
   /* ---------------- rozhranie */
   let noteT = 0;
+  /* jednoduchý panel: ťuknutie vec postaví, druhé ju odoberie. Čo sa na parcelu nezmestí, to sa na ňu nepostaví, takže zostava je vždy v poriadku. */
+  const names = {};   // krátke názvy najbežnejších vecí zo stránky (api.common)
+  const nameOf = (e) => names[e.id] || L(e.n);
+  function renderEasy() {
+    const top = api.common(P.id), ids = top.map((q) => q[0]), order = ['doplnky', 'stan', 'obytne', 'auto']; Object.keys(names).forEach((k) => delete names[k]); top.forEach(([id, n]) => { names[id] = n; });
+    const rest = CAT.filter((e) => !ids.includes(e.id) && !(P.noRv && e.tab === 'obytne')).sort((a, b) => order.indexOf(a.tab) - order.indexOf(b.tab)), cr = [...new Map(CAT.filter((e) => e.src).map((e) => [e.src.a, e.src])).values()];
+    const card = (e) => '<button type="button" class="c3r-card" data-id="' + e.id + '" aria-pressed="false"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(nameOf(e)) + '</b><span class="c3r-on">' + ico('check') + '</span></button>';
+    $('.c3r-panel h2').textContent = P.zone ? L('Zariaďte si miesto') : L('Zariaďte si parcelu {p}', { p: P.id });
+    cards.innerHTML = ids.map((id) => card(byCat[id])).join('') + '<h3>' + L('Ďalšie veci') + '</h3>' + rest.map(card).join('')
+      + '<p class="c3r-src">' + L('3D modely podľa skutočných vozidiel:') + ' ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, ' + L('upravené') + ')</p>';
+    cards.scrollTop = 0;
+  }
+  function toggle(id) {
+    const on = items.filter((it) => it.e.id === id).pop(), n = nameOf(byCat[id]);
+    if (on) { removeItem(on); changed(); say(L('{n} odstránené.', { n })); return; }
+    const was = pack(); $('.c3r-hint').classList.remove('warn'); const it = add(id);
+    if (it && !validate()) { items.slice().forEach((x) => { if (!x.host) removeItem(x); }); unpack(was); select(null); changed(); note(L('Toto sa sem už nezmestí.')); }
+  }
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.remove('quiet'); h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
   /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
      upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
   let quietT = 0;
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); if (EASY) { h.textContent = ''; return; } clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
   /* pripomienka z kempu 15. 12. 2026: na niektoré M parcely sa dlhší karavan alebo obytné auto zmestí, ale ťažko sa naň cúva (P.rvMax z camp.json) */
   const tightOf = (it) => !!(P && P.rvMax && it && it.e.tab === 'obytne' && it.e.L > P.rvMax);
   function select(it) { sel = it || null; refresh(); }
@@ -212,6 +240,8 @@ export function createRoom(o) {
     if (!P) return;
     const ok = validate(), bad = items.filter((it) => it.bad).length, used = items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
     items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; it.fill.visible = !!it.bad; });
+    tool.hidden = !sel;
+    if (EASY) { cards.querySelectorAll('.c3r-card').forEach((c) => c.setAttribute('aria-pressed', String(items.some((it) => it.e.id === c.dataset.id)))); return; }
     $('.c3r-title strong').textContent = L(P.word) + ' ' + P.id;
     /* rozmer, ktorý udáva kemp, dodá stránka (api.roomSize); rozmery z modelu sa vtedy neukazujú, aby hosť nevidel dve rôzne čísla */
     const size = typeof api.roomSize === 'function' ? api.roomSize(P.id) : null;
@@ -220,7 +250,6 @@ export function createRoom(o) {
     done.textContent = slim.matches ? (!items.length ? (TX.noneShort || L('Preskočiť')) : ok ? (TX.fitsShort || L('Hotovo')) : nP(bad, '{n} sa nezmestí|{n} sa nezmestia|{n} sa nezmestí').replace('{n}', bad)) : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
     done.setAttribute('aria-label', long);
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
-    tool.hidden = !sel;
     if (sel) {
       tool.querySelector('strong').textContent = L(sel.e.n);
       const tight = !sel.bad && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = L(sel.bad ? 'Nezmestí sa' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'); chip.className = 'chip ' + (sel.bad ? 'no' : tight ? 'wait' : 'ok');
@@ -257,11 +286,12 @@ export function createRoom(o) {
       + (cr.length ? '<p class="c3r-src">' + L('3D modely podľa skutočných vozidiel:') + ' ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, ' + L('upravené') + ')</p>' : '');
     cards.scrollTop = 0; cards.scrollLeft = 0;
   }
-  tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });
-  subsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-s]'); if (!b) return; sub = b.dataset.s; renderTabs(); });
+  if (!EASY) tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });
+  if (!EASY) subsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-s]'); if (!b) return; sub = b.dataset.s; renderTabs(); });
   cards.addEventListener('click', (ev) => {
     const c = ev.target.closest('.c3r-card'), rm = ev.target.closest('.c3r-rm'), pk = ev.target.closest('.c3r-pick');
-    if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
+    if (c && EASY) toggle(c.dataset.id);
+    else if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
     else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(L('{n} odstránené.', { n: L(n) })); } }
     else if (pk) select(items.find((x) => x.uid === +pk.dataset.u));
   });
@@ -273,14 +303,15 @@ export function createRoom(o) {
     seat(it); if (q !== it) seat(q);
   }
   function act(a) {
-    if (!sel) return;
+    if (!sel) return; if (EASY && a === 'rotr' && sel.host) a = 'flip'; const q = { rot: sel.rot, side: sel.side, x: sel.x, z: sel.z, slide: sel.slide }, it = sel;
     if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; keepIn(sel); }
     else if (a === 'flip') { sel.side = -sel.side; keepIn(sel); }
-    else if (a === 'bin') { const n = sel.e.n; removeItem(sel); say(L('{n} odstránené.', { n: L(n) })); }
+    else if (a === 'bin') { const e = sel.e; removeItem(sel); say(L('{n} odstránené.', { n: nameOf(e) })); }
+    if (EASY && a !== 'bin' && !validate()) { Object.assign(it, q); seat(it); items.filter((c) => c.host === it).forEach(seat); note(L('Na otočenie tu nie je miesto.')); }
     changed();
   }
   tool.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) act(b.dataset.a); });
-  $('.c3r-back').addEventListener('click', () => o.exit(false));
+  if (!EASY) $('.c3r-back').addEventListener('click', () => o.exit(false));
   $('.c3r-done').addEventListener('click', () => {
     if (!validate()) { const b = items.find((it) => it.bad); select(b); note(P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.')); return; }
     o.exit(true);
@@ -346,7 +377,7 @@ export function createRoom(o) {
   const up = (ev) => {
     if (!drag) return;
     if (drag.it) {                         // zrušený dotyk (gesto prevzal prehliadač alebo systém): vec sa vráti, nezostane tam, kam ju prst odtiahol
-      if (ev.pointerId !== drag.id) return; if (ev.type === 'pointercancel') back(drag); else if (drag.moved) { dirty = true; save(); }
+      if (ev.pointerId !== drag.id) return; if (ev.type === 'pointercancel') back(drag); else if (drag.moved && EASY && !validate()) { back(drag); note(L('Sem sa to nezmestí.')); } else if (drag.moved) { dirty = true; save(); }
     }
     else if (drag.tap && ev.type === 'pointerup') select(null);
     drag = null;
@@ -362,7 +393,7 @@ export function createRoom(o) {
     for (let z = Math.ceil(-hh); z <= hh; z++) pos.push(-hw, 0, z, hw, 0, z);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     const grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false })); grid.position.y = 0.02; grid.renderOrder = 3; deco.add(grid);
-    if (typeof api.roomSize === 'function') { dimW = dimH = null; return; }
+    if (EASY || typeof api.roomSize === 'function') { dimW = dimH = null; return; }
     dimW = textPlane(num(P.w) + ' m'); dimH = textPlane(num(P.h) + ' m'); deco.add(dimW, dimH); sideW = sideH = dimK = 0; dims();
   }
   /* kóty ležia pri tých dvoch hranách, ktoré sú bližšie ku kamere, čitateľne od nej a nad živým plotom (dĺžka bola schovaná v kríkoch medzi parcelami, iPhone 20. 12. 2026).
@@ -384,7 +415,7 @@ export function createRoom(o) {
     camera.setViewOffset(w, h, wide ? -r.width / 2 : 0, wide ? 0 : r.height / 2, w, h);
   }
   function free() {                      // voľná časť obrazu vedľa panela alebo nad ním (v css px) a výška celého obrazu
-    const w = stage.clientWidth, h = stage.clientHeight, r = panel.getBoundingClientRect(), bar = $('.c3r-bar').getBoundingClientRect().height, wide = r.height > h * 0.7;
+    const w = stage.clientWidth, h = stage.clientHeight, r = panel.getBoundingClientRect(), bar = EASY ? 0 : $('.c3r-bar').getBoundingClientRect().height, wide = r.height > h * 0.7;
     return { w: wide ? w - r.width : w, h: (wide ? h : h - r.height) - bar, full: h };
   }
   function enter(u, raw) {
@@ -398,6 +429,7 @@ export function createRoom(o) {
     trunks = trunksOf(CAMP, u.c, ang, P);
     active = true; ui.hidden = false; deco.visible = true; decorate();
     if (fresh) { sel = null; load(); }
+    if (EASY) { renderEasy(); refresh(); hint(); layout(); o.shadows(); return P; }
     const want = (!items.length && typeof api.roomTab === 'function' && api.roomTab()) || ['auto'];   // prázdna parcela: katalóg začne tým, s čím hosť príde
     tab = items.length ? 'kit' : want[0]; sub = want[1] || ''; renderTabs(); hint(); layout(); o.shadows();
     return P;
