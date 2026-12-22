@@ -1,0 +1,94 @@
+{
+ "popis": "farby povrchu modelu (sRGB); kde je zoznam dvojíc, farba sa mení s nadmorskou výškou",
+ "pole": [
+  "e6dfc2",
+  "ddd7b2",
+  "d5d7b2",
+  "ebe5cf",
+  "d0d5ab",
+  "e0d6b5",
+  "dad6af",
+  "eee9d8",
+  "cbd2a6",
+  "dcd0b0",
+  "e4ddbd",
+  "d3d6ae",
+  "e9e2c8",
+  "d8d3ac",
+  "ced4a9",
+  "e2d8ba"
+ ],
+ "pole_rozdiel": [
+  0.55,
+  0.5
+ ],
+ "luka": [
+  [100, "c4ce9d"],
+  [500, "bcc894"],
+  [900, "b4c28c"],
+  [1300, "b6c08b"],
+  [1700, "c2c493"]
+ ],
+ "hole": [
+  [100, "c0ca99"],
+  [900, "bbc792"],
+  [1300, "c6cf9c"],
+  [1700, "d2d7ab"],
+  [2000, "d9d8b4"]
+ ],
+ "krovie": [
+  [100, "b3c190"],
+  [900, "a7b886"],
+  [1300, "93aa7d"],
+  [1700, "9aa983"]
+ ],
+ "les": [
+  [100, "a9bf88"],
+  [300, "9db881"],
+  [520, "8eae7b"],
+  [800, "7ba274"],
+  [1050, "6a9670"],
+  [1450, "628d6e"]
+ ],
+ "trava": "bac995",
+ "sad": "b6c590",
+ "vinohrad": "bfc392",
+ "mokrad": "abbd93",
+ "kosodrevina": "7f9a70",
+ "skala": "d2ccc3",
+ "sneh": "fbfaf7",
+ "sutina": "cec8bd",
+ "piesok": "e8dfc6",
+ "lom": "ddd6c6",
+ "obytne": "eee7da",
+ "priemysel": "e7e2d9",
+ "zahrady": "c8cfa8",
+ "park": "acbf8b",
+ "ihrisko": "b7cb98",
+ "letisko": "ced3ab",
+ "voda": "4a92b3",
+ "c3": ["f3ede0", 0.6],
+ "c2": ["f7f1e4", 0.8],
+ "c1": ["fdf8ee", 0.95],
+ "dialnica": ["fffdf8", 1],
+ "cesta_lem": ["b9ae8f", 1.6, 0.55],
+ "kolaj": ["a19b8e", 0.6],
+ "domy": ["d2c2b0", 0.85],
+ "tatry": [
+  19.55,
+  49.09,
+  20.4,
+  49.32,
+  1930,
+  2200
+ ],
+ "les_hladko": [
+  120,
+  16
+ ],
+ "les_vyska": [
+  70,
+  26
+ ],
+ "domy_vyska": 14
+}

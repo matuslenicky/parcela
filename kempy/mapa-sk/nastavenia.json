@@ -1,0 +1,267 @@
+{
+ "kemp": {
+  "slug": "pullmann",
+  "nazov": "Camping Pullmann",
+  "lat": 48.57639,
+  "lon": 17.835
+ },
+ "zobrazenie": {
+  "popis": "Lambertovo kuzelove konformne (LCC), elipsoid WGS84, metre",
+  "lat1": 48.1,
+  "lat2": 49.3,
+  "lat0": 48.67,
+  "lon0": 19.7
+ },
+ "slovensko": {
+  "dlazdice": 10,
+  "dem_m": 100,
+  "farba_m": 50,
+  "siet_m": 200,
+  "kamera": {
+   "sklon": 50,
+   "kurz": 0,
+   "sirka": 0.9,
+   "hore": 0.25,
+   "sirka_na_vysku": 0.89,
+   "stred_na_vysku": 0.06
+  }
+ },
+ "okolie": {
+  "dlazdice": 12,
+  "dem_m": 20,
+  "farba_m": 10,
+  "siet_m": 50,
+  "zapad_km": 48,
+  "vychod_km": 48,
+  "juh_km": 30,
+  "sever_km": 48,
+  "kamera": {
+   "sklon": 56,
+   "sirka_km": 76,
+   "zorny_uhol": 28,
+   "kemp_y": 0.58
+  },
+  "vrcholy": [
+   "Inovec",
+   "Bezovec",
+   "Marhát",
+   "Veľká Javorina",
+   "Bradlo",
+   "Záruby"
+  ],
+  "pohoria": [
+   {
+    "n": "Považský Inovec",
+    "lat": 48.7,
+    "lon": 18
+   },
+   {
+    "n": "Malé Karpaty",
+    "lat": 48.555,
+    "lon": 17.5
+   },
+   {
+    "n": "Biele Karpaty",
+    "lat": 48.875,
+    "lon": 17.8
+   },
+   {
+    "n": "Strážovské vrchy",
+    "lat": 48.8,
+    "lon": 18.33
+   },
+   {
+    "n": "Tribeč",
+    "lat": 48.47,
+    "lon": 18.27
+   }
+  ]
+ },
+ "hranica_hladko_m": 450,
+ "vzhlad": {
+  "ex": 4,
+  "hrubka": 1.15,
+  "slnko": [
+   315,
+   38,
+   5.2,
+   5
+  ],
+  "slnko_rgb": [
+   1,
+   0.945,
+   0.86
+  ],
+  "obloha": 0.62,
+  "obloha_rgb": [
+   0.92,
+   0.96,
+   1
+  ],
+  "stena": "omietka"
+ },
+ "let": {
+  "sekund": 3.6,
+  "fps": 30,
+  "ro": 1.35,
+  "rozbeh": 1.9,
+  "dojazd": 2.15,
+  "oblucik": 5,
+  "uzavierka": 0.5
+ },
+ "mesto": {
+  "vyber": [
+   17.775,
+   48.52,
+   17.91,
+   48.635
+  ],
+  "vychod": [48.576946, 17.833028],
+  "napojenie": [48.576971, 17.832833],
+  "brana": [48.57605, 17.83435],
+  "obraz": [2240, 2800],
+  "stred": [48.57616, 17.82964],
+  "vyska_km": 5.375,
+  "prevysenie": 3,
+  "budova_nasob": 1,
+  "strom_nasob": 1.25,
+  "strom_m": 15,
+  "cyklo_m": 7,
+  "najviac_kB": 500,
+  "farby": {
+   "zem": "e8e2cc",
+   "pole": "e6dfc5",
+   "obytne": "f1ece2",
+   "priemysel": "e9e5dc",
+   "trava": "d0d9b0",
+   "park": "bccd9c",
+   "les": "a3bd86",
+   "ihrisko": "c3d3a2",
+   "piesok": "ebe2ca",
+   "voda": "4a92b3",
+   "parkovisko": "f4f1ea",
+   "ulica": "fffefb",
+   "lem": "dad2c0",
+   "lem_hlavne": "c9bfa6",
+   "chodnik": "f8f5ec",
+   "kolaj": "b9b2a6",
+   "kolaj_stred": "f6f3ea",
+   "budova": "e4dbcf",
+   "budova_velka": "e2d9ce",
+   "dvor": "efeae0",
+   "cyklo": "4f9a78",
+   "cyklo_lem": "faf8f0",
+   "strom": "a3bd86",
+   "areal": "c4d8a4"
+  },
+  "popisky": [
+   {
+    "n": "Váh",
+    "d": "voda",
+    "lat": 48.5829,
+    "lon": 17.83545,
+    "uhol": -65
+   },
+   {
+    "n": "Sĺňava",
+    "d": "voda",
+    "lat": 48.5592,
+    "lon": 17.8262,
+    "uhol": 0
+   },
+   {
+    "n": "Kúpeľný ostrov",
+    "d": "miesto",
+    "lat": 48.5937,
+    "lon": 17.8456
+   },
+   {
+    "n": "Piešťany",
+    "d": "mesto",
+    "lat": 48.5912,
+    "lon": 17.832
+   },
+   {
+    "n": "Banka",
+    "d": "miesto",
+    "lat": 48.5831,
+    "lon": 17.8497
+   },
+   {
+    "n": "Kolonádový most",
+    "d": "most",
+    "lat": 48.58809,
+    "lon": 17.84013,
+    "uhol": 36
+   },
+   {
+    "n": "Krajinský most",
+    "d": "most",
+    "lat": 48.5856,
+    "lon": 17.8374,
+    "uhol": 27
+   },
+   {
+    "n": "Winterova ulica",
+    "d": "ulica",
+    "lat": 48.5893,
+    "lon": 17.8363,
+    "uhol": 60
+   },
+   {
+    "n": "Železničná stanica",
+    "d": "stanica",
+    "lat": 48.59626,
+    "lon": 17.81525
+   },
+   {
+    "n": "cesta z diaľnice",
+    "d": "cesta",
+    "lat": 48.58925,
+    "lon": 17.8058,
+    "uhol": 5
+   }
+  ],
+  "tien": 0.72,
+  "areal": [
+   [48.577278, 17.833514],
+   [48.577292, 17.833583],
+   [48.577293, 17.833868],
+   [48.577312, 17.83414],
+   [48.577325, 17.834507],
+   [48.577321, 17.834745],
+   [48.577235, 17.834761],
+   [48.577044, 17.834782],
+   [48.576913, 17.834802],
+   [48.576742, 17.834827],
+   [48.576642, 17.834843],
+   [48.57652, 17.834871],
+   [48.576324, 17.834901],
+   [48.576266, 17.834903],
+   [48.57615, 17.834694],
+   [48.576106, 17.834552],
+   [48.576097, 17.834414],
+   [48.576057, 17.834227],
+   [48.576138, 17.834207],
+   [48.576243, 17.834121],
+   [48.576249, 17.834067],
+   [48.576265, 17.833439],
+   [48.576297, 17.833439],
+   [48.576367, 17.833393],
+   [48.576451, 17.833378],
+   [48.576652, 17.833314],
+   [48.576677, 17.833311],
+   [48.576705, 17.8332],
+   [48.576713, 17.833096],
+   [48.576728, 17.833036],
+   [48.57682, 17.83298],
+   [48.576889, 17.832951],
+   [48.576926, 17.832968],
+   [48.577072, 17.833077],
+   [48.57719, 17.833185],
+   [48.57721, 17.833218],
+   [48.577241, 17.833268],
+   [48.577262, 17.833355]
+  ]
+ }
+}

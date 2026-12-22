@@ -1,0 +1,3308 @@
+{
+ "meta": {
+  "subor": "atrakcie.json",
+  "vytvorene": "2026-12-22",
+  "jazyk": "sk",
+  "pocet": 45,
+  "kemp": {
+   "sirka": 48.57639,
+   "dlzka": 17.835
+  },
+  "suradnice": "OpenStreetMap, výber Slovensko z Geofabriku, stiahnutý 22. 12. 2026. Obec každého miesta overená podľa hraníc obcí v OSM.",
+  "vzdialenosti": {
+   "auto": "OSRM na router.project-osrm.org, profil auto, bez dopravnej situácie, 22. 12. 2026",
+   "bicykel": "OSRM na routing.openstreetmap.de (FOSSGIS), profil bicykel, 22. 12. 2026. Server router.project-osrm.org vracia pre bicykel tie isté čísla ako pre auto, preto sa nepoužil.",
+   "peso": "OSRM na routing.openstreetmap.de, profil chodec, od bodu \"ciel\" k miestu",
+   "uvedenie": "Vzdialenosti: OSRM, mapové údaje © prispievatelia OpenStreetMap (ODbL)"
+  },
+  "pobyt": "Odhad, ak pri mieste nie je pobytZdroj.",
+  "zasady": "Ceny a presné hodiny tu zámerne nie sú, web na ne odkazuje poľom web. Pole sezona je len z oficiálnych stránok alebo z pomenovaného zdroja. Pole overene hovorí, čo dokazuje, že miesto funguje.",
+  "fotky": "Priečinok kempy/pullmann/web/foto, šírka 1600 px, autor a licencia sú aj v EXIF súboru. Pri fotke vždy ukázať foto.uvedenie s odkazom na foto.strana a foto.licenciaUrl.",
+  "trasy": "Pole trasy sú id z trasy.json (stav 22. 12. 2026), ktoré vedú do 350 m od miesta; pri Hlohovci do 1,2 km.",
+  "skratka": "Krátky názov na mapu, rovnaké pole ako v trasy.json.",
+  "pocetFotiek": 33,
+  "popisPoli": {
+   "top": "odporúčané na prednú stranu",
+   "naDazd": "áno = pod strechou, čiastočne = časť pod strechou, nie = vonku",
+   "sezona": "kedy je miesto prístupné; null = oficiálna stránka sezónu neuvádza",
+   "upozornenie": "čo má hosť vedieť pred cestou, na webe ukázať pri mieste",
+   "tip": "doplnok navyše, dá sa vynechať",
+   "dojazd": "od brány kempu; ciel = kam sa dá dôjsť autom, peso = zvyšok cesty pešo jedným smerom",
+   "stavWeb": "stránka, kde sa dá skontrolovať aktuálny stav"
+  }
+ },
+ "skupiny": [
+  {
+   "id": "voda",
+   "nazov": "voda a kúpanie",
+   "pocet": 7
+  },
+  {
+   "id": "kupele",
+   "nazov": "kúpele a wellness",
+   "pocet": 6
+  },
+  {
+   "id": "hrady",
+   "nazov": "hrady a zámky",
+   "pocet": 13
+  },
+  {
+   "id": "deti",
+   "nazov": "s deťmi",
+   "pocet": 21
+  },
+  {
+   "id": "dazd",
+   "nazov": "keď prší",
+   "pocet": 15
+  },
+  {
+   "id": "priroda",
+   "nazov": "príroda a výhľady",
+   "pocet": 15
+  },
+  {
+   "id": "mesto",
+   "nazov": "mesto a kultúra",
+   "pocet": 14
+  },
+  {
+   "id": "jedlo",
+   "nazov": "jedlo a víno",
+   "pocet": 5
+  }
+ ],
+ "miesta": [
+  {
+   "id": "slnava",
+   "nazov": "Sĺňava",
+   "skratka": "Sĺňava",
+   "skupiny": [
+    "voda",
+    "priroda",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Piešťany",
+   "sirka": 48.557196,
+   "dlzka": 17.826034,
+   "osm": "r3575299",
+   "popis": "Veľké jazero na Váhu sa začína hneď pri kempe a okolo neho vedie rovný asfaltový okruh pre bicykle, korčule aj chodcov. Na ostrovčeku uprostred hniezdia tisíce čajok a na jar aj na jeseň sa tu zastavujú sťahovavé vtáky.",
+   "preKoho": "cyklisti, korčuliari, rodiny, pozorovatelia vtákov",
+   "pobyt": {
+    "text": "1 – 3 hodiny",
+    "odHod": 1,
+    "doHod": 3
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 0,
+    "autoMin": 0,
+    "biciKm": 0,
+    "biciMin": 0,
+    "vzdusneKm": 0,
+    "poznamka": "Jazero aj okruh sa začínajú pri kempe."
+   },
+   "web": "https://rezortpiestany.sk/co-vidiet/",
+   "zdroje": [
+    {
+     "nazov": "Piešťanské informačné centrum, Sĺňava",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/slnava/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Čo vidieť",
+     "url": "https://rezortpiestany.sk/co-vidiet/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Čo robiť",
+     "url": "https://rezortpiestany.sk/co-robit/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "jazero aj okruh má v ponuke Rezort Piešťany, stránka otvorená 22. 12. 2026",
+    "url": "https://rezortpiestany.sk/co-robit/"
+   },
+   "foto": {
+    "subor": "foto/slnava.jpg",
+    "alt": "Štrková pláž a modrá hladina Sĺňavy pod letnou oblohou",
+    "autor": "Szombat78",
+    "licencia": "CC0 1.0",
+    "licenciaUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Slnava_Piestany.jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Szombat78, CC0 1.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "okolo-slnavy"
+   ]
+  },
+  {
+   "id": "lod-trajan",
+   "nazov": "Plavba loďou po Sĺňave",
+   "skratka": "Loď Trajan",
+   "skupiny": [
+    "voda",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.588047,
+   "dlzka": 17.839092,
+   "osm": "n4875368133",
+   "popis": "Výletná loď Trajan vypláva od Kolonádového mosta po Váhu na Sĺňavu a k Vtáčiemu ostrovu. Kratší okruh trvá asi 50 minút, dlhší 75 minút.",
+   "preKoho": "rodiny, páry, seniori",
+   "pobyt": {
+    "text": "1 – 1,5 hodiny",
+    "odHod": 1,
+    "doHod": 1.5
+   },
+   "pobytZdroj": "https://rezortpiestany.sk/co-vidiet/",
+   "naDazd": "čiastočne",
+   "sezona": "apríl až október",
+   "upozornenie": "Loď vypláva, keď sa zíde aspoň 20 ľudí, a závisí od počasia.",
+   "dojazd": {
+    "autoKm": 2.1,
+    "autoMin": 3,
+    "biciKm": 2.2,
+    "biciMin": 10,
+    "vzdusneKm": 1.3
+   },
+   "web": "https://rezortpiestany.sk/ponuka-plavieb/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Ponuka plavieb",
+     "url": "https://rezortpiestany.sk/ponuka-plavieb/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Čo vidieť",
+     "url": "https://rezortpiestany.sk/co-vidiet/"
+    },
+    {
+     "nazov": "Piešťanské informačné centrum, Plavba loďou",
+     "url": "https://www.pic-piestany.sk/sluzby/firmy-a-institucie/detaily/?tx_kioscosmotron_pi1%5Bdetail%5D=o361"
+    },
+    {
+     "nazov": "Travelguide, Slňavská plavba (kotvisko a kryté miesta)",
+     "url": "https://www.travelguide.sk/eng/tourist-attractions/slnavska-plavba-piestany_473_1.html"
+    },
+    {
+     "nazov": "Piešťanský denník 23. 7. 2026 (plavba loďou Trajan)",
+     "url": "https://www.piestanskydennik.sk/2026/07/23/rezort-piestany-vzal-deti-na-cestu-do-praveku-novy-cezhranicny-projekt-spaja-piestansko-a-slovacko/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "v júli 2026 loď premávala",
+    "url": "https://www.piestanskydennik.sk/2026/07/23/rezort-piestany-vzal-deti-na-cestu-do-praveku-novy-cezhranicny-projekt-spaja-piestansko-a-slovacko/"
+   },
+   "foto": {
+    "subor": "foto/lod-trajan.jpg",
+    "alt": "Váh v Piešťanoch, pri Kolonádovom moste kotví biela výletná loď",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Kolon%C3%A1dov%C3%BD_most_v_Pie%C5%A1%C5%A5anoch.jpg",
+    "rok": 2025,
+    "uprava": "zmenšené a orezané",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené a orezané)"
+   },
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "kupalisko-eva",
+   "nazov": "Kúpalisko Eva",
+   "skratka": "Kúpalisko Eva",
+   "skupiny": [
+    "voda",
+    "kupele",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.589599,
+   "dlzka": 17.843623,
+   "osm": "w1125245400",
+   "popis": "Termálne kúpalisko v parku na Kúpeľnom ostrove otvorili v roku 1934 a dnes je kultúrnou pamiatkou. Má 50-metrový bazén, teplejší oddychový bazén, bazén pre deti a veľa trávy pod stromami.",
+   "preKoho": "rodiny s deťmi, plavci",
+   "pobyt": {
+    "text": "3 – 6 hodín",
+    "odHod": 3,
+    "doHod": 6
+   },
+   "naDazd": "nie",
+   "sezona": "len v lete, v roku 2026 otvorili 17. júna",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 2,
+    "autoMin": 4,
+    "biciKm": 1.7,
+    "biciMin": 9,
+    "vzdusneKm": 1.6
+   },
+   "web": "https://kupaliskoeva.com/",
+   "zdroje": [
+    {
+     "nazov": "Kúpalisko Eva",
+     "url": "http://kupaliskoeva.com/"
+    },
+    {
+     "nazov": "PNky.sk 19. 6. 2026",
+     "url": "https://www.pnky.sk/aktuality/legendarne-kupalisko-otvorili-pre-verejnost-v-stredu-cez-vikend-bude-zrejme-praskat-vo-svikoch/"
+    },
+    {
+     "nazov": "Mesto Piešťany, 14. 7. 1934",
+     "url": "https://www.piestany.sk/info/pohlad-do-minulosti/1471934-3516sk.html"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "sezóna 2026 prebehla, teraz je zimná prestávka",
+    "url": "http://kupaliskoeva.com/"
+   },
+   "foto": {
+    "subor": "foto/kupalisko-eva.jpg",
+    "alt": "Okrúhly oddychový bazén pred bielou budovou kúpaliska Eva",
+    "autor": "Miro Svorc",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Pie%C5%A1%C5%A5any_K%C3%BApalisko_Eva_-_detsk%C3%BD_(relaxa%C4%8Dn%C3%BD)_baz%C3%A9n.jpg",
+    "rok": 2015,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Miro Svorc, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "kupalisko-hlohovec",
+   "nazov": "Letné kúpalisko Hlohovec",
+   "skratka": "Kúpalisko Hlohovec",
+   "skupiny": [
+    "voda",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Hlohovec",
+   "sirka": 48.420807,
+   "dlzka": 17.784759,
+   "osm": "w151880747",
+   "popis": "Mestské kúpalisko s bazénmi, ihriskom na volejbal, minigolfom a letným bufetom. Leží kúsok od Hlohovského zámku, takže sa dá spojiť s prehliadkou.",
+   "preKoho": "rodiny s deťmi",
+   "pobyt": {
+    "text": "3 – 6 hodín",
+    "odHod": 3,
+    "doHod": 6
+   },
+   "naDazd": "nie",
+   "sezona": "v roku 2026 od 21. júna do 31. augusta",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 20.2,
+    "autoMin": 24,
+    "biciKm": 19.9,
+    "biciMin": 83,
+    "vzdusneKm": 17.7
+   },
+   "web": "https://www.bhhc.sk/",
+   "zdroje": [
+    {
+     "nazov": "Bytové hospodárstvo Hlohovec, sezóna 2026",
+     "url": "https://www.bhhc.sk/oznam-o-otvoreni-letneho-kupaliska-oznam-0/mid/543957/.html"
+    },
+    {
+     "nazov": "Mesto Hlohovec, vybavenie kúpaliska (2020)",
+     "url": "https://www.hlohovec.sk/mestske-kupalisko-zahaji-letnu-sezonu-oznam/mid/412856/.html"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "prevádzkovateľ zverejnil sezónu a cenník 2026",
+    "url": "https://www.bhhc.sk/oznam-o-otvoreni-letneho-kupaliska-oznam-0/mid/543957/.html"
+   },
+   "foto": null,
+   "trasy": [
+    "hlohovec"
+   ]
+  },
+  {
+   "id": "kupelny-ostrov",
+   "nazov": "Kúpeľný ostrov a Thermia Palace",
+   "skratka": "Kúpeľný ostrov",
+   "skupiny": [
+    "kupele",
+    "mesto"
+   ],
+   "top": true,
+   "obec": "Piešťany",
+   "sirka": 48.586945,
+   "dlzka": 17.841026,
+   "osm": "w54532054",
+   "popis": "Park medzi ramenami Váhu so sochami, termálnymi jazierkami s lotosmi a secesným hotelom Thermia Palace z roku 1912. Medzi hotelom a kúpeľmi Irma ochutnáte termálnu vodu, ktorej miestni hovoria vajcovka.",
+   "preKoho": "páry, seniori, rodiny s kočíkom",
+   "pobyt": {
+    "text": "1 – 3 hodiny",
+    "odHod": 1,
+    "doHod": 3
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": null,
+   "tip": {
+    "text": "V turistickej sezóne sa chodí so sprievodcom aj do bahennej kuchyne, kde kúpele pripravujú liečivé bahno.",
+    "url": "https://rezortpiestany.sk/komentovane-prehliadky/"
+   },
+   "dojazd": {
+    "autoKm": 1.5,
+    "autoMin": 3,
+    "biciKm": 1.5,
+    "biciMin": 6,
+    "vzdusneKm": 1.3
+   },
+   "web": "https://rezortpiestany.sk/co-vidiet/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Čo vidieť",
+     "url": "https://rezortpiestany.sk/co-vidiet/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Thermia Palace",
+     "url": "https://rezortpiestany.sk/thermia-palace/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Vajcovka",
+     "url": "https://rezortpiestany.sk/co-ochutnat/vajcovka/"
+    },
+    {
+     "nazov": "Piešťanské informačné centrum, Termálne jazierka",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/zivot-v-termalnych-jazierkach/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Komentované prehliadky",
+     "url": "https://rezortpiestany.sk/komentovane-prehliadky/"
+    },
+    {
+     "nazov": "Piešťanský denník 1. 6. 2026 (prehliadky)",
+     "url": "https://www.piestanskydennik.sk/2026/06/01/komentovane-prehliadky-priblizia-tajomstva-bahna-termalnej-vody-i-zaujimavych-navstevnikov-kupelov/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "v roku 2026 sa tu konali prehliadky",
+    "url": "https://www.piestanskydennik.sk/2026/06/01/komentovane-prehliadky-priblizia-tajomstva-bahna-termalnej-vody-i-zaujimavych-navstevnikov-kupelov/"
+   },
+   "foto": {
+    "subor": "foto/kupelny-ostrov.jpg",
+    "alt": "Fontána a secesný hotel Thermia Palace na Kúpeľnom ostrove",
+    "autor": "LiMr",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Hotel_Thermia_Palace,_Pie%C5%A1%C5%A5any.jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: LiMr, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "kolonadovy-most",
+   "nazov": "Kolonádový most a centrum Piešťan",
+   "skratka": "Kolonádový most",
+   "skupiny": [
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.588106,
+   "dlzka": 17.840165,
+   "osm": "w637317258",
+   "popis": "Krytý most z rokov 1930 až 1932 spája kúpele s mestom a pri jeho vchode stojí socha Barlolámača, symbol Piešťan. Na mestskej strane nájdete námestie, kaviarne a mestský park.",
+   "preKoho": "každý, kto chce vidieť mesto",
+   "pobyt": {
+    "text": "1 – 3 hodiny",
+    "odHod": 1,
+    "doHod": 3
+   },
+   "naDazd": "čiastočne",
+   "sezona": null,
+   "upozornenie": "Od 6. decembra 2026 je otvorená len severná krytá časť a len pre peších, bicykel cez ňu veďte. Pre opravu ju môžu znova zavrieť.",
+   "dojazd": {
+    "autoKm": 2.1,
+    "autoMin": 3,
+    "biciKm": 1.6,
+    "biciMin": 9,
+    "vzdusneKm": 1.4,
+    "ciel": {
+     "popis": "koniec mosta na mestskej strane",
+     "sirka": 48.588569,
+     "dlzka": 17.839316,
+     "osm": "n7237132368"
+    }
+   },
+   "web": "https://www.pic-piestany.sk/piestany-a-okolie/prechadzky-centrom/",
+   "stavWeb": "https://www.piestany.sk/info/spravy/most-spaja-8851sk.html",
+   "zdroje": [
+    {
+     "nazov": "Piešťanské informačné centrum, Prechádzky centrom",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/prechadzky-centrom/"
+    },
+    {
+     "nazov": "Mesto Piešťany 3. 12. 2026 (čiastočné otvorenie)",
+     "url": "https://www.piestany.sk/info/spravy/most-spaja-8851sk.html"
+    },
+    {
+     "nazov": "Mesto Piešťany 4. 12. 2026 (pravidlá na moste)",
+     "url": "https://www.piestany.sk/info/spravy/kolonadovy-most-monitoruje-42-senzorov-mesto-ma-pripraveny-aj-havarijny-plan-8854sk.html"
+    },
+    {
+     "nazov": "Noviny.sk 24. 6. 2026 (uzávierka)",
+     "url": "https://www.noviny.sk/slovensko/1225491-havarijny-stav-uzavrel-ikonicky-kolonadovy-most-v-piestanoch-rekonstrukcia-ma-trvat-tristvrte-roka"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "čiastočne otvorený od 6. 12. 2026, oprava pokračuje",
+    "url": "https://www.piestany.sk/info/spravy/most-spaja-8851sk.html"
+   },
+   "foto": {
+    "subor": "foto/kolonadovy-most.jpg",
+    "alt": "Ľudia kráčajú po Kolonádovom moste nad Váhom",
+    "autor": "Jozef Kotulič",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Kolon%C3%A1dov%C3%BD_most,_Pie%C5%A1%C5%A5any_22_Slovakia_8.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Jozef Kotulič, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "balneologicke-muzeum",
+   "nazov": "Balneologické múzeum Imricha Wintera",
+   "skratka": "Balneologické múzeum",
+   "skupiny": [
+    "dazd",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.590654,
+   "dlzka": 17.83805,
+   "osm": "n366807891",
+   "popis": "Dejiny kúpeľov, mamutí kel, nálezy z kniežacích hrobov a celý ľudový dom aj so zariadením. Hlavná expozícia je v Kúpeľnej dvorane v mestskom parku, výstavy bývajú aj vo Vile Dr. Lisku.",
+   "preKoho": "milovníci histórie, rodiny so školákmi",
+   "pobyt": {
+    "text": "1 – 1,5 hodiny",
+    "odHod": 1,
+    "doHod": 1.5
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 2.6,
+    "autoMin": 5,
+    "biciKm": 2.4,
+    "biciMin": 10,
+    "vzdusneKm": 1.6
+   },
+   "web": "https://www.balneomuzeum.sk/",
+   "zdroje": [
+    {
+     "nazov": "Balneologické múzeum",
+     "url": "https://www.balneomuzeum.sk/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Tajomstvá piešťanských múzeí",
+     "url": "https://rezortpiestany.sk/tajomstva-piestanskych-muzei/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Balneologické múzeum",
+     "url": "https://rezortpiestany.sk/balneologicke-muzeum-imricha-wintera/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web múzea má otváracie hodiny a aktuálne výstavy",
+    "url": "https://www.balneomuzeum.sk/"
+   },
+   "foto": {
+    "subor": "foto/balneologicke-muzeum.jpg",
+    "alt": "Vila Dr. Lisku, jedna z budov Balneologického múzea",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Pie%C5%A1%C5%A5any_-_muzeum.jpg",
+    "rok": 2024,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "vojenske-muzeum",
+   "nazov": "Vojenské historické múzeum",
+   "skratka": "Vojenské múzeum",
+   "skupiny": [
+    "dazd",
+    "deti",
+    "mesto"
+   ],
+   "top": true,
+   "obec": "Piešťany",
+   "sirka": 48.607887,
+   "dlzka": 17.829096,
+   "osm": "n692993106",
+   "popis": "Lietadlá, tanky a ďalšia vojenská technika v halách aj vonku na bývalom vojenskom letisku. Po trojročnej prestavbe otvorili 8. septembra 2026 novú expozíciu o vojenských dejinách po roku 1945.",
+   "preKoho": "rodiny s deťmi, fanúšikovia techniky",
+   "pobyt": {
+    "text": "1,5 – 2,5 hodiny",
+    "odHod": 1.5,
+    "doHod": 2.5
+   },
+   "naDazd": "čiastočne",
+   "sezona": "od júna do septembra utorok až nedeľa, od októbra do mája len streda až piatok",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 4.4,
+    "autoMin": 8,
+    "biciKm": 4.3,
+    "biciMin": 18,
+    "vzdusneKm": 3.5
+   },
+   "web": "https://www.vhu.sk/muzejne-oddelenie-piestany/",
+   "zdroje": [
+    {
+     "nazov": "Vojenský historický ústav, Múzejné oddelenie Piešťany",
+     "url": "https://www.vhu.sk/muzejne-oddelenie-piestany/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Tajomstvá piešťanských múzeí",
+     "url": "https://rezortpiestany.sk/tajomstva-piestanskych-muzei/"
+    },
+    {
+     "nazov": "Piešťanské informačné centrum, Kam s deťmi",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/kam-s-detmi-v-piestanoch-a-okoli/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "stránka múzea aktualizovaná 22. 10. 2026",
+    "url": "https://www.vhu.sk/muzejne-oddelenie-piestany/"
+   },
+   "foto": {
+    "subor": "foto/vojenske-muzeum.jpg",
+    "alt": "Vrtuľník a stíhačky na ploche vojenského múzea",
+    "autor": "Michal Jakubský",
+    "licencia": "CC BY 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Vojensk%C3%A9_historick%C3%A9_m%C3%BAzeum_Pie%C5%A1%C5%A5any_-_panoramio.jpg",
+    "rok": 2013,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Michal Jakubský, CC BY 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "ekopark",
+   "nazov": "EkoPark Piešťany",
+   "skratka": "EkoPark",
+   "skupiny": [
+    "deti"
+   ],
+   "top": true,
+   "obec": "Piešťany",
+   "sirka": 48.551512,
+   "dlzka": 17.81234,
+   "osm": "r5465882",
+   "popis": "Kontaktná zoo pri Sĺňave, kde uvidíte lemury, tučniaky, papagáje aj dikobrazy, a k tomu detské ihrisko. Cez víkendy býva komentované kŕmenie.",
+   "preKoho": "rodiny s malými deťmi",
+   "pobyt": {
+    "text": "2 – 3 hodiny",
+    "odHod": 2,
+    "doHod": 3
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 7.1,
+    "autoMin": 9,
+    "biciKm": 6.3,
+    "biciMin": 28,
+    "vzdusneKm": 3.2
+   },
+   "web": "https://ekoparkpiestany.sk/",
+   "zdroje": [
+    {
+     "nazov": "EkoPark Piešťany",
+     "url": "https://ekoparkpiestany.sk/"
+    },
+    {
+     "nazov": "Piešťanský denník 23. 7. 2026",
+     "url": "https://www.piestanskydennik.sk/2026/07/23/rezort-piestany-vzal-deti-na-cestu-do-praveku-novy-cezhranicny-projekt-spaja-piestansko-a-slovacko/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web má program a hodiny z decembra 2026",
+    "url": "https://ekoparkpiestany.sk/"
+   },
+   "foto": null,
+   "trasy": [
+    "okolo-slnavy"
+   ]
+  },
+  {
+   "id": "dom-umenia",
+   "nazov": "Dom umenia Slovenskej filharmónie",
+   "skratka": "Dom umenia",
+   "skupiny": [
+    "dazd",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.59231,
+   "dlzka": 17.840018,
+   "osm": "w58419890",
+   "popis": "Koncerty, divadlo, filmy a výstavy v budove architekta Ferdinanda Milučkého z roku 1980 na brehu Váhu. V máji sa tu začína Music festival Piešťany, v roku 2026 to bol už 71. ročník.",
+   "preKoho": "milovníci hudby a architektúry",
+   "pobyt": {
+    "text": "2 – 3 hodiny",
+    "odHod": 2,
+    "doHod": 3
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": "Dnu sa dostanete len počas programu alebo na ohlásenej prehliadke.",
+   "dojazd": {
+    "autoKm": 4.5,
+    "autoMin": 8,
+    "biciKm": 2.6,
+    "biciMin": 12,
+    "vzdusneKm": 1.8
+   },
+   "web": "https://rezortpiestany.sk/dom-umenia-slovenskej-filhamonie-piestany/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Dom umenia",
+     "url": "https://rezortpiestany.sk/dom-umenia-slovenskej-filhamonie-piestany/"
+    },
+    {
+     "nazov": "TASR 4. 5. 2026 (71. Music festival Piešťany)",
+     "url": "https://www.teraz.sk/trnavsky-kraj/v-piestanoch-a-okoli-sa-pocas-maja/960148-clanok.html"
+    },
+    {
+     "nazov": "Kalendár Rezortu, prehliadka 30. 5. 2026",
+     "url": "https://kalendar.rezortpiestany.sk/podujatie/dom-umenia-architektonicky-skvost/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "program v roku 2026 potvrdený",
+    "url": "https://www.teraz.sk/trnavsky-kraj/v-piestanoch-a-okoli-sa-pocas-maja/960148-clanok.html"
+   },
+   "foto": {
+    "subor": "foto/dom-umenia.jpg",
+    "alt": "Betónová budova Domu umenia so širokým schodiskom",
+    "autor": "Jozef Kotulič",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Dom_umenia._Pie%C5%A1%C5%A5any_22_Slovakia_1.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Jozef Kotulič, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "welialand",
+   "nazov": "Welialand Wellness",
+   "skratka": "Welialand",
+   "skupiny": [
+    "kupele",
+    "dazd",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Banka",
+   "sirka": 48.568753,
+   "dlzka": 17.82972,
+   "osm": "n13127585451",
+   "popis": "Slaný bazén s vodou 31 až 32 °C, sauny, ochladzovací bazén a záhrada na oddych, asi kilometer od kempu. Hodí sa na chladný alebo daždivý deň aj s malými deťmi.",
+   "preKoho": "rodiny, páry",
+   "pobyt": {
+    "text": "1,5 – 3 hodiny",
+    "odHod": 1.5,
+    "doHod": 3
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": "Miesto si rezervujte vopred na ich webe.",
+   "dojazd": {
+    "autoKm": 1.1,
+    "autoMin": 4,
+    "biciKm": 1.1,
+    "biciMin": 4,
+    "vzdusneKm": 0.9
+   },
+   "web": "https://www.welialand.sk/",
+   "zdroje": [
+    {
+     "nazov": "Welialand",
+     "url": "https://www.welialand.sk/"
+    },
+    {
+     "nazov": "PNky.sk 30. 11. 2026",
+     "url": "https://www.pnky.sk/reklama/za-pohybom-relaxom-aj-zazitkami-objavte-welialand-pri-piestanoch/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "článok z 30. 11. 2026 a rezervácie na webe",
+    "url": "https://www.welialand.sk/"
+   },
+   "foto": null,
+   "trasy": [
+    "okolo-slnavy"
+   ]
+  },
+  {
+   "id": "wellness-esplanade",
+   "nazov": "Vodný a saunový svet hotela Esplanade",
+   "skratka": "Esplanade",
+   "skupiny": [
+    "kupele",
+    "dazd"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.590584,
+   "dlzka": 17.846792,
+   "osm": "w54532073",
+   "popis": "Vonkajší a krytý bazén a sauny kúpeľného hotela na Kúpeľnom ostrove, kam sa dá kúpiť aj celodenný vstup bez ubytovania. Príjemné miesto na pol dňa, keď prší.",
+   "preKoho": "páry, seniori",
+   "pobyt": {
+    "text": "2 – 4 hodiny",
+    "odHod": 2,
+    "doHod": 4
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": "Vstup pre nehotelových hostí a odstávky si overte v hoteli.",
+   "dojazd": {
+    "autoKm": 2.3,
+    "autoMin": 5,
+    "biciKm": 2.3,
+    "biciMin": 10,
+    "vzdusneKm": 1.8
+   },
+   "web": "https://ensanahotels.com/sk/hotely/esplanade",
+   "zdroje": [
+    {
+     "nazov": "Piešťanské informačné centrum, Kúpanie a wellness",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/kupanie-a-wellness-v-piestanoch/"
+    },
+    {
+     "nazov": "Ensana, hotel Esplanade",
+     "url": "https://ensanahotels.com/sk/hotely/esplanade"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "hotel funguje; vstup zvonka uvádza len informačné centrum, hotel ho na webe nespomína",
+    "url": "https://www.pic-piestany.sk/piestany-a-okolie/kupanie-a-wellness-v-piestanoch/"
+   },
+   "foto": null,
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "golf-footgolf",
+   "nazov": "Golf a footgolf na Kúpeľnom ostrove",
+   "skratka": "Golf",
+   "skupiny": [
+    "deti"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.597805,
+   "dlzka": 17.846851,
+   "osm": "w32265937",
+   "popis": "Deväťjamkové ihrisko v starom parku patrí najstaršiemu golfovému klubu na Slovensku, založenému v roku 1914. Kto golf nehrá, môže skúsiť footgolf: rovnaká hra, ale s futbalovou loptou.",
+   "preKoho": "golfisti, partie, rodiny so staršími deťmi",
+   "pobyt": {
+    "text": "1,5 – 3 hodiny",
+    "odHod": 1.5,
+    "doHod": 3
+   },
+   "naDazd": "nie",
+   "sezona": "v roku 2027 od polovice marca do začiatku októbra",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 3.4,
+    "autoMin": 9,
+    "biciKm": 3.7,
+    "biciMin": 16,
+    "vzdusneKm": 2.5
+   },
+   "web": "https://www.golfpiestany.com/",
+   "zdroje": [
+    {
+     "nazov": "Golf Piešťany",
+     "url": "https://www.golfpiestany.com/"
+    },
+    {
+     "nazov": "Golf Piešťany, ihrisko",
+     "url": "https://www.golfpiestany.com/ihrisko"
+    },
+    {
+     "nazov": "Rezort Piešťany, Footgolf",
+     "url": "https://rezortpiestany.sk/footgolf-v-piestanoch/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "klub má zverejnený plán na rok 2027; footgolf uvádza len Rezort Piešťany",
+    "url": "https://www.golfpiestany.com/"
+   },
+   "foto": null,
+   "trasy": [
+    "kupelny-ostrov"
+   ]
+  },
+  {
+   "id": "pivovar-ziwell",
+   "nazov": "Pivovar ŽiWELL",
+   "skratka": "ŽiWELL",
+   "skupiny": [
+    "jedlo",
+    "dazd"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.574396,
+   "dlzka": 17.82508,
+   "osm": "n724457374",
+   "popis": "Malý pivovar pri lodenici varí ležiaky, IPA, pšeničné aj tmavé pivá a podáva k nim obedy. Druhú reštauráciu má v Kursalone, historickej budove z roku 1894 v mestskom parku.",
+   "preKoho": "dospelí, rodiny na obed",
+   "pobyt": {
+    "text": "1 – 2 hodiny",
+    "odHod": 1,
+    "doHod": 2
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 3.4,
+    "autoMin": 5,
+    "biciKm": 3,
+    "biciMin": 13,
+    "vzdusneKm": 0.8
+   },
+   "web": "https://ziwell.sk/",
+   "zdroje": [
+    {
+     "nazov": "ŽiWELL",
+     "url": "https://www.ziwell.sk/"
+    },
+    {
+     "nazov": "ŽiWELL, Kursalon",
+     "url": "https://ziwell.sk/restauracia/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "obedové menu na 21. – 23. 12. 2026 v PNky.sk",
+    "url": "https://www.pnky.sk/aktuality/legendarne-kupalisko-otvorili-pre-verejnost-v-stredu-cez-vikend-bude-zrejme-praskat-vo-svikoch/"
+   },
+   "foto": {
+    "subor": "foto/pivovar-ziwell.jpg",
+    "alt": "Kursalon v mestskom parku, kde má pivovar druhú reštauráciu",
+    "autor": "Miro Svorc",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Cour_salon_piestany.JPG",
+    "rok": 2014,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Miro Svorc, CC BY-SA 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "okolo-slnavy"
+   ]
+  },
+  {
+   "id": "piestansky-expres",
+   "nazov": "Vláčik Piešťanský expres",
+   "skratka": "Vláčik",
+   "skupiny": [
+    "deti",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Piešťany",
+   "sirka": 48.590101,
+   "dlzka": 17.840992,
+   "osm": "r19459806",
+   "popis": "Cestný vláčik vozí ľudí medzi Kúpeľným ostrovom a centrom, celý okruh trvá asi 40 minút. Má jedenásť zastávok a nastúpiť aj vystúpiť môžete na ktorejkoľvek.",
+   "preKoho": "rodiny s malými deťmi, seniori",
+   "pobyt": {
+    "text": "asi 40 minút",
+    "odHod": 0.7,
+    "doHod": 1
+   },
+   "pobytZdroj": "https://rezortpiestany.sk/co-vidiet/",
+   "naDazd": "nie",
+   "sezona": "máj až september, v daždi nejazdí",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 2.3,
+    "autoMin": 4,
+    "biciKm": 1.8,
+    "biciMin": 11,
+    "vzdusneKm": 1.6
+   },
+   "web": "http://www.piestanskyexpres.sk/",
+   "zdroje": [
+    {
+     "nazov": "Piešťanský expres",
+     "url": "http://www.piestanskyexpres.sk/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Čo vidieť",
+     "url": "https://rezortpiestany.sk/co-vidiet/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web uvádza sezónu 2026",
+    "url": "http://www.piestanskyexpres.sk/"
+   },
+   "foto": null,
+   "trasy": []
+  },
+  {
+   "id": "splav-vahu",
+   "nazov": "Splav Váhu",
+   "skratka": "Splav Váhu",
+   "skupiny": [
+    "voda",
+    "priroda",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Hlohovec",
+   "sirka": 48.434797,
+   "dlzka": 17.798429,
+   "osm": "w34125110",
+   "popis": "Na kanoe, rafte alebo paddleboarde sa plaví po starom ramene Váhu zo Sokoloviec do Hlohovca. Výbavu, inštruktáž aj autobus na štart zabezpečí organizátor a po ceste je prestávka na opekanie.",
+   "preKoho": "partie, rodiny so školákmi",
+   "pobyt": {
+    "text": "5 – 6 hodín",
+    "odHod": 5,
+    "doHod": 6
+   },
+   "pobytZdroj": "https://rezortpiestany.sk/splavovanie-vahu/nedelny-splav-vahu-sokolovce-hlohovec/",
+   "naDazd": "nie",
+   "sezona": "približne od mája do septembra",
+   "upozornenie": "Miesto si treba rezervovať, termín závisí od stavu vody a počasia.",
+   "tip": {
+    "text": "Druhá trasa vedie z Nového Mesta nad Váhom do Piešťan, zraz je v Piešťanoch.",
+    "url": "https://rezortpiestany.sk/splavovanie-vahu/splav-vahu-nove-mesto-nad-vahom-piestany/"
+   },
+   "dojazd": {
+    "autoKm": 18.6,
+    "autoMin": 22,
+    "biciKm": 17.8,
+    "biciMin": 73,
+    "vzdusneKm": 16,
+    "ciel": {
+     "popis": "miesto stretnutia pri štadióne v Hlohovci, Športová ulica",
+     "sirka": 48.434797,
+     "dlzka": 17.798429,
+     "osm": "w34125110"
+    }
+   },
+   "web": "https://bananatour.sk/splav-vahu/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Splav Sokolovce – Hlohovec",
+     "url": "https://rezortpiestany.sk/splavovanie-vahu/nedelny-splav-vahu-sokolovce-hlohovec/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Splav Nové Mesto – Piešťany",
+     "url": "https://rezortpiestany.sk/splavovanie-vahu/splav-vahu-nove-mesto-nad-vahom-piestany/"
+    },
+    {
+     "nazov": "Banana Tour, splav Váhu",
+     "url": "https://bananatour.sk/splav-vahu/"
+    },
+    {
+     "nazov": "TASR 4. 5. 2026 (otvorenie vodáckej sezóny)",
+     "url": "https://www.teraz.sk/trnavsky-kraj/v-piestanoch-a-okoli-sa-pocas-maja/960148-clanok.html"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "sezónu 2026 otvorili začiatkom mája",
+    "url": "https://www.teraz.sk/trnavsky-kraj/v-piestanoch-a-okoli-sa-pocas-maja/960148-clanok.html"
+   },
+   "foto": null,
+   "trasy": [
+    "hlohovec"
+   ]
+  },
+  {
+   "id": "kostolec",
+   "nazov": "Kostolec v Ducovom",
+   "skratka": "Kostolec",
+   "skupiny": [
+    "priroda",
+    "hrady"
+   ],
+   "top": true,
+   "obec": "Ducové",
+   "sirka": 48.622634,
+   "dlzka": 17.872802,
+   "osm": "w32842922",
+   "popis": "Na kopci nad Váhom stoja základy rotundy a kus drevenej palisády, ktoré pripomínajú sídlo veľmoža z 9. storočia. Vstup je voľný, príbeh miesta vysvetľujú tabule a odmenou je široký výhľad.",
+   "preKoho": "rodiny, cyklisti, milovníci histórie",
+   "pobyt": {
+    "text": "asi 1 hodina",
+    "odHod": 0.7,
+    "doHod": 1.5
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 7.5,
+    "autoMin": 10,
+    "biciKm": 8.3,
+    "biciMin": 34,
+    "vzdusneKm": 5.8,
+    "ciel": {
+     "popis": "obec Ducové, odtiaľ pešo do kopca",
+     "sirka": 48.628731,
+     "dlzka": 17.8677,
+     "osm": "n26036533"
+    },
+    "peso": {
+     "km": 1.2,
+     "min": 18
+    }
+   },
+   "web": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/hradisko-ducove-kostolec/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Hradisko Ducové – Kostolec",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/hradisko-ducove-kostolec/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Na Kostolec",
+     "url": "https://rezortpiestany.sk/na-kostolec-az-do-doby-bronzovej/"
+    },
+    {
+     "nazov": "Piešťanské informačné centrum, Kam s deťmi",
+     "url": "https://www.pic-piestany.sk/piestany-a-okolie/kam-s-detmi-v-piestanoch-a-okoli/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "voľne prístupné podľa informačného centra a Rezortu",
+    "url": "https://www.pic-piestany.sk/piestany-a-okolie/kam-s-detmi-v-piestanoch-a-okoli/"
+   },
+   "foto": {
+    "subor": "foto/kostolec.jpg",
+    "alt": "Kamenné základy rotundy a drevená palisáda na Kostolci, vzadu Považský Inovec",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Kostolec_-_rotunda_a_v%C3%BDchodn%C3%A9_palis%C3%A1dy.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "kostolec",
+    "kostolec-skalka"
+   ]
+  },
+  {
+   "id": "certova-pec",
+   "nazov": "Jaskyňa Čertova pec",
+   "skratka": "Čertova pec",
+   "skupiny": [
+    "priroda",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Radošina",
+   "sirka": 48.560312,
+   "dlzka": 17.915199,
+   "osm": "n364779938",
+   "popis": "Krátka jaskyňa, ktorou sa dá prejsť z jednej strany na druhú, patrí k najstarším obývaným miestam na Slovensku. Vstup je voľný a pri motoreste vedľa je malá zvernica.",
+   "preKoho": "rodiny s deťmi",
+   "pobyt": {
+    "text": "30 – 60 minút",
+    "odHod": 0.5,
+    "doHod": 1
+   },
+   "naDazd": "čiastočne",
+   "sezona": null,
+   "upozornenie": null,
+   "tip": {
+    "text": "V lete 2026 tu vedci hľadali stopy posledných neandertálcov.",
+    "url": "https://www.teraz.sk/regiony/archeologovia-hladaju-v-certovej-pec/983192-clanok.html"
+   },
+   "dojazd": {
+    "autoKm": 9.4,
+    "autoMin": 13,
+    "biciKm": 8.8,
+    "biciMin": 37,
+    "vzdusneKm": 6.2,
+    "ciel": {
+     "popis": "parkovisko pri motoreste Čertova pec",
+     "sirka": 48.560921,
+     "dlzka": 17.912649,
+     "osm": "n712236815"
+    },
+    "peso": {
+     "km": 0.6,
+     "min": 8
+    }
+   },
+   "web": "https://rezortpiestany.sk/certova-pec-je-najstarsim-jaskynnym-osidlenim-na-slovensku/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Čertova pec",
+     "url": "https://rezortpiestany.sk/certova-pec-je-najstarsim-jaskynnym-osidlenim-na-slovensku/"
+    },
+    {
+     "nazov": "TASR 17. 5. 2026 (rozmery a výskum)",
+     "url": "https://www.teraz.sk/regiony/archeologicky-vyskum-jaskyne-certova/963363-clanok.html"
+    },
+    {
+     "nazov": "TASR 6. 8. 2026 (neandertálci)",
+     "url": "https://www.teraz.sk/regiony/archeologovia-hladaju-v-certovej-pec/983192-clanok.html"
+    },
+    {
+     "nazov": "Správa slovenských jaskýň, voľne prístupné jaskyne",
+     "url": "https://www.ssj.sk/sk/verejnosti-volne-pristupne-jaskyne"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "je na zozname voľne prístupných jaskýň; v auguste 2026 tu bol výskum",
+    "url": "https://www.ssj.sk/sk/verejnosti-volne-pristupne-jaskyne"
+   },
+   "foto": {
+    "subor": "foto/certova-pec.jpg",
+    "alt": "Pohľad z vnútra jaskyne Čertova pec do lesa",
+    "autor": "Michal Jakubský",
+    "licencia": "CC BY 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:%C4%8Certova_pec_-_panoramio.jpg",
+    "rok": 2012,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Michal Jakubský, CC BY 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "havran-certova-pec"
+   ]
+  },
+  {
+   "id": "chateau-krakovany",
+   "nazov": "Chateau Krakovany",
+   "skratka": "Krakovany",
+   "skupiny": [
+    "jedlo",
+    "kupele",
+    "dazd"
+   ],
+   "top": false,
+   "obec": "Krakovany",
+   "sirka": 48.612272,
+   "dlzka": 17.749396,
+   "osm": "r4836925",
+   "popis": "Kaštieľ z roku 1736 robí víno z vlastných viníc a ochutnáva sa priamo v jeho pivnici. Má aj reštauráciu a súkromný wellness so saunou a vírivkou.",
+   "preKoho": "páry, milovníci vína",
+   "pobyt": {
+    "text": "1 – 3 hodiny",
+    "odHod": 1,
+    "doHod": 3
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": "Ochutnávku aj wellness treba rezervovať.",
+   "tip": {
+    "text": "V obci je aj súkromné múzeum s krojmi a paličkovanou čipkou, otvoria ho po telefonickej dohode.",
+    "url": "https://zakrakovskubranu.sk/"
+   },
+   "dojazd": {
+    "autoKm": 10.7,
+    "autoMin": 14,
+    "biciKm": 9.8,
+    "biciMin": 40,
+    "vzdusneKm": 7.5
+   },
+   "web": "https://chateaukrakovany.sk/",
+   "zdroje": [
+    {
+     "nazov": "Chateau Krakovany",
+     "url": "https://chateaukrakovany.sk/"
+    },
+    {
+     "nazov": "Múzeum Za Krakovskú bránu",
+     "url": "http://www.zakrakovskubranu.sk"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web s rezerváciou funguje, stav k 22. 12. 2026",
+    "url": "https://chateaukrakovany.sk/"
+   },
+   "foto": null,
+   "trasy": [
+    "batorickin-okruh"
+   ]
+  },
+  {
+   "id": "vrbove",
+   "nazov": "Vrbové: šikmá veža a Móric Beňovský",
+   "skratka": "Vrbové",
+   "skupiny": [
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Vrbové",
+   "sirka": 48.62135,
+   "dlzka": 17.72253,
+   "osm": "w59366000",
+   "popis": "Zvonica pri kostole svätého Martina je naklonená takmer o meter, preto Vrbovému hovoria slovenská Pisa. Blízko nej je rodný dom cestovateľa Mórica Beňovského, ktorého na Madagaskare zvolili za kráľa.",
+   "preKoho": "cyklisti, zvedavci",
+   "pobyt": {
+    "text": "asi 1 hodina",
+    "odHod": 0.5,
+    "doHod": 1.5
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 12.4,
+    "autoMin": 17,
+    "biciKm": 11.6,
+    "biciMin": 48,
+    "vzdusneKm": 9.7
+   },
+   "web": "https://www.vrbove.sk/kulturne-pamiatky/",
+   "zdroje": [
+    {
+     "nazov": "Mesto Vrbové, kultúrne pamiatky",
+     "url": "https://www.vrbove.sk/kulturne-pamiatky/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Vrbové",
+     "url": "https://rezortpiestany.sk/slovenska-pisa-je-vo-vrbovom/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Kúria Mórica Beňovského",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/kuria-morica-benovskeho/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "veža aj dom sú zastávkou výletných autobusov do decembra 2026",
+    "url": "https://rezortpiestany.sk/vyletne-autobusy/krakovany-vrbove-chtelnica/"
+   },
+   "foto": {
+    "subor": "foto/vrbove.jpg",
+    "alt": "Žltá šikmá veža vo Vrbovom vedľa jesenného gaštana",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Vrbov%C3%A9,_zvonica2.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené a orezané",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené a orezané)"
+   },
+   "trasy": [
+    "zelena-cesta",
+    "bradlo"
+   ]
+  },
+  {
+   "id": "pivnica-radosina",
+   "nazov": "Pivnica Radošina",
+   "skratka": "Radošina",
+   "skupiny": [
+    "jedlo",
+    "dazd"
+   ],
+   "top": false,
+   "obec": "Radošina",
+   "sirka": 48.549878,
+   "dlzka": 17.931988,
+   "osm": "w244541735",
+   "popis": "Vinárstvo na druhej strane Považského Inovca preslávil Radošinský klevner, ktorý sa podával aj na anglickom kráľovskom dvore. V predajni si víno kúpite, prehliadku starých pivníc s ochutnávkou si treba objednať.",
+   "preKoho": "milovníci vína, partie",
+   "pobyt": {
+    "text": "30 minút na nákup, 2 hodiny s ochutnávkou",
+    "odHod": 0.5,
+    "doHod": 2
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 11.6,
+    "autoMin": 16,
+    "biciKm": 11,
+    "biciMin": 46,
+    "vzdusneKm": 7.7
+   },
+   "web": "https://pivnicaradosina.sk/",
+   "zdroje": [
+    {
+     "nazov": "Pivnica Radošina",
+     "url": "https://pivnicaradosina.sk/"
+    },
+    {
+     "nazov": "Pivnica Radošina, degustácie",
+     "url": "https://pivnicaradosina.sk/degustacie/"
+    },
+    {
+     "nazov": "Pivnica Radošina, kontakt a predajňa",
+     "url": "https://pivnicaradosina.sk/kontakt/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web a predajňa fungujú, vína ročníka 2026 v ponuke",
+    "url": "https://pivnicaradosina.sk/"
+   },
+   "foto": null,
+   "trasy": [
+    "okolo-inovca"
+   ]
+  },
+  {
+   "id": "rotunda-jurko",
+   "nazov": "Rotunda svätého Juraja pod Marhátom",
+   "skratka": "Rotunda Jurko",
+   "skupiny": [
+    "priroda"
+   ],
+   "top": false,
+   "obec": "Nitrianska Blatnica",
+   "sirka": 48.584675,
+   "dlzka": 17.963526,
+   "osm": "w625745049",
+   "popis": "Biely kostolík na lúke uprostred lesa vznikol v 9. storočí a patrí k najstarším stavbám na Slovensku. Vedie k nemu zelená značka z Nitrianskej Blatnice a zdatnejší môžu pokračovať na vrch Marhát (748 m).",
+   "preKoho": "turisti, rodiny so školákmi",
+   "pobyt": {
+    "text": "3 – 5 hodín s cestou",
+    "odHod": 3,
+    "doHod": 5
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "Rozhľadňa na Marháte bola v novembri 2026 v oprave, pred výstupom si overte, či je prístupná.",
+   "dojazd": {
+    "autoKm": 14.6,
+    "autoMin": 19,
+    "biciKm": 14,
+    "biciMin": 59,
+    "vzdusneKm": 9.5,
+    "ciel": {
+     "popis": "obec Nitrianska Blatnica, odtiaľ pešo po zelenej značke",
+     "sirka": 48.554694,
+     "dlzka": 17.970536,
+     "osm": "n527474302"
+    },
+    "peso": {
+     "km": 4,
+     "min": 54
+    }
+   },
+   "web": "https://www.rotundajurko.sk/",
+   "zdroje": [
+    {
+     "nazov": "Rotunda Jurko",
+     "url": "https://www.rotundajurko.sk/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Výlet na Marhát",
+     "url": "https://rezortpiestany.sk/vylet-na-marhat-vam-nezaberie-ani-pol-dna/"
+    },
+    {
+     "nazov": "TASR 25. 11. 2026 (oprava rozhľadne)",
+     "url": "https://www.teraz.sk/regiony/rozhladna-na-marhate-prechadza-rekon/1010341-clanok.html"
+    },
+    {
+     "nazov": "Nitrianska organizácia cestovného ruchu",
+     "url": "https://visitnitra.eu/tipy-na-vylety/prehliadky-rotundy-juraja-nitrianskej-blatnici/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "rotunda voľne v prírode; rozhľadňa v oprave k 25. 11. 2026",
+    "url": "https://www.teraz.sk/regiony/rozhladna-na-marhate-prechadza-rekon/1010341-clanok.html"
+   },
+   "foto": {
+    "subor": "foto/rotunda-jurko.jpg",
+    "alt": "Biela rotunda svätého Juraja s vežičkou nad lesmi",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Nitrianska_Blatnica,_kostol%C3%ADk_z_kr%C3%AD%C5%BEovej_cesty.jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "marhat-jurko",
+    "okolo-inovca"
+   ]
+  },
+  {
+   "id": "park-miniatur",
+   "nazov": "Park miniatúr Podolie",
+   "skratka": "Park miniatúr",
+   "skupiny": [
+    "deti",
+    "hrady"
+   ],
+   "top": true,
+   "obec": "Podolie",
+   "sirka": 48.676619,
+   "dlzka": 17.770932,
+   "osm": "w314978072",
+   "popis": "Desiatky modelov slovenských hradov, zámkov a kostolov pod holým nebom ukazujú, ako vyzerali, kým z nich ostali zrúcaniny. Nájdete medzi nimi aj Tematín a Beckov, ktoré si potom môžete pozrieť naozaj.",
+   "preKoho": "rodiny s deťmi, milovníci hradov",
+   "pobyt": {
+    "text": "1 – 1,5 hodiny",
+    "odHod": 1,
+    "doHod": 1.5
+   },
+   "naDazd": "nie",
+   "sezona": "v roku 2026 od 1. apríla do 1. novembra",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 16.4,
+    "autoMin": 20,
+    "biciKm": 15.8,
+    "biciMin": 65,
+    "vzdusneKm": 12.1
+   },
+   "web": "https://www.parkminiatur.sk/",
+   "zdroje": [
+    {
+     "nazov": "Park miniatúr",
+     "url": "https://www.parkminiatur.sk"
+    },
+    {
+     "nazov": "Rezort Piešťany, Čo vidieť",
+     "url": "https://rezortpiestany.sk/co-vidiet/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "sezónu 2026 ukončili 1. 11. 2026",
+    "url": "https://www.parkminiatur.sk"
+   },
+   "foto": {
+    "subor": "foto/park-miniatur.jpg",
+    "alt": "Model hradu s červenými strechami v Parku miniatúr",
+    "autor": "Michal Jakubský",
+    "licencia": "CC BY 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Park_miniat%C3%BAr_-_panoramio.jpg",
+    "rok": 2013,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Michal Jakubský, CC BY 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "batorickin-okruh"
+   ]
+  },
+  {
+   "id": "tematin",
+   "nazov": "Hrad Tematín",
+   "skratka": "Tematín",
+   "skupiny": [
+    "hrady",
+    "priroda"
+   ],
+   "top": true,
+   "obec": "Lúka",
+   "sirka": 48.677246,
+   "dlzka": 17.929135,
+   "osm": "w106110863",
+   "popis": "Zrúcanina hradu z 13. storočia na hrebeni Považského Inovca, ktorú roky zachraňujú dobrovoľníci. Dostanete sa k nej len pešo, najľahšie z Bezovca po hrebeni asi za hodinu a štvrť.",
+   "preKoho": "turisti, zdatnejšie rodiny",
+   "pobyt": {
+    "text": "4 – 5 hodín s cestou",
+    "odHod": 4,
+    "doHod": 5
+   },
+   "naDazd": "nie",
+   "sezona": "otvorené celý rok, suveníry od mája do septembra",
+   "upozornenie": "Vstup je na vlastné riziko, na hrade sa pracuje.",
+   "dojazd": {
+    "autoKm": 21,
+    "autoMin": 27,
+    "biciKm": 20.6,
+    "biciMin": 83,
+    "vzdusneKm": 13.2,
+    "ciel": {
+     "popis": "parkovisko na Bezovci, odtiaľ po modrej značke",
+     "sirka": 48.664874,
+     "dlzka": 17.965035,
+     "osm": "n5204637895"
+    },
+    "peso": {
+     "km": 5,
+     "min": 80,
+     "zdroj": "https://loudavymkrokem.cz/sk/?p=368178"
+    }
+   },
+   "web": "https://www.tematin.eu/",
+   "zdroje": [
+    {
+     "nazov": "Hrad Tematín",
+     "url": "https://www.tematin.eu/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Hrad Tematín",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/hrad-tematin/"
+    },
+    {
+     "nazov": "LoudavýmKrokem, overené 1. 8. 2026 (trasy a parkovanie)",
+     "url": "https://loudavymkrokem.cz/sk/?p=368178"
+    },
+    {
+     "nazov": "Piešťanský denník 30. 1. 2026",
+     "url": "https://www.piestanskydennik.sk/2026/01/30/hrad-tematin-skalna-pycha-povazskeho-inovca-je-opradeny-tajomnymi-povestami/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web hradu píše, že je otvorený nepretržite",
+    "url": "https://www.tematin.eu/"
+   },
+   "foto": {
+    "subor": "foto/tematin.jpg",
+    "alt": "Vysoký kamenný múr hradu Tematín pod modrou oblohou",
+    "autor": "Pistal",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Tematin3.jpg",
+    "rok": 2014,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Pistal, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "tematin-bezovec"
+   ]
+  },
+  {
+   "id": "lancar",
+   "nazov": "Kostol svätého Michala nad Lančárom",
+   "skratka": "Lančár",
+   "skupiny": [
+    "priroda",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Kočín-Lančár",
+   "sirka": 48.599919,
+   "dlzka": 17.648147,
+   "osm": "w59966279",
+   "popis": "Opevnený kostol zo 17. storočia stojí na skalnatom kopci a vidno od neho na Trnavskú pahorkatinu. Od parkoviska je to asi desať minút do kopca.",
+   "preKoho": "cyklisti, fotografi, milovníci histórie",
+   "pobyt": {
+    "text": "asi 1 hodina",
+    "odHod": 0.7,
+    "doHod": 1.5
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "Dovnútra sa dá len vo vybrané dni.",
+   "dojazd": {
+    "autoKm": 20.1,
+    "autoMin": 25,
+    "biciKm": 18.3,
+    "biciMin": 74,
+    "vzdusneKm": 14,
+    "ciel": {
+     "popis": "parkovisko v Lančári",
+     "sirka": 48.5946,
+     "dlzka": 17.652043,
+     "osm": "n8915946659"
+    },
+    "peso": {
+     "km": 0.7,
+     "min": 10
+    }
+   },
+   "web": "https://www.kocinlancar.sk/obec/historicka-pamiatka-kostol-sv-michala-archanjela/",
+   "zdroje": [
+    {
+     "nazov": "Obec Kočín-Lančár",
+     "url": "https://www.kocinlancar.sk/obec/historicka-pamiatka-kostol-sv-michala-archanjela/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Kostol nad Lančárom",
+     "url": "https://rezortpiestany.sk/vylet-k-renesancnemu-kostolu-nad-lancarom/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "kostol uvádza obec aj Rezort; dni otvorenia interiéru v roku 2026 som nenašiel",
+    "url": "https://www.kocinlancar.sk/obec/historicka-pamiatka-kostol-sv-michala-archanjela/"
+   },
+   "foto": {
+    "subor": "foto/lancar.jpg",
+    "alt": "Biely kostol na kopci nad domami v Lančári",
+    "autor": "Pistal",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Lan%C4%8D%C3%A1r_obec2.jpg",
+    "rok": 2017,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Pistal, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "chtelnica",
+   "nazov": "Kaštieľ Chtelnica",
+   "skratka": "Chtelnica",
+   "skupiny": [
+    "hrady",
+    "dazd"
+   ],
+   "top": false,
+   "obec": "Chtelnica",
+   "sirka": 48.567807,
+   "dlzka": 17.622531,
+   "osm": "w59383128",
+   "popis": "Barokový kaštieľ, v ktorom hostili Máriu Teréziu, má v starých vínnych pivniciach regionálne múzeum a v pavilóne galériu. Za kaštieľom je park s rybníkom.",
+   "preKoho": "milovníci histórie, páry",
+   "pobyt": {
+    "text": "1 – 2 hodiny",
+    "odHod": 1,
+    "doHod": 2
+   },
+   "naDazd": "áno",
+   "sezona": "od štvrtka do nedele, inak po telefonickej dohode",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 22.6,
+    "autoMin": 29,
+    "biciKm": 21.3,
+    "biciMin": 87,
+    "vzdusneKm": 15.7
+   },
+   "web": "https://www.chtelnica.sk/obec-2/pamiatky/kastiel-1/",
+   "zdroje": [
+    {
+     "nazov": "Obec Chtelnica, kaštieľ",
+     "url": "https://www.chtelnica.sk/obec-2/pamiatky/kastiel-1/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Kaštieľ Chtelnica",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/kastiel-chtelnica/"
+    },
+    {
+     "nazov": "Rezort Piešťany, výletné autobusy 2026",
+     "url": "https://rezortpiestany.sk/vyletne-autobusy/krakovany-vrbove-chtelnica/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "prehliadky aj v rámci výletných autobusov do decembra 2026",
+    "url": "https://rezortpiestany.sk/vyletne-autobusy/krakovany-vrbove-chtelnica/"
+   },
+   "foto": {
+    "subor": "foto/chtelnica.jpg",
+    "alt": "Kaštieľ v Chtelnici s pavilónmi okolo nádvoria",
+    "autor": "Ľuboš Repta",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Chtelnica_ka%C5%A1tie%C4%BE_10.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Ľuboš Repta, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "hlohovsky-zamok",
+   "nazov": "Hlohovský zámok",
+   "skratka": "Hlohovský zámok",
+   "skupiny": [
+    "hrady",
+    "dazd",
+    "mesto"
+   ],
+   "top": true,
+   "obec": "Hlohovec",
+   "sirka": 48.419355,
+   "dlzka": 17.787556,
+   "osm": "r1593505",
+   "popis": "Zámok Erdődyovcov nad mestom ukazuje svoju minulosť aj vo virtuálnej realite a prehliadka sa začína každú celú hodinu. V záhrade stojí najstaršie zachované divadlo na Slovensku z roku 1802.",
+   "preKoho": "rodiny so školákmi, páry, seniori",
+   "pobyt": {
+    "text": "1,5 – 2,5 hodiny",
+    "odHod": 1.5,
+    "doHod": 2.5
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 20.1,
+    "autoMin": 26,
+    "biciKm": 20.4,
+    "biciMin": 86,
+    "vzdusneKm": 17.8
+   },
+   "web": "https://zamok.mkchlohovec.sk/",
+   "zdroje": [
+    {
+     "nazov": "Hlohovský zámok",
+     "url": "http://www.zamok.hlohovec.sk/"
+    },
+    {
+     "nazov": "Hlohovský zámok, virtuálna realita",
+     "url": "https://zamok.mkchlohovec.sk/o-nas/virtualna-realita/"
+    },
+    {
+     "nazov": "Hlohovský zámok, Empírové divadlo",
+     "url": "https://zamok.mkchlohovec.sk/empirove-divadlo/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "otváracie hodiny a oznam z 24. 6. 2026",
+    "url": "https://zamok.mkchlohovec.sk/oznamy/"
+   },
+   "foto": {
+    "subor": "foto/hlohovsky-zamok.jpg",
+    "alt": "Nádvorie Hlohovského zámku so žltými múrmi a vežičkou",
+    "autor": "Matej Broš",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:N%C3%A1dvorie_Hlohovsk%C3%A9ho_z%C3%A1mku.jpg",
+    "rok": 2018,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Matej Broš, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "hlohovec"
+   ]
+  },
+  {
+   "id": "bojna-valy",
+   "nazov": "Slovanské hradisko Bojná – Valy",
+   "skratka": "Bojná – Valy",
+   "skupiny": [
+    "hrady",
+    "priroda",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Bojná",
+   "sirka": 48.612656,
+   "dlzka": 17.99795,
+   "osm": "n4347740089",
+   "popis": "V lese nad Bojnou stoja repliky slovanských domov a mohutná drevená brána na mieste pevnosti z 9. storočia. Pôvodné nálezy vrátane starého zvona sú v múzeu priamo v obci.",
+   "preKoho": "rodiny so školákmi, turisti",
+   "pobyt": {
+    "text": "1 hodina v múzeu, 3 – 4 hodiny s hradiskom",
+    "odHod": 1,
+    "doHod": 4
+   },
+   "naDazd": "čiastočne",
+   "sezona": null,
+   "upozornenie": null,
+   "tip": {
+    "text": "Na hradisko vedie asi päťkilometrová lesná cesta od Ranča pod Babicou.",
+    "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/slovanske-hradisko-bojna-valy/"
+   },
+   "dojazd": {
+    "autoKm": 21.6,
+    "autoMin": 27,
+    "biciKm": 21,
+    "biciMin": 86,
+    "vzdusneKm": 12.6,
+    "ciel": {
+     "popis": "múzeum v obci Bojná",
+     "sirka": 48.575537,
+     "dlzka": 18.056574,
+     "osm": "n537094109"
+    },
+    "peso": {
+     "km": 5.2,
+     "min": 72,
+     "odkial": "Ranč pod Babicou"
+    }
+   },
+   "web": "https://hradiskovaly.sk/",
+   "zdroje": [
+    {
+     "nazov": "Hradisko Valy, expozícia v prírode",
+     "url": "https://hradiskovaly.sk/uvod-hradisko-valy/expozicia-na-hradisku-valy/"
+    },
+    {
+     "nazov": "Múzeum Veľkej Moravy, informácie",
+     "url": "https://hradiskovaly.sk/muzeum-velkej-moravy/informacie-o-muzeu/"
+    },
+    {
+     "nazov": "Múzeum Veľkej Moravy, otváracia doba",
+     "url": "https://hradiskovaly.sk/muzeum-velkej-moravy/79-2/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Hradisko Bojná – Valy",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/slovanske-hradisko-bojna-valy/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "v lete 2026 tu boli slávnosti aj výstava",
+    "url": "https://hradiskovaly.sk/cyrilometodske-slavnosti/"
+   },
+   "foto": {
+    "subor": "foto/bojna-valy.jpg",
+    "alt": "Zrub slovanského domu v lese na hradisku Bojná – Valy",
+    "autor": "Marián Hubinský",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:956_01_Bojn%C3%A1,_Slovakia_-_panoramio.jpg",
+    "rok": 2013,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Marián Hubinský, CC BY-SA 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "okolo-inovca"
+   ]
+  },
+  {
+   "id": "ranc-pod-babicou",
+   "nazov": "Ranč pod Babicou",
+   "skratka": "Ranč pod Babicou",
+   "skupiny": [
+    "deti",
+    "jedlo"
+   ],
+   "top": false,
+   "obec": "Bojná",
+   "sirka": 48.594775,
+   "dlzka": 18.050329,
+   "osm": "w1115756692",
+   "popis": "Tiger, lev, ťavy a desiatky ďalších zvierat, teráriá s plazmi, westernové mestečko a ihriská. Priamo na mieste je aj reštaurácia so slovenskou kuchyňou.",
+   "preKoho": "rodiny s deťmi",
+   "pobyt": {
+    "text": "2 – 4 hodiny",
+    "odHod": 2,
+    "doHod": 4
+   },
+   "naDazd": "čiastočne",
+   "sezona": "hlavná sezóna 2026 od 1. marca do 9. novembra",
+   "upozornenie": "So psom sa k zvieratám nedá ísť.",
+   "dojazd": {
+    "autoKm": 24.1,
+    "autoMin": 32,
+    "biciKm": 23.1,
+    "biciMin": 95,
+    "vzdusneKm": 16
+   },
+   "web": "https://www.rancpodbabicou.sk/",
+   "zdroje": [
+    {
+     "nazov": "Ranč pod Babicou",
+     "url": "https://www.rancpodbabicou.sk/"
+    },
+    {
+     "nazov": "Ranč pod Babicou, návšteva Zvieracej zóny",
+     "url": "https://www.rancpodbabicou.sk/navsteva-zvieracej-zony/"
+    },
+    {
+     "nazov": "Ranč pod Babicou, zvieratá",
+     "url": "https://www.rancpodbabicou.sk/kategoria/nas-zverinec/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web uvádza vstup a sezónu 2026",
+    "url": "https://www.rancpodbabicou.sk/navsteva-zvieracej-zony/"
+   },
+   "foto": {
+    "subor": "foto/ranc-pod-babicou.jpg",
+    "alt": "Ťava za ohradou na Ranči pod Babicou",
+    "autor": "Michal Jakubský",
+    "licencia": "CC BY 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:%C5%A4ava_na_ran%C4%8Di_pod_Babicou_-_panoramio.jpg",
+    "rok": 2012,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Michal Jakubský, CC BY 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "okolo-inovca"
+   ]
+  },
+  {
+   "id": "draskovicov-kastiel",
+   "nazov": "Draškovičov kaštieľ v Čachticiach",
+   "skratka": "Čachtice, kaštieľ",
+   "skupiny": [
+    "hrady",
+    "dazd",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Čachtice",
+   "sirka": 48.715251,
+   "dlzka": 17.785777,
+   "osm": "w61255828",
+   "popis": "Moderné múzeum v kaštieli zo 17. storočia rozpráva príbeh Alžbety Báthoryovej. Kreslá tu hovoria, knižnica má tajné dvere a vystavené sú aj šaty ušité podľa jej portrétu.",
+   "preKoho": "rodiny so školákmi, milovníci histórie",
+   "pobyt": {
+    "text": "1 – 1,5 hodiny",
+    "odHod": 1,
+    "doHod": 1.5
+   },
+   "naDazd": "áno",
+   "sezona": "celý rok od utorka do nedele",
+   "upozornenie": "Čachtický hrad je pre opravu zatvorený do odvolania.",
+   "dojazd": {
+    "autoKm": 21.1,
+    "autoMin": 27,
+    "biciKm": 19.9,
+    "biciMin": 82,
+    "vzdusneKm": 15.9
+   },
+   "web": "https://draskovicovkastiel.sk/",
+   "zdroje": [
+    {
+     "nazov": "Draškovičov kaštieľ",
+     "url": "https://www.draskovicovkastiel.sk/"
+    },
+    {
+     "nazov": "Draškovičov kaštieľ, otváracie hodiny",
+     "url": "https://www.draskovicovkastiel.sk/otvaracie-hodiny/"
+    },
+    {
+     "nazov": "Čachtický hrad (zatvorený)",
+     "url": "https://cachtickyhrad.eu/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "vianočné hodiny 2026 na webe",
+    "url": "https://www.draskovicovkastiel.sk/otvaracie-hodiny/"
+   },
+   "foto": null,
+   "trasy": [
+    "batorickin-okruh"
+   ]
+  },
+  {
+   "id": "klenova",
+   "nazov": "Rozhľadňa pod Klenovou",
+   "skratka": "Klenová",
+   "skupiny": [
+    "priroda"
+   ],
+   "top": false,
+   "obec": "Brezová pod Bradlom",
+   "sirka": 48.64222,
+   "dlzka": 17.598729,
+   "osm": "w872760448",
+   "popis": "Z päťposchodovej drevenej veže v Malých Karpatoch sú široké výhľady, postavili ju na stráženie lesov pred požiarmi. Z Hornej Pustej Vsi pri Prašníku je to k nej necelé štyri kilometre lesom.",
+   "preKoho": "turisti, rodiny so školákmi",
+   "pobyt": {
+    "text": "2,5 – 4 hodiny s cestou",
+    "odHod": 2.5,
+    "doHod": 4
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "Cesta nie je turisticky značená, sledujte smerovníky Klenová.",
+   "dojazd": {
+    "autoKm": 22.4,
+    "autoMin": 32,
+    "biciKm": 21.5,
+    "biciMin": 87,
+    "vzdusneKm": 18.9,
+    "ciel": {
+     "popis": "osada Horná Pustá Ves (Prašník)",
+     "sirka": 48.640439,
+     "dlzka": 17.628775,
+     "osm": "n2801375529"
+    },
+    "peso": {
+     "km": 3.4,
+     "min": 56
+    }
+   },
+   "web": "https://rezortpiestany.sk/kam-na-vylet/z-pustej-vsi-na-rozhladnu-pod-klenovou/",
+   "zdroje": [
+    {
+     "nazov": "Rezort Piešťany, Rozhľadňa pod Klenovou",
+     "url": "https://rezortpiestany.sk/z-pustej-vsi-na-rozhladnu-pod-klenovou/"
+    },
+    {
+     "nazov": "Obec Prašník, náučné chodníky",
+     "url": "https://www.prasnik.sk/obec/zaujimavosti-a-naucne-chodniky/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "voľne prístupná podľa Rezortu a obce; správu o stave veže z roku 2026 som nenašiel",
+    "url": "https://rezortpiestany.sk/z-pustej-vsi-na-rozhladnu-pod-klenovou/"
+   },
+   "foto": {
+    "subor": "foto/klenova.jpg",
+    "alt": "Zalesnený vrch Klenová v Malých Karpatoch",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Klenov%C3%A1_z_pustoveskej_bane.jpg",
+    "rok": 2022,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "zelena-voda",
+   "nazov": "Zelená voda",
+   "skratka": "Zelená voda",
+   "skupiny": [
+    "voda",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Nové Mesto nad Váhom",
+   "sirka": 48.766446,
+   "dlzka": 17.856569,
+   "osm": "w192056540",
+   "popis": "Jazero pri Novom Meste nad Váhom s plážou, barom, detským ihriskom, paddleboardmi a plážovým volejbalom. Na sezónu 2027 prevádzkovateľ chystá väčšiu pláž a obnovený amfiteáter.",
+   "preKoho": "rodiny, partie",
+   "pobyt": {
+    "text": "3 – 6 hodín",
+    "odHod": 3,
+    "doHod": 6
+   },
+   "naDazd": "nie",
+   "sezona": "len v lete",
+   "upozornenie": "Nie je to oficiálne kúpalisko, kúpete sa na vlastné riziko.",
+   "dojazd": {
+    "autoKm": 24.9,
+    "autoMin": 22,
+    "biciKm": 23,
+    "biciMin": 93,
+    "vzdusneKm": 21.2
+   },
+   "web": "https://beachbarrezort.sk/",
+   "zdroje": [
+    {
+     "nazov": "Zelená voda, rekreačné stredisko",
+     "url": "https://beachbarrezort.sk/"
+    },
+    {
+     "nazov": "Pláž Koliba, Zelená voda",
+     "url": "https://plazkoliba.sk/"
+    },
+    {
+     "nazov": "Mesto Nové Mesto nad Váhom, kvalita vody 2026",
+     "url": "https://www.nove-mesto.sk/resources/File/kupacia-sezona-2026-harmonogram-odberov-a-kvalita-vody-urcenej-na-kupanie.pdf"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "v zime zatvorené, web pozýva na leto 2027",
+    "url": "https://beachbarrezort.sk/"
+   },
+   "foto": {
+    "subor": "foto/zelena-voda.jpg",
+    "alt": "Ľudia sa kúpu a oddychujú na pláži Zelenej vody",
+    "autor": "Palickap",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Nov%C3%A9_Mesto_nad_V%C3%A1hom,_Zelen%C3%A1_voda_(7).jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Palickap, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "zelena-voda",
+    "beckov"
+   ]
+  },
+  {
+   "id": "kosariska",
+   "nazov": "Rodný dom Milana Rastislava Štefánika",
+   "skratka": "Košariská",
+   "skupiny": [
+    "dazd",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Košariská",
+   "sirka": 48.670133,
+   "dlzka": 17.596961,
+   "osm": "n11182999017",
+   "popis": "Na evanjelickej fare v Košariskách sa narodil vedec, vojak a diplomat Milan Rastislav Štefánik. Expozícia obnovená v roku 2021 ukazuje viac ako 400 predmetov z jeho života a ciest.",
+   "preKoho": "milovníci histórie",
+   "pobyt": {
+    "text": "asi 1 hodina",
+    "odHod": 0.7,
+    "doHod": 1.2
+   },
+   "naDazd": "áno",
+   "sezona": null,
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 26.4,
+    "autoMin": 32,
+    "biciKm": 24.9,
+    "biciMin": 100,
+    "vzdusneKm": 20.4
+   },
+   "web": "https://www.snm.sk/muzea-snm/muzeum-slovenskych-narodnych-rad/muzeum-m-r-stefanika",
+   "zdroje": [
+    {
+     "nazov": "Obec Košariská",
+     "url": "https://www.kosariska.sk/zaujimavosti-v-obci.html"
+    },
+    {
+     "nazov": "Slovenské národné múzeum, Múzeum M. R. Štefánika",
+     "url": "https://www.snm.sk/muzea-snm/muzeum-slovenskych-narodnych-rad/muzeum-m-r-stefanika"
+    },
+    {
+     "nazov": "Slovenské národné múzeum, otváracie hodiny",
+     "url": "https://www.snm.sk/muzea-snm/muzeum-slovenskych-narodnych-rad/muzeum-m-r-stefanika/navstivte/otvaracie-hodiny"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "otváracie hodiny na webe SNM, stav k 22. 12. 2026",
+    "url": "https://www.snm.sk/muzea-snm/muzeum-slovenskych-narodnych-rad/muzeum-m-r-stefanika/navstivte/otvaracie-hodiny"
+   },
+   "foto": {
+    "subor": "foto/kosariska.jpg",
+    "alt": "Rodný dom Milana Rastislava Štefánika v Košariskách",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Ko%C5%A1arisk%C3%A1_-_%C5%A0tef%C3%A1nikov_rodn%C3%BD_dom.jpg",
+    "rok": 2021,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "bradlo",
+    "bradlo-pesi"
+   ]
+  },
+  {
+   "id": "bradlo",
+   "nazov": "Mohyla M. R. Štefánika na Bradle",
+   "skratka": "Bradlo",
+   "skupiny": [
+    "priroda",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Brezová pod Bradlom",
+   "sirka": 48.679404,
+   "dlzka": 17.563755,
+   "osm": "w61247962",
+   "popis": "Biela kamenná mohyla od architekta Dušana Jurkoviča stojí na vrchu Bradlo vo výške 544 metrov. Je miestom posledného odpočinku Milana Rastislava Štefánika a zároveň vyhliadkou pár minút od parkoviska.",
+   "preKoho": "každý",
+   "pobyt": {
+    "text": "asi 1 hodina",
+    "odHod": 0.7,
+    "doHod": 1.5
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "V decembri 2026 mesto podpísalo zmluvu na opravu mohyly, v roku 2027 môže byť časť areálu uzavretá.",
+   "dojazd": {
+    "autoKm": 36,
+    "autoMin": 49,
+    "biciKm": 29.4,
+    "biciMin": 124,
+    "vzdusneKm": 23,
+    "ciel": {
+     "popis": "parkovisko pod mohylou",
+     "sirka": 48.679757,
+     "dlzka": 17.559467,
+     "osm": "r17498400"
+    },
+    "peso": {
+     "km": 0.4,
+     "min": 5
+    }
+   },
+   "web": "https://www.brezova.sk/zivot-v-meste/turizmus/pamatihodnosti/mohyla-mrstefanika/",
+   "zdroje": [
+    {
+     "nazov": "Mesto Brezová pod Bradlom",
+     "url": "https://www.brezova.sk/zivot-v-meste/turizmus/pamatihodnosti/mohyla-mrstefanika/"
+    },
+    {
+     "nazov": "TASR 14. 12. 2026 (zmluva na opravu)",
+     "url": "https://www.teraz.sk/regiony/mesto-brezova-pod-bradlom-planuje-obno/1015280-clanok.html"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "oprava zazmluvnená 14. 12. 2026, termín ešte nie je známy",
+    "url": "https://www.teraz.sk/regiony/mesto-brezova-pod-bradlom-planuje-obno/1015280-clanok.html"
+   },
+   "foto": {
+    "subor": "foto/bradlo.jpg",
+    "alt": "Kamenná mohyla na Bradle s obeliskami a schodmi",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Mohyla_%C5%A0tef%C3%A1nik2.jpg",
+    "rok": 2019,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "bradlo",
+    "bradlo-pesi"
+   ]
+  },
+  {
+   "id": "madonan",
+   "nazov": "Farmpark Madonan",
+   "skratka": "Madonan",
+   "skupiny": [
+    "deti"
+   ],
+   "top": false,
+   "obec": "Kľačany",
+   "sirka": 48.383664,
+   "dlzka": 17.867361,
+   "osm": "w1298342307",
+   "popis": "Farma s domácimi zvieratami, veľkými trampolínami, preliezkami, mini zipline a simulátorom bagra. Deti sa vybehajú a rodičia si zatiaľ sadnú v bare.",
+   "preKoho": "rodiny s malými deťmi",
+   "pobyt": {
+    "text": "2 – 4 hodiny",
+    "odHod": 2,
+    "doHod": 4
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "V zime je farma zatvorená, pred cestou si pozrite ich web.",
+   "dojazd": {
+    "autoKm": 26.4,
+    "autoMin": 32,
+    "biciKm": 25.9,
+    "biciMin": 104,
+    "vzdusneKm": 21.6
+   },
+   "web": "https://www.madonan.sk/",
+   "zdroje": [
+    {
+     "nazov": "Madonan",
+     "url": "https://www.madonan.sk/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "k 22. 12. 2026 farma zatvorená (zima), zmrzlináreň a predajňa otvorené",
+    "url": "https://www.madonan.sk/"
+   },
+   "foto": null,
+   "trasy": []
+  },
+  {
+   "id": "beckov",
+   "nazov": "Hrad Beckov",
+   "skratka": "Beckov",
+   "skupiny": [
+    "hrady",
+    "deti",
+    "priroda"
+   ],
+   "top": true,
+   "obec": "Beckov",
+   "sirka": 48.790687,
+   "dlzka": 17.898485,
+   "osm": "r15256967",
+   "popis": "Zrúcanina na strmej 60-metrovej skale patrí k najkrajším hradom na Slovensku a stále sa obnovuje. Prejdete ju sami alebo so sprievodcom a z hradieb vidno ďaleko do Považia.",
+   "preKoho": "rodiny s deťmi, páry",
+   "pobyt": {
+    "text": "1 – 2 hodiny",
+    "odHod": 0.75,
+    "doHod": 2
+   },
+   "pobytZdroj": "https://www.hrad-beckov.sk/prehliadkove-okruhy",
+   "naDazd": "nie",
+   "sezona": "február až november, v decembri a januári zatvorené",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 28.4,
+    "autoMin": 26,
+    "biciKm": 27.8,
+    "biciMin": 113,
+    "vzdusneKm": 24.3,
+    "ciel": {
+     "popis": "parkovisko v obci pod hradom",
+     "sirka": 48.791496,
+     "dlzka": 17.897027,
+     "osm": "w37009895"
+    },
+    "peso": {
+     "km": 0.6,
+     "min": 8
+    }
+   },
+   "web": "https://www.hrad-beckov.sk/",
+   "zdroje": [
+    {
+     "nazov": "Hrad Beckov",
+     "url": "https://www.hrad-beckov.sk/"
+    },
+    {
+     "nazov": "Hrad Beckov, otváracie hodiny",
+     "url": "https://www.hrad-beckov.sk/otvaracie-hodiny"
+    },
+    {
+     "nazov": "Hrad Beckov, prehliadkové okruhy",
+     "url": "https://www.hrad-beckov.sk/prehliadkove-okruhy"
+    },
+    {
+     "nazov": "Rezort Piešťany, Hrad Beckov",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/hrad-beckov/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "otváracie hodiny na celý rok 2026 na webe",
+    "url": "https://www.hrad-beckov.sk/otvaracie-hodiny"
+   },
+   "foto": {
+    "subor": "foto/beckov.jpg",
+    "alt": "Hrad Beckov na strmej skale pri pohľade z dediny",
+    "autor": "Pilifo",
+    "licencia": "CC0 1.0",
+    "licenciaUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Beckovsk%C3%BD_hrad_3.jpg",
+    "rok": 2024,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Pilifo, CC0 1.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "beckov",
+    "beckov-skalice"
+   ]
+  },
+  {
+   "id": "katarinka",
+   "nazov": "Zrúcanina kláštora Katarínka",
+   "skratka": "Katarínka",
+   "skupiny": [
+    "priroda",
+    "hrady"
+   ],
+   "top": false,
+   "obec": "Dechtice",
+   "sirka": 48.554833,
+   "dlzka": 17.536066,
+   "osm": "r14611344",
+   "popis": "Zrúcanina kláštora zo 17. storočia stojí v lese a už viac ako 30 rokov ju zachraňujú mladí dobrovoľníci. V sezóne sa dá so sprievodcom vyjsť na kostolnú vežu.",
+   "preKoho": "turisti, rodiny, dá sa aj s kočíkom",
+   "pobyt": {
+    "text": "2 – 3 hodiny s cestou",
+    "odHod": 2,
+    "doHod": 3
+   },
+   "naDazd": "nie",
+   "sezona": "veža od apríla do konca októbra v sobotu a nedeľu, v júli a auguste denne",
+   "upozornenie": "Vežu otvárajú len za pekného počasia.",
+   "dojazd": {
+    "autoKm": 29.3,
+    "autoMin": 40,
+    "biciKm": 28.1,
+    "biciMin": 113,
+    "vzdusneKm": 22.1,
+    "ciel": {
+     "popis": "lesné parkovisko medzi Dechticami a Naháčom",
+     "sirka": 48.549943,
+     "dlzka": 17.552419,
+     "osm": "w1109741241"
+    },
+    "peso": {
+     "km": 1.5,
+     "min": 24
+    }
+   },
+   "web": "https://www.katarinka.sk/",
+   "zdroje": [
+    {
+     "nazov": "Katarínka",
+     "url": "https://www.katarinka.sk/"
+    },
+    {
+     "nazov": "Katarínka, veža",
+     "url": "https://www.katarinka.sk/klastor-katarinka/veza/"
+    },
+    {
+     "nazov": "Katarínka, pre turistov",
+     "url": "https://www.katarinka.sk/en/faq/for-tourists/"
+    },
+    {
+     "nazov": "Región Trnava, Katarínka",
+     "url": "https://www.regiontrnava.sk/produkt/katarinka"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "zverejnené termíny na rok 2027, najbližšie 4. 4. 2027",
+    "url": "https://www.katarinka.sk/klastor-katarinka/veza/"
+   },
+   "foto": {
+    "subor": "foto/katarinka.jpg",
+    "alt": "Zrúcanina kostola Katarínka s vežou uprostred lesa",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Katar%C3%ADnka_2023.jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "katarinka"
+   ]
+  },
+  {
+   "id": "haluzice",
+   "nazov": "Haluzická tiesňava",
+   "skratka": "Haluzice",
+   "skupiny": [
+    "priroda"
+   ],
+   "top": false,
+   "obec": "Haluzice",
+   "sirka": 48.821162,
+   "dlzka": 17.870003,
+   "osm": "w93038606",
+   "popis": "Potok tu vyryl hlbokú rokľu hneď vedľa dediny a jej dnom vedie náučný chodník popri storočných prehrádzkach. Nad rokľou stoja múry románskeho kostolíka z 13. storočia.",
+   "preKoho": "rodiny so školákmi, fotografi",
+   "pobyt": {
+    "text": "1,5 – 2 hodiny",
+    "odHod": 1.5,
+    "doHod": 2
+   },
+   "naDazd": "nie",
+   "sezona": null,
+   "upozornenie": "Po daždi je chodník šmykľavý.",
+   "dojazd": {
+    "autoKm": 33.5,
+    "autoMin": 32,
+    "biciKm": 29.8,
+    "biciMin": 120,
+    "vzdusneKm": 27.3,
+    "ciel": {
+     "popis": "parkovisko v Haluziciach",
+     "sirka": 48.821514,
+     "dlzka": 17.867214,
+     "osm": "w1177330669"
+    },
+    "peso": {
+     "km": 1,
+     "min": 15
+    }
+   },
+   "web": "https://www.lesy.sk/lesy/pre-verejnost/kam-do-prirody/vyznamne-lesnicke-miesta/zoznam/haluzicka-tiesnava.html",
+   "zdroje": [
+    {
+     "nazov": "Lesy SR, Haluzická tiesňava",
+     "url": "https://www.lesy.sk/lesy/pre-verejnost/kam-do-prirody/vyznamne-lesnicke-miesta/zoznam/haluzicka-tiesnava.html"
+    },
+    {
+     "nazov": "TASR 7. 10. 2026 (sto rokov prehrádzok)",
+     "url": "https://www.teraz.sk/regiony/system-protieroznych-opatreni-chrani/997846-clanok.html"
+    },
+    {
+     "nazov": "Náučné chodníky, Haluzická tiesňava",
+     "url": "https://naucnechodniky.eu/lesnicky-naucny-chodnik-haluzicka-tiesnava/"
+    },
+    {
+     "nazov": "Trenčín región, Haluzice",
+     "url": "https://www.trencinregion.sk/39038/haluzice-kostol-a-tiesnava"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "v októbri 2026 si tu pripomenuli sto rokov úprav",
+    "url": "https://www.teraz.sk/regiony/system-protieroznych-opatreni-chrani/997846-clanok.html"
+   },
+   "foto": {
+    "subor": "foto/haluzice.jpg",
+    "alt": "Kamenné múry románskeho kostolíka v Haluziciach",
+    "autor": "Akul59",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Haluzice_kostol%C3%ADk_12.jpg",
+    "rok": 2025,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Akul59, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "haluzicka-tiesnava"
+   ]
+  },
+  {
+   "id": "trnava",
+   "nazov": "Trnava",
+   "skratka": "Trnava",
+   "skupiny": [
+    "mesto",
+    "jedlo"
+   ],
+   "top": false,
+   "obec": "Trnava",
+   "sirka": 48.377917,
+   "dlzka": 17.585553,
+   "osm": "w164482472",
+   "popis": "Historické centrum s hradbami, kostolmi a mestskou vežou zo 16. storočia, na ktorú vedie 143 schodov. Po prehliadke sa dá zájsť do pivovaru Sessler alebo na ochutnávku k vinárom Mrva & Stanko.",
+   "preKoho": "páry, milovníci histórie, partie",
+   "pobyt": {
+    "text": "3 – 5 hodín",
+    "odHod": 3,
+    "doHod": 5
+   },
+   "naDazd": "čiastočne",
+   "sezona": null,
+   "upozornenie": null,
+   "tip": {
+    "text": "Sessler má okrem piva aj pivné kúpele a sauny.",
+    "url": "https://sessler.sk/pivne-kupele-a-wellness/"
+   },
+   "dojazd": {
+    "autoKm": 36.2,
+    "autoMin": 32,
+    "biciKm": 34.8,
+    "biciMin": 141,
+    "vzdusneKm": 28.7
+   },
+   "web": "https://www.regiontrnava.sk/",
+   "zdroje": [
+    {
+     "nazov": "Región Trnava",
+     "url": "https://regiontrnava.sk/"
+    },
+    {
+     "nazov": "Región Trnava, Mestská veža",
+     "url": "https://www.regiontrnava.sk/produkt/mestska-veza"
+    },
+    {
+     "nazov": "Pivovar Sessler",
+     "url": "https://sessler.sk/pivovar/"
+    },
+    {
+     "nazov": "Sessler, pivné kúpele",
+     "url": "https://sessler.sk/pivne-kupele/"
+    },
+    {
+     "nazov": "Mrva & Stanko, degustácie",
+     "url": "https://www.mrvastanko.sk/degustacie"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "web regiónu má program na december 2026",
+    "url": "https://regiontrnava.sk/"
+   },
+   "foto": {
+    "subor": "foto/trnava.jpg",
+    "alt": "Mestská veža a Trojičné námestie v Trnave",
+    "autor": "Radovan Bahna",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Slovakia_-_Trnava_-_Trojicne_namestie_a_mestska_veza_RB01.jpg",
+    "rok": 2018,
+    "uprava": "zmenšené a orezané",
+    "uvedenie": "Foto: Radovan Bahna, CC BY-SA 4.0, Wikimedia Commons (zmenšené a orezané)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "aquapark-trnava",
+   "nazov": "Aquapark Trnava",
+   "skratka": "Aquapark Trnava",
+   "skupiny": [
+    "voda",
+    "kupele",
+    "dazd",
+    "deti"
+   ],
+   "top": false,
+   "obec": "Trnava",
+   "sirka": 48.382743,
+   "dlzka": 17.585814,
+   "osm": "w587899518",
+   "popis": "Krytý aquapark s plaveckými dráhami, divokou riekou, detským bazénom, vírivkou a saunovým svetom, v lete pribudne veľký vonkajší bazén. Otvorený je po celý rok, takže zachráni aj daždivý deň.",
+   "preKoho": "rodiny s deťmi, páry",
+   "pobyt": {
+    "text": "3 – 5 hodín",
+    "odHod": 3,
+    "doHod": 5
+   },
+   "naDazd": "áno",
+   "sezona": "celý rok",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 35.6,
+    "autoMin": 30,
+    "biciKm": 34.3,
+    "biciMin": 140,
+    "vzdusneKm": 28.3
+   },
+   "web": "https://aquaparktrnava.sk/",
+   "zdroje": [
+    {
+     "nazov": "Aquapark Trnava",
+     "url": "https://www.aquaparktrnava.sk/"
+    },
+    {
+     "nazov": "Aquapark Trnava, vodný svet",
+     "url": "https://aquaparktrnava.sk/vodny-svet"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "hodiny a novinky z decembra 2026 na webe",
+    "url": "https://aquaparktrnava.sk/novinky"
+   },
+   "foto": null,
+   "trasy": []
+  },
+  {
+   "id": "topolciansky-hrad",
+   "nazov": "Topoľčiansky hrad",
+   "skratka": "Topoľčiansky hrad",
+   "skupiny": [
+    "hrady",
+    "priroda"
+   ],
+   "top": false,
+   "obec": "Podhradie",
+   "sirka": 48.658236,
+   "dlzka": 18.049061,
+   "osm": "w35956773",
+   "popis": "Mohutná zrúcanina s vežou a stupňovitým štítom stojí na skale nad dedinou Podhradie. Obnovený horný hrad je prístupný a z plošiny gotického paláca vidno lesy aj údolie Nitry.",
+   "preKoho": "rodiny, milovníci hradov",
+   "pobyt": {
+    "text": "1 – 2 hodiny",
+    "odHod": 1,
+    "doHod": 2
+   },
+   "naDazd": "nie",
+   "sezona": "od apríla do septembra, inak neprístupný",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 40.7,
+    "autoMin": 53,
+    "biciKm": 36.3,
+    "biciMin": 153,
+    "vzdusneKm": 18.2,
+    "ciel": {
+     "popis": "parkovisko v Podhradí",
+     "sirka": 48.65956,
+     "dlzka": 18.051081,
+     "osm": "n563040022"
+    },
+    "peso": {
+     "km": 0.4,
+     "min": 6
+    }
+   },
+   "web": "https://topolcianskyhrad.sk/",
+   "zdroje": [
+    {
+     "nazov": "Topoľčiansky hrad, otváracie hodiny",
+     "url": "https://topolcianskyhrad.sk/kontakt/"
+    },
+    {
+     "nazov": "TASR 25. 7. 2020 (čo je prístupné)",
+     "url": "https://www.teraz.sk/regiony/topolciansky-hrad-laka-turistov-svojo/482786-clanok.html"
+    },
+    {
+     "nazov": "Rezort Piešťany, Topoľčiansky hrad",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/topolciansky-hrad/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "sezóna na webe združenia; čerstvú správu z roku 2026 som neotvoril",
+    "url": "https://topolcianskyhrad.sk/kontakt/"
+   },
+   "foto": {
+    "subor": "foto/topolciansky-hrad.jpg",
+    "alt": "Topoľčiansky hrad s vežou nad lesmi, za ním údolie",
+    "autor": "Baca12",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Pohlad_na_topolciansky_hrad.jpg",
+    "rok": 2013,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Baca12, CC BY-SA 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "topolciansky-hrad"
+   ]
+  },
+  {
+   "id": "smolenice",
+   "nazov": "Smolenický zámok",
+   "skratka": "Smolenice",
+   "skupiny": [
+    "hrady",
+    "dazd"
+   ],
+   "top": true,
+   "obec": "Smolenice",
+   "sirka": 48.513487,
+   "dlzka": 17.43244,
+   "osm": "w909302707",
+   "popis": "Romantický zámok s vysokou vežou v lesoch Malých Karpát vyrástol na mieste starého strážneho hradu. Dnu sa chodí na prehliadku každú celú hodinu a na zámku je kaviareň s bistrom.",
+   "preKoho": "páry, rodiny, seniori",
+   "pobyt": {
+    "text": "1,5 – 2,5 hodiny",
+    "odHod": 1.5,
+    "doHod": 2.5
+   },
+   "naDazd": "áno",
+   "sezona": "celý rok cez víkendy a sviatky, v júli a auguste denne okrem pondelka",
+   "upozornenie": "Pri spoločenských akciách býva zámok zatvorený.",
+   "dojazd": {
+    "autoKm": 41.2,
+    "autoMin": 51,
+    "biciKm": 39.1,
+    "biciMin": 159,
+    "vzdusneKm": 30.4
+   },
+   "web": "https://smolenickyzamok.sav.sk/",
+   "zdroje": [
+    {
+     "nazov": "Smolenický zámok",
+     "url": "https://smolenickyzamok.sav.sk/"
+    },
+    {
+     "nazov": "Smolenický zámok, prehliadky",
+     "url": "https://smolenickyzamok.sav.sk/informacie/prehliadky-zamku/"
+    },
+    {
+     "nazov": "Smolenický zámok, aktuality",
+     "url": "https://smolenickyzamok.sav.sk/aktuality/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Smolenický zámok",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/smolenicky-zamok/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "aktuality z decembra 2026",
+    "url": "https://smolenickyzamok.sav.sk/aktuality/"
+   },
+   "foto": {
+    "subor": "foto/smolenice.jpg",
+    "alt": "Smolenický zámok s vežou nad lesom a lúkou",
+    "autor": "Ingo Mehling",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Smolenice_Castle.jpg",
+    "rok": 2019,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Ingo Mehling, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "smolenice-driny"
+   ]
+  },
+  {
+   "id": "driny",
+   "nazov": "Jaskyňa Driny",
+   "skratka": "Driny",
+   "skupiny": [
+    "dazd",
+    "priroda",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Smolenice",
+   "sirka": 48.50072,
+   "dlzka": 17.40401,
+   "osm": "n35608651",
+   "popis": "Jediná sprístupnená jaskyňa na západnom Slovensku má úzke chodby plné kvapľov a stále okolo 7 °C. Prehliadka trvá 35 minút a od parkoviska sa k nej ide asi 20 minút lesom.",
+   "preKoho": "rodiny s deťmi, zvedavci",
+   "pobyt": {
+    "text": "asi 1,5 hodiny s cestou",
+    "odHod": 1.5,
+    "doHod": 2
+   },
+   "pobytZdroj": "https://ssj.sk/sk/jaskyna/8-driny",
+   "naDazd": "áno",
+   "sezona": "apríl až október, v pondelok zatvorené",
+   "upozornenie": "Vezmite si sveter, na trase je 151 schodov.",
+   "dojazd": {
+    "autoKm": 43.5,
+    "autoMin": 54,
+    "biciKm": 42.1,
+    "biciMin": 170,
+    "vzdusneKm": 32.8,
+    "ciel": {
+     "popis": "parkovisko Jahodník pri Smoleniciach",
+     "sirka": 48.493979,
+     "dlzka": 17.402427,
+     "osm": "w23861482"
+    },
+    "peso": {
+     "km": 1,
+     "min": 20
+    }
+   },
+   "web": "https://www.ssj.sk/sk/jaskyna/8-driny",
+   "zdroje": [
+    {
+     "nazov": "Správa slovenských jaskýň, Driny",
+     "url": "https://ssj.sk/sk/jaskyna/8-driny"
+    },
+    {
+     "nazov": "Správa slovenských jaskýň, časy vstupov 2026",
+     "url": "https://www.ssj.sk/sk/otvaracie-hodiny"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "vstupný poriadok 2026",
+    "url": "https://www.ssj.sk/sk/otvaracie-hodiny"
+   },
+   "foto": {
+    "subor": "foto/driny.jpg",
+    "alt": "Kvaple v jaskyni Driny",
+    "autor": "Peko",
+    "licencia": "CC BY-SA 3.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Driny_cave_interior_12.JPG",
+    "rok": 2012,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Peko, CC BY-SA 3.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": [
+    "smolenice-driny"
+   ]
+  },
+  {
+   "id": "trencin",
+   "nazov": "Trenčín a Trenčiansky hrad",
+   "skratka": "Trenčín",
+   "skupiny": [
+    "hrady",
+    "mesto",
+    "deti"
+   ],
+   "top": true,
+   "obec": "Trenčín",
+   "sirka": 48.894614,
+   "dlzka": 18.045065,
+   "osm": "n5609667635",
+   "popis": "Hrad s Matúšovou vežou stojí na skale priamo nad starým mestom a otvorený je denne. Starý železničný most cez Váh sa v novembri 2026 zmenil na promenádu s trampolínami, lezeckými stenami a ihriskami.",
+   "preKoho": "rodiny, páry, celý výletný deň",
+   "pobyt": {
+    "text": "4 – 6 hodín",
+    "odHod": 4,
+    "doHod": 6
+   },
+   "naDazd": "čiastočne",
+   "sezona": "celý rok denne",
+   "upozornenie": null,
+   "dojazd": {
+    "autoKm": 51.4,
+    "autoMin": 53,
+    "biciKm": 44.7,
+    "biciMin": 182,
+    "vzdusneKm": 38.6
+   },
+   "web": "https://trencianskyhrad.sk/",
+   "zdroje": [
+    {
+     "nazov": "Trenčiansky hrad",
+     "url": "https://trencianskyhrad.sk"
+    },
+    {
+     "nazov": "Trenčiansky hrad, aktuality",
+     "url": "https://trencianskyhrad.sk/aktuality/"
+    },
+    {
+     "nazov": "Startitup 30. 11. 2026 (Fiesta most)",
+     "url": "https://www.startitup.sk/?p=1260375"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "hodiny od 1. 12. 2026 na webe hradu",
+    "url": "https://trencianskyhrad.sk/aktuality/"
+   },
+   "foto": {
+    "subor": "foto/trencin.jpg",
+    "alt": "Trenčiansky hrad na skale nad mestom pri pohľade zhora",
+    "autor": "Parik.zak",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Tren%C4%8Diansky_hrad.jpg",
+    "rok": 2018,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Parik.zak, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  },
+  {
+   "id": "nitra",
+   "nazov": "Nitriansky hrad a Horné mesto",
+   "skratka": "Nitra",
+   "skupiny": [
+    "hrady",
+    "mesto"
+   ],
+   "top": false,
+   "obec": "Nitra",
+   "sirka": 48.318138,
+   "dlzka": 18.086758,
+   "osm": "n1713245355",
+   "popis": "Hradný kopec s katedrálou, vežou a Diecéznym múzeom patrí k najstarším sídlam na Slovensku. Pod ním sa dá poprechádzať uličkami Horného mesta.",
+   "preKoho": "páry, seniori, milovníci histórie",
+   "pobyt": {
+    "text": "3 – 4 hodiny",
+    "odHod": 3,
+    "doHod": 4
+   },
+   "naDazd": "čiastočne",
+   "sezona": null,
+   "upozornenie": "Domáce zvieratá do hradného areálu nesmú.",
+   "dojazd": {
+    "autoKm": 46.4,
+    "autoMin": 55,
+    "biciKm": 42.4,
+    "biciMin": 177,
+    "vzdusneKm": 34.2
+   },
+   "web": "https://nitrianskyhrad.sk/",
+   "zdroje": [
+    {
+     "nazov": "Nitriansky hrad",
+     "url": "https://nitrianskyhrad.sk/"
+    },
+    {
+     "nazov": "Nitriansky hrad, informácie pre návštevníkov",
+     "url": "https://nitrianskyhrad.sk/informacie/"
+    },
+    {
+     "nazov": "Nitriansky hrad, otváracie hodiny",
+     "url": "https://nitrianskyhrad.sk/otvaracie-hodiny/"
+    },
+    {
+     "nazov": "Rezort Piešťany, Hrady a zámky",
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/"
+    }
+   ],
+   "overene": {
+    "datum": "2026-12-22",
+    "ako": "stránky hradu a otváracie hodiny k 22. 12. 2026",
+    "url": "https://nitrianskyhrad.sk/otvaracie-hodiny/"
+   },
+   "foto": {
+    "subor": "foto/nitra.jpg",
+    "alt": "Kamenný most so sochami pred bránou Nitrianskeho hradu",
+    "autor": "Draceane",
+    "licencia": "CC BY-SA 4.0",
+    "licenciaUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.sk",
+    "strana": "https://commons.wikimedia.org/wiki/File:Horn%C3%A9_Mesto,_Nitra,_2023_(17).jpg",
+    "rok": 2023,
+    "uprava": "zmenšené",
+    "uvedenie": "Foto: Draceane, CC BY-SA 4.0, Wikimedia Commons (zmenšené)"
+   },
+   "trasy": []
+  }
+ ],
+ "vynechane": [
+  {
+   "nazov": "Čachtický hrad",
+   "stav": "zatvorené",
+   "dovod": "Od 5. októbra 2026 je pre rekonštrukciu zatvorený do odvolania, termín otvorenia nie je zverejnený.",
+   "kempOdporuca": true,
+   "rada": "Pred sezónou 2027 znova pozrieť cachtickyhrad.eu. Zatiaľ ukazovať Draškovičov kaštieľ v Čachticiach.",
+   "zdroje": [
+    {
+     "url": "https://cachtickyhrad.eu/"
+    }
+   ]
+  },
+  {
+   "nazov": "Hvezdáreň a planetárium Hlohovec",
+   "stav": "zatvorené",
+   "dovod": "Prebieha prestavba, v júli 2026 sa kraj sporil so zhotoviteľom. Jazdí len prenosné planetárium.",
+   "kempOdporuca": true,
+   "rada": "Z odporúčaní kempu vyradiť.",
+   "zdroje": [
+    {
+     "url": "https://www.teraz.sk/trnavsky-kraj/ttsk-odmieta-tvrdenia-zhotovitela-obnov/978582-clanok.html"
+    },
+    {
+     "url": "https://hvezdaren.org/planetarium/"
+    }
+   ]
+  },
+  {
+   "nazov": "Vodné lyžovanie WakeSoul, Ratnovská zátoka",
+   "stav": "neoverené",
+   "dovod": "Prevádzku v roku 2026 sa nepodarilo potvrdiť, vlastný web nemá. Rezort Piešťany ho v ponuke stále uvádza, staršie miestne správy píšu o pokute za nepovolené stavby.",
+   "kempOdporuca": true,
+   "rada": "Na web dať až po telefonickom overení pred sezónou.",
+   "zdroje": [
+    {
+     "url": "https://rezortpiestany.sk/co-robit/"
+    },
+    {
+     "url": "https://www.pnky.sk/tag/ratnovska-zatoka/"
+    }
+   ]
+  },
+  {
+   "nazov": "Múzeum automobilov (Classic Car Museum), Moravany nad Váhom",
+   "stav": "neoverené",
+   "dovod": "Bez potvrdenia, že je otvorené v roku 2026. Adresa vcc-piestany.sk neodpovedá.",
+   "kempOdporuca": true,
+   "rada": "Overiť telefonicky.",
+   "zdroje": []
+  },
+  {
+   "nazov": "Jazero Horná Streda, Prúdy a Drahovské jazerá",
+   "stav": "neoverené",
+   "dovod": "Voľné vodné plochy bez prevádzkovateľa a bez oficiálnej informácie o kúpaní.",
+   "kempOdporuca": true,
+   "rada": "Neuvádzať ako kúpalisko.",
+   "zdroje": []
+  },
+  {
+   "nazov": "FarmaPARK Lubina",
+   "stav": "otvorené",
+   "dovod": "Funguje aj cez zimné sviatky 2026, vynechaný je len preto, že je 40 km ďaleko a tri podobné farmy sú bližšie.",
+   "kempOdporuca": true,
+   "rada": "Dá sa pridať.",
+   "zdroje": [
+    {
+     "url": "https://www.farmapark.sk/"
+    }
+   ]
+  },
+  {
+   "nazov": "Bikepark Kálnica",
+   "stav": "sezónne",
+   "dovod": "Otvorený býva v piatok a cez víkend od marca do decembra, sezóna 2026 sa skončila. Patrí skôr medzi trasy.",
+   "kempOdporuca": true,
+   "rada": "Nechať na trasy.json.",
+   "zdroje": [
+    {
+     "url": "https://www.bikeparkkalnica.sk/"
+    }
+   ]
+  },
+  {
+   "nazov": "Kopec Ahoj a bikepark, Banka",
+   "stav": "neoverené",
+   "dovod": "Šesť tratí popisuje obec aj Rezort, stav v roku 2026 som nepotvrdil. Patrí skôr medzi trasy.",
+   "kempOdporuca": true,
+   "rada": "Nechať na trasy.json.",
+   "zdroje": [
+    {
+     "url": "https://www.obecbanka.sk/obec-2/dominanty-obce/kopec-ahoj-12sk.html"
+    },
+    {
+     "url": "https://rezortpiestany.sk/co-robit/"
+    }
+   ]
+  },
+  {
+   "nazov": "Kaštieľ Moravany nad Váhom",
+   "stav": "len pri podujatiach",
+   "dovod": "Verejnosti sa otvára iba počas podujatí.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/kastiel-moravany-nad-vahom/"
+    }
+   ]
+  },
+  {
+   "nazov": "Elektrárňa Piešťany",
+   "stav": "podľa programu",
+   "dovod": "Zaujímavá budova z roku 1906, ale dnu sa dá len na podujatia a ohlásené prehliadky.",
+   "kempOdporuca": false,
+   "rada": "Dá sa pridať medzi podujatia.",
+   "zdroje": [
+    {
+     "url": "https://www.elektrarnapiestany.sk/"
+    },
+    {
+     "url": "https://rezortpiestany.sk/elektrarna-piestany-2/"
+    }
+   ]
+  },
+  {
+   "nazov": "Vodná nádrž Duchonka",
+   "stav": "nevhodné na kúpanie",
+   "dovod": "Koncom augusta 2026 bola medzi vodami, kde hygienici kúpanie neodporúčali pre sinice.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://www.startitup.sk/?p=1233106"
+    },
+    {
+     "url": "https://www.startitup.sk/?p=1225384"
+    }
+   ]
+  },
+  {
+   "nazov": "Zoo farma Modrová",
+   "stav": "neoverené",
+   "dovod": "Pôvodná adresa zoo-farma.sk dnes vedie na reklamu na kasína.",
+   "kempOdporuca": false,
+   "rada": "Na túto adresu nikdy neodkazovať.",
+   "zdroje": [
+    {
+     "url": "https://www.zoo-farma.sk/"
+    }
+   ]
+  },
+  {
+   "nazov": "Farma Etelka",
+   "stav": "neoverené",
+   "dovod": "Web naposledy upravený v roku 2017.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "http://www.etelka.sk/"
+    }
+   ]
+  },
+  {
+   "nazov": "Sedavá fontána Koplotovce",
+   "stav": "neoverené",
+   "dovod": "Oznam o prevádzke je z roku 2019, sezónu 2026 obec nepotvrdzuje.",
+   "kempOdporuca": false,
+   "rada": "Malý termálny bazén 13 km od kempu, oplatí sa zavolať.",
+   "zdroje": [
+    {
+     "url": "https://www.koplotovce.sk/kupalisko-sedava-fontana.html"
+    }
+   ]
+  },
+  {
+   "nazov": "Discgolf Rakovice",
+   "stav": "otvorené",
+   "dovod": "Voľne prístupné ihrisko v parku, vynechané len pre rozsah.",
+   "kempOdporuca": false,
+   "rada": "Dá sa pridať.",
+   "zdroje": [
+    {
+     "url": "https://rezortpiestany.sk/discgolf-v-rakoviciach/"
+    }
+   ]
+  },
+  {
+   "nazov": "Hrad Dobrá Voda",
+   "stav": "otvorené",
+   "dovod": "Voľne prístupná zrúcanina 35 km od kempu, podobné sú bližšie.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://rezortpiestany.sk/kam-na-vylet/hrady-a-zamky/hrad-dobra-voda/"
+    },
+    {
+     "url": "https://www.regiontrnava.sk/produkt/dobra-voda"
+    }
+   ]
+  },
+  {
+   "nazov": "Kaštieľ Dolná Krupá",
+   "stav": "otvorené",
+   "dovod": "Park je otvorený denne, kaštieľ od stredy do piatka a vo vybrané soboty. Vynechaný pre vzdialenosť 46 km.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://kastieldolnakrupa.sk/kontakt/"
+    }
+   ]
+  },
+  {
+   "nazov": "Zelená žaba a Trenčianske Teplice, Galandia Galanta, hrad Červený Kameň",
+   "stav": "otvorené",
+   "dovod": "Autom je to 60 až 68 km, teda za hranicou zadania.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://www.kupelezelenazaba.sk/"
+    },
+    {
+     "url": "https://galandia.sk/"
+    },
+    {
+     "url": "https://hradcervenykamen.sk/"
+    }
+   ]
+  },
+  {
+   "nazov": "Bojnice, Topoľčianky, Arborétum Mlyňany",
+   "stav": "ďaleko",
+   "dovod": "Autom 99 až 116 km.",
+   "kempOdporuca": false,
+   "rada": null,
+   "zdroje": [
+    {
+     "url": "https://www.nztopolcianky.sk/"
+    },
+    {
+     "url": "https://arboretum.sav.sk/"
+    }
+   ]
+  }
+ ]
+}

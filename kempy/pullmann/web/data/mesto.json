@@ -1,0 +1,1462 @@
+{
+ "verzia": 1,
+ "datum": "2026-12-22",
+ "od": {
+  "peso": "vychod",
+  "bicykel": "vychod",
+  "auto": "brana"
+ },
+ "skupiny": [
+  "potraviny",
+  "lekaren",
+  "bankomat",
+  "pumpa",
+  "lekar",
+  "jedlo",
+  "kupanie",
+  "pozicovna",
+  "doprava",
+  "ine"
+ ],
+ "miesta": [
+  {
+   "id": "potraviny-pri-vahu",
+   "skupina": "potraviny",
+   "druh": "obchod",
+   "nazov": "Potraviny pri Váhu",
+   "lat": 48.585997,
+   "lon": 17.833628,
+   "bod": [
+    1273.3,
+    830.1
+   ],
+   "naMape": true,
+   "ulica": "Vážska 1",
+   "peso": {
+    "km": 1.5,
+    "min": 19
+   },
+   "bicykel": {
+    "km": 1.5,
+    "min": 7
+   },
+   "auto": {
+    "km": 1.6,
+    "min": 4
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n686548509",
+   "overene": false
+  },
+  {
+   "id": "trhovisko",
+   "skupina": "potraviny",
+   "druh": "trhovisko",
+   "nazov": "Trhovisko Centrum",
+   "lat": 48.586632,
+   "lon": 17.833385,
+   "bod": [
+    1263.9,
+    793.4
+   ],
+   "naMape": true,
+   "ulica": null,
+   "peso": {
+    "km": 1.5,
+    "min": 19
+   },
+   "bicykel": {
+    "km": 1.5,
+    "min": 7
+   },
+   "auto": {
+    "km": 1.6,
+    "min": 4
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n1272171587",
+   "overene": true
+  },
+  {
+   "id": "billa-aupark",
+   "skupina": "potraviny",
+   "druh": "supermarket",
+   "nazov": "Billa Aupark",
+   "lat": 48.588188,
+   "lon": 17.833319,
+   "bod": [
+    1261.4,
+    703.2
+   ],
+   "naMape": true,
+   "ulica": "Nitrianska 18",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.7,
+    "min": 8
+   },
+   "auto": {
+    "km": 1.9,
+    "min": 4
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n724252853",
+   "overene": true
+  },
+  {
+   "id": "poem",
+   "skupina": "potraviny",
+   "druh": "pekaren",
+   "nazov": "Pekáreň Poem",
+   "lat": 48.588867,
+   "lon": 17.836839,
+   "bod": [
+    1396.7,
+    663.9
+   ],
+   "naMape": true,
+   "ulica": "Winterova 31",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 6
+   },
+   "telefon": "+421 905 931 373",
+   "web": "https://poem.sk",
+   "osm": "n12685618167",
+   "overene": true
+  },
+  {
+   "id": "billa-krajinska",
+   "skupina": "potraviny",
+   "druh": "supermarket",
+   "nazov": "Billa Krajinská",
+   "lat": 48.585893,
+   "lon": 17.825854,
+   "bod": [
+    974.5,
+    836.2
+   ],
+   "naMape": true,
+   "ulica": "Krajinská 32",
+   "peso": {
+    "km": 2.1,
+    "min": 27
+   },
+   "bicykel": {
+    "km": 2.2,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.2,
+    "min": 5
+   },
+   "telefon": null,
+   "web": "https://www.billa.sk",
+   "osm": "n6596247535",
+   "overene": true
+  },
+  {
+   "id": "coop-banka",
+   "skupina": "potraviny",
+   "druh": "supermarket",
+   "nazov": "COOP Jednota Banka",
+   "lat": 48.586114,
+   "lon": 17.853128,
+   "bod": [
+    2022.9,
+    823.4
+   ],
+   "naMape": true,
+   "ulica": "Bananská 33",
+   "peso": {
+    "km": 2.2,
+    "min": 28
+   },
+   "bicykel": {
+    "km": 2.2,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.3,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n686450661",
+   "overene": true
+  },
+  {
+   "id": "lidl",
+   "skupina": "potraviny",
+   "druh": "supermarket",
+   "nazov": "Lidl",
+   "lat": 48.587221,
+   "lon": 17.815262,
+   "bod": [
+    567.3,
+    759.3
+   ],
+   "naMape": true,
+   "ulica": "Bratislavská 114",
+   "peso": {
+    "km": 3.0,
+    "min": 38
+   },
+   "bicykel": {
+    "km": 3.1,
+    "min": 15
+   },
+   "auto": {
+    "km": 3.1,
+    "min": 7
+   },
+   "telefon": null,
+   "web": "https://www.lidl.sk/",
+   "osm": "n12297544900",
+   "overene": true
+  },
+  {
+   "id": "kaufland",
+   "skupina": "potraviny",
+   "druh": "supermarket",
+   "nazov": "Kaufland",
+   "lat": 48.580259,
+   "lon": 17.812488,
+   "bod": [
+    460.7,
+    1162.5
+   ],
+   "naMape": true,
+   "ulica": "Adama Trajana 77",
+   "peso": {
+    "km": 3.6,
+    "min": 45
+   },
+   "bicykel": {
+    "km": 3.7,
+    "min": 17
+   },
+   "auto": {
+    "km": 3.8,
+    "min": 7
+   },
+   "telefon": null,
+   "web": "https://www.kaufland.sk/",
+   "osm": "n12294356164",
+   "overene": true
+  },
+  {
+   "id": "lekaren-regia",
+   "skupina": "lekaren",
+   "druh": "lekaren",
+   "nazov": "Lekáreň Regia",
+   "lat": 48.58777,
+   "lon": 17.836181,
+   "bod": [
+    1371.4,
+    727.5
+   ],
+   "naMape": true,
+   "ulica": "Nálepkova 4",
+   "peso": {
+    "km": 1.5,
+    "min": 19
+   },
+   "bicykel": {
+    "km": 1.6,
+    "min": 8
+   },
+   "auto": {
+    "km": 2.0,
+    "min": 4
+   },
+   "telefon": "+421 33 742 92 26",
+   "web": null,
+   "osm": "n4770209897",
+   "overene": true
+  },
+  {
+   "id": "lekaren-benu",
+   "skupina": "lekaren",
+   "druh": "lekaren",
+   "nazov": "Lekáreň BENU Aupark",
+   "lat": 48.588319,
+   "lon": 17.833461,
+   "bod": [
+    1266.9,
+    695.7
+   ],
+   "naMape": true,
+   "ulica": "Nitrianska 18",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.7,
+    "min": 8
+   },
+   "auto": {
+    "km": 1.9,
+    "min": 4
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n4708275696",
+   "overene": true
+  },
+  {
+   "id": "lekaren-cervena-veza",
+   "skupina": "lekaren",
+   "druh": "lekaren",
+   "nazov": "Lekáreň Pod Červenou vežou",
+   "lat": 48.584267,
+   "lon": 17.851397,
+   "bod": [
+    1956.3,
+    930.4
+   ],
+   "naMape": true,
+   "ulica": "Kamenná 22",
+   "peso": {
+    "km": 2.1,
+    "min": 27
+   },
+   "bicykel": {
+    "km": 2.3,
+    "min": 11
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 5
+   },
+   "telefon": "+421 33 774 53 33",
+   "web": "https://pluslekaren.sk/lekaren/pod-cervenou-vezou/",
+   "osm": "n366717071",
+   "overene": true
+  },
+  {
+   "id": "lekaren-dr-max",
+   "skupina": "lekaren",
+   "druh": "lekaren",
+   "nazov": "Lekáreň Dr. Max",
+   "lat": 48.5805,
+   "lon": 17.812457,
+   "bod": [
+    459.5,
+    1148.6
+   ],
+   "naMape": true,
+   "ulica": "Adama Trajana 77",
+   "peso": {
+    "km": 3.6,
+    "min": 45
+   },
+   "bicykel": {
+    "km": 3.7,
+    "min": 17
+   },
+   "auto": {
+    "km": 3.8,
+    "min": 7
+   },
+   "telefon": "+421 901 961 064",
+   "web": "https://www.drmax.sk/lekarne/piestany-adama-trajana-6690-77",
+   "osm": "n12099244401",
+   "overene": true
+  },
+  {
+   "id": "bankomat-slsp",
+   "skupina": "bankomat",
+   "druh": "bankomat",
+   "nazov": "Slovenská sporiteľňa",
+   "lat": 48.588853,
+   "lon": 17.834072,
+   "bod": [
+    1290.4,
+    664.7
+   ],
+   "naMape": true,
+   "ulica": "Námestie slobody 1",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 8
+   },
+   "auto": {
+    "km": 2.0,
+    "min": 4
+   },
+   "telefon": null,
+   "web": "https://www.slsp.sk/sk/ludia",
+   "osm": "n4706545375",
+   "overene": false
+  },
+  {
+   "id": "bankomat-tatra-banka",
+   "skupina": "bankomat",
+   "druh": "bankomat",
+   "nazov": "Tatra banka, Aupark",
+   "lat": 48.588678,
+   "lon": 17.833253,
+   "bod": [
+    1258.9,
+    674.8
+   ],
+   "naMape": true,
+   "ulica": "Nitrianska 18",
+   "peso": {
+    "km": 1.8,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.0,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n4708275698",
+   "overene": false
+  },
+  {
+   "id": "bankomat-vub",
+   "skupina": "bankomat",
+   "druh": "bankomat",
+   "nazov": "VÚB banka",
+   "lat": 48.58916,
+   "lon": 17.835046,
+   "bod": [
+    1327.8,
+    647.0
+   ],
+   "naMape": true,
+   "ulica": "Námestie slobody 11",
+   "peso": {
+    "km": 1.8,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n4275606337",
+   "overene": true
+  },
+  {
+   "id": "shell",
+   "skupina": "pumpa",
+   "druh": "pumpa",
+   "nazov": "Shell",
+   "lat": 48.587861,
+   "lon": 17.819436,
+   "bod": [
+    727.8,
+    722.2
+   ],
+   "naMape": true,
+   "ulica": "Krajinská 5267",
+   "peso": {
+    "km": 2.6,
+    "min": 33
+   },
+   "bicykel": {
+    "km": 2.8,
+    "min": 13
+   },
+   "auto": {
+    "km": 2.7,
+    "min": 5
+   },
+   "telefon": "+421 33 771 81 34",
+   "web": null,
+   "osm": "n202899437",
+   "overene": true
+  },
+  {
+   "id": "slovnaft",
+   "skupina": "pumpa",
+   "druh": "pumpa",
+   "nazov": "Slovnaft",
+   "lat": 48.583701,
+   "lon": 17.814715,
+   "bod": [
+    546.3,
+    963.2
+   ],
+   "naMape": true,
+   "ulica": "Bratislavská 136",
+   "peso": {
+    "km": 3.1,
+    "min": 39
+   },
+   "bicykel": {
+    "km": 3.2,
+    "min": 14
+   },
+   "auto": {
+    "km": 3.4,
+    "min": 6
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n13482073304",
+   "overene": true
+  },
+  {
+   "id": "orlen",
+   "skupina": "pumpa",
+   "druh": "pumpa",
+   "nazov": "Orlen Express",
+   "lat": 48.581538,
+   "lon": 17.813542,
+   "bod": [
+    501.2,
+    1088.4
+   ],
+   "naMape": true,
+   "ulica": "Adama Trajana 3",
+   "peso": {
+    "km": 3.4,
+    "min": 43
+   },
+   "bicykel": {
+    "km": 3.6,
+    "min": 16
+   },
+   "auto": {
+    "km": 3.7,
+    "min": 7
+   },
+   "telefon": "+421 800 008 500",
+   "web": null,
+   "osm": "n12294717232",
+   "overene": false
+  },
+  {
+   "id": "nemocnica",
+   "skupina": "lekar",
+   "druh": "nemocnica",
+   "nazov": "Nemocnica Alexandra Wintera",
+   "lat": 48.588144,
+   "lon": 17.838112,
+   "bod": [
+    1445.7,
+    705.8
+   ],
+   "naMape": true,
+   "ulica": "Winterova 66",
+   "peso": {
+    "km": 1.6,
+    "min": 20
+   },
+   "bicykel": {
+    "km": 1.7,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n12303087918",
+   "overene": true
+  },
+  {
+   "id": "poliklinika",
+   "skupina": "lekar",
+   "druh": "poliklinika",
+   "nazov": "Poliklinika Piešťany",
+   "lat": 48.574412,
+   "lon": 17.813401,
+   "bod": [
+    495.8,
+    1501.3
+   ],
+   "naMape": true,
+   "ulica": "Rekreačná 2",
+   "peso": {
+    "km": 4.0,
+    "min": 50
+   },
+   "bicykel": {
+    "km": 4.1,
+    "min": 19
+   },
+   "auto": {
+    "km": 4.5,
+    "min": 9
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w58438367",
+   "overene": true
+  },
+  {
+   "id": "na-panvici",
+   "skupina": "jedlo",
+   "druh": "restauracia",
+   "nazov": "Na Panvici",
+   "lat": 48.577008,
+   "lon": 17.833216,
+   "bod": [
+    1257.5,
+    1350.9
+   ],
+   "naMape": true,
+   "ulica": "Cesta Janka Alexyho",
+   "peso": {
+    "km": 0,
+    "min": 1
+   },
+   "bicykel": null,
+   "auto": null,
+   "telefon": null,
+   "web": "https://napanvici.sk/",
+   "osm": "w781360735",
+   "overene": true,
+   "vKempe": true
+  },
+  {
+   "id": "central",
+   "skupina": "jedlo",
+   "druh": "restauracia",
+   "nazov": "Reštaurácia Centrál",
+   "lat": 48.588972,
+   "lon": 17.836459,
+   "bod": [
+    1382.1,
+    657.8
+   ],
+   "naMape": true,
+   "ulica": "Winterova 50",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 6
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n2381847766",
+   "overene": true
+  },
+  {
+   "id": "monalisa",
+   "skupina": "jedlo",
+   "druh": "zmrzlina",
+   "nazov": "Zmrzlina Monalisa",
+   "lat": 48.588896,
+   "lon": 17.834501,
+   "bod": [
+    1306.9,
+    662.2
+   ],
+   "naMape": true,
+   "ulica": "Námestie slobody 17",
+   "peso": {
+    "km": 1.7,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.0,
+    "min": 5
+   },
+   "telefon": "+421 918 936 420",
+   "web": "https://www.monalisa-zmrzlina.com/",
+   "osm": "n3669755091",
+   "overene": true,
+   "sezona": true
+  },
+  {
+   "id": "la-musica",
+   "skupina": "jedlo",
+   "druh": "restauracia",
+   "nazov": "La Musica",
+   "lat": 48.589217,
+   "lon": 17.83232,
+   "bod": [
+    1223.0,
+    643.6
+   ],
+   "naMape": true,
+   "ulica": "Teplická 39",
+   "peso": {
+    "km": 1.8,
+    "min": 23
+   },
+   "bicykel": {
+    "km": 1.9,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 5
+   },
+   "telefon": "+421 917 968 818",
+   "web": "https://www.la-musica.sk",
+   "osm": "n5447572810",
+   "overene": true
+  },
+  {
+   "id": "le-griffon",
+   "skupina": "jedlo",
+   "druh": "restauracia",
+   "nazov": "Le Griffon",
+   "lat": 48.589374,
+   "lon": 17.836522,
+   "bod": [
+    1384.6,
+    634.5
+   ],
+   "naMape": true,
+   "ulica": "Winterova 29",
+   "peso": {
+    "km": 1.8,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.2,
+    "min": 6
+   },
+   "telefon": "+421 33 774 19 03",
+   "web": "https://www.legriffon.sk/",
+   "osm": "n725243796",
+   "overene": true
+  },
+  {
+   "id": "mliecak",
+   "skupina": "jedlo",
+   "druh": "restauracia",
+   "nazov": "Mliečak",
+   "lat": 48.589081,
+   "lon": 17.83714,
+   "bod": [
+    1408.3,
+    651.5
+   ],
+   "naMape": true,
+   "ulica": "Winterova 31",
+   "peso": {
+    "km": 1.8,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.2,
+    "min": 6
+   },
+   "telefon": "+421 949 001 008",
+   "web": null,
+   "osm": "n441126517",
+   "overene": true
+  },
+  {
+   "id": "tri-grose",
+   "skupina": "jedlo",
+   "druh": "pizzeria",
+   "nazov": "Tri groše",
+   "lat": 48.563861,
+   "lon": 17.832494,
+   "bod": [
+    1229.7,
+    2112.5
+   ],
+   "naMape": true,
+   "ulica": "Ratnovce",
+   "peso": {
+    "km": 1.8,
+    "min": 23
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 8
+   },
+   "auto": {
+    "km": 2.3,
+    "min": 5
+   },
+   "telefon": "+421 915 520 939",
+   "web": null,
+   "osm": "n401247092",
+   "overene": true
+  },
+  {
+   "id": "concept-coffee",
+   "skupina": "jedlo",
+   "druh": "kaviaren",
+   "nazov": "Concept Coffee Roasters",
+   "lat": 48.590412,
+   "lon": 17.830607,
+   "bod": [
+    1157.2,
+    574.4
+   ],
+   "naMape": true,
+   "ulica": "Teplická 46",
+   "peso": {
+    "km": 2.0,
+    "min": 25
+   },
+   "bicykel": {
+    "km": 2.1,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.3,
+    "min": 5
+   },
+   "telefon": "+421 949 205 711",
+   "web": "https://www.conceptcoffee.sk",
+   "osm": "n12305095822",
+   "overene": true
+  },
+  {
+   "id": "ziwell",
+   "skupina": "jedlo",
+   "druh": "pivovar",
+   "nazov": "Piešťanský Pivovar Žiwell",
+   "lat": 48.574396,
+   "lon": 17.82508,
+   "bod": [
+    944.7,
+    1502.2
+   ],
+   "naMape": true,
+   "ulica": "Rekreačná 3",
+   "peso": {
+    "km": 2.9,
+    "min": 36
+   },
+   "bicykel": {
+    "km": 3.1,
+    "min": 14
+   },
+   "auto": {
+    "km": 3.4,
+    "min": 8
+   },
+   "telefon": "+421 949 409 900",
+   "web": "https://www.ziwell.sk/",
+   "osm": "n724457374",
+   "overene": true
+  },
+  {
+   "id": "heinola",
+   "skupina": "kupanie",
+   "druh": "sauna",
+   "nazov": "Sauna Centrum Heinola",
+   "lat": 48.571286,
+   "lon": 17.833191,
+   "bod": [
+    1256.5,
+    1682.3
+   ],
+   "naMape": true,
+   "ulica": "Odborárska 5",
+   "peso": {
+    "km": 0.9,
+    "min": 11
+   },
+   "bicykel": {
+    "km": 0.9,
+    "min": 5
+   },
+   "auto": {
+    "km": 0.7,
+    "min": 4
+   },
+   "telefon": "+421 915 555 656",
+   "web": null,
+   "osm": "n6453989037",
+   "overene": false
+  },
+  {
+   "id": "welialand",
+   "skupina": "kupanie",
+   "druh": "wellness",
+   "nazov": "Welialand Wellness",
+   "lat": 48.568753,
+   "lon": 17.82972,
+   "bod": [
+    1123.1,
+    1829.1
+   ],
+   "naMape": true,
+   "ulica": "Odborárska 15",
+   "peso": {
+    "km": 1.1,
+    "min": 13
+   },
+   "bicykel": {
+    "km": 1.0,
+    "min": 5
+   },
+   "auto": {
+    "km": 1.1,
+    "min": 5
+   },
+   "telefon": null,
+   "web": "https://www.welialand.sk/",
+   "osm": "n13127585451",
+   "overene": true
+  },
+  {
+   "id": "wakesoul-beach",
+   "skupina": "kupanie",
+   "druh": "plaz",
+   "nazov": "WakeSoul Beach",
+   "lat": 48.56443,
+   "lon": 17.82734,
+   "bod": [
+    1031.6,
+    2079.5
+   ],
+   "naMape": true,
+   "ulica": "Ratnovská zátoka",
+   "peso": {
+    "km": 1.5,
+    "min": 19
+   },
+   "bicykel": {
+    "km": 1.5,
+    "min": 7
+   },
+   "auto": {
+    "km": 2.7,
+    "min": 8
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n8996395616",
+   "overene": true,
+   "sezona": true
+  },
+  {
+   "id": "kupalisko-eva",
+   "skupina": "kupanie",
+   "druh": "kupalisko",
+   "nazov": "Kúpalisko Eva",
+   "lat": 48.589981,
+   "lon": 17.843741,
+   "bod": [
+    1662.0,
+    599.4
+   ],
+   "naMape": true,
+   "ulica": "Kúpeľný ostrov",
+   "peso": {
+    "km": 1.8,
+    "min": 22
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 8
+   },
+   "auto": {
+    "km": 2.4,
+    "min": 8
+   },
+   "telefon": "+421 33 775 24 06",
+   "web": null,
+   "osm": "w1125245400",
+   "overene": true,
+   "sezona": true
+  },
+  {
+   "id": "esplanade",
+   "skupina": "kupanie",
+   "druh": "wellness",
+   "nazov": "Vodný a saunový svet Esplanade",
+   "lat": 48.59045,
+   "lon": 17.84673,
+   "bod": [
+    1776.9,
+    572.2
+   ],
+   "naMape": true,
+   "ulica": "Kúpeľný ostrov",
+   "peso": {
+    "km": 2.1,
+    "min": 26
+   },
+   "bicykel": {
+    "km": 2.2,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.3,
+    "min": 7
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w54532073",
+   "overene": false
+  },
+  {
+   "id": "plavaren",
+   "skupina": "kupanie",
+   "druh": "bazen",
+   "nazov": "Plaváreň",
+   "lat": 48.576045,
+   "lon": 17.819453,
+   "bod": [
+    728.4,
+    1406.7
+   ],
+   "naMape": true,
+   "ulica": "Hlboká 47",
+   "peso": {
+    "km": 3.3,
+    "min": 41
+   },
+   "bicykel": {
+    "km": 3.5,
+    "min": 16
+   },
+   "auto": {
+    "km": 3.7,
+    "min": 8
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w1456289378",
+   "overene": true
+  },
+  {
+   "id": "strkova-plaz",
+   "skupina": "kupanie",
+   "druh": "plaz",
+   "nazov": "Štrková pláž",
+   "lat": 48.556671,
+   "lon": 17.816755,
+   "bod": [
+    624.7,
+    2528.9
+   ],
+   "naMape": true,
+   "ulica": null,
+   "peso": {
+    "km": 5.1,
+    "min": 64
+   },
+   "bicykel": {
+    "km": 5.2,
+    "min": 24
+   },
+   "auto": {
+    "km": 6.1,
+    "min": 16
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w871887571",
+   "overene": false,
+   "sezona": true
+  },
+  {
+   "id": "bikerentalpn",
+   "skupina": "pozicovna",
+   "druh": "pozicovna-bicyklov",
+   "nazov": "BikeRentalPN",
+   "lat": 48.587967,
+   "lon": 17.836617,
+   "bod": [
+    1388.2,
+    716.1
+   ],
+   "naMape": true,
+   "ulica": "Winterova 60",
+   "peso": {
+    "km": 1.6,
+    "min": 20
+   },
+   "bicykel": {
+    "km": 1.6,
+    "min": 8
+   },
+   "auto": {
+    "km": 2.0,
+    "min": 4
+   },
+   "telefon": "+421 915 270 556",
+   "web": null,
+   "osm": "n10316487040",
+   "overene": true
+  },
+  {
+   "id": "team-bike",
+   "skupina": "pozicovna",
+   "druh": "cykloservis",
+   "nazov": "Team Bike",
+   "lat": 48.586636,
+   "lon": 17.814697,
+   "bod": [
+    545.6,
+    793.1
+   ],
+   "naMape": true,
+   "ulica": "Bratislavská 114",
+   "peso": {
+    "km": 3.1,
+    "min": 38
+   },
+   "bicykel": {
+    "km": 3.1,
+    "min": 14
+   },
+   "auto": {
+    "km": 3.1,
+    "min": 6
+   },
+   "telefon": "+421 908 616 326",
+   "web": "http://teambike.sk/",
+   "osm": "n12297544899",
+   "overene": true
+  },
+  {
+   "id": "zastavka",
+   "skupina": "doprava",
+   "druh": "zastavka",
+   "nazov": "Banka, Sĺňava",
+   "lat": 48.576128,
+   "lon": 17.835085,
+   "bod": [
+    1329.3,
+    1401.8
+   ],
+   "naMape": true,
+   "ulica": null,
+   "peso": {
+    "km": 0.3,
+    "min": 3
+   },
+   "bicykel": {
+    "km": 0.3,
+    "min": 1
+   },
+   "auto": {
+    "km": 0.1,
+    "min": 1
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n441126490",
+   "overene": true
+  },
+  {
+   "id": "autobusova-stanica",
+   "skupina": "doprava",
+   "druh": "autobus",
+   "nazov": "Autobusová stanica Piešťany",
+   "lat": 48.596777,
+   "lon": 17.816339,
+   "bod": [
+    608.7,
+    205.7
+   ],
+   "naMape": true,
+   "ulica": "Dopravná",
+   "peso": {
+    "km": 3.4,
+    "min": 43
+   },
+   "bicykel": {
+    "km": 3.5,
+    "min": 16
+   },
+   "auto": {
+    "km": 3.7,
+    "min": 8
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w251491658",
+   "overene": true
+  },
+  {
+   "id": "zeleznicna-stanica",
+   "skupina": "doprava",
+   "druh": "vlak",
+   "nazov": "Železničná stanica Piešťany",
+   "lat": 48.596288,
+   "lon": 17.815239,
+   "bod": [
+    566.4,
+    234.0
+   ],
+   "naMape": true,
+   "ulica": "Dopravná",
+   "peso": {
+    "km": 3.4,
+    "min": 43
+   },
+   "bicykel": {
+    "km": 3.4,
+    "min": 16
+   },
+   "auto": {
+    "km": 3.7,
+    "min": 8
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w54976146",
+   "overene": true
+  },
+  {
+   "id": "ihrisko-zihadielko",
+   "skupina": "ine",
+   "druh": "ihrisko",
+   "nazov": "Detské ihrisko Žihadielko",
+   "lat": 48.5854,
+   "lon": 17.834708,
+   "bod": [
+    1314.8,
+    864.7
+   ],
+   "naMape": true,
+   "ulica": "Vážska",
+   "peso": {
+    "km": 1.5,
+    "min": 18
+   },
+   "bicykel": {
+    "km": 1.5,
+    "min": 7
+   },
+   "auto": {
+    "km": 1.5,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w49450719",
+   "overene": false
+  },
+  {
+   "id": "infocentrum",
+   "skupina": "ine",
+   "druh": "informacie",
+   "nazov": "Piešťanské informačné centrum",
+   "lat": 48.588699,
+   "lon": 17.837665,
+   "bod": [
+    1428.5,
+    673.6
+   ],
+   "naMape": true,
+   "ulica": "Pribinova 2",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.8,
+    "min": 9
+   },
+   "auto": {
+    "km": 2.1,
+    "min": 5
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w58419006",
+   "overene": true
+  },
+  {
+   "id": "dm",
+   "skupina": "ine",
+   "druh": "drogeria",
+   "nazov": "dm drogerie markt",
+   "lat": 48.588333,
+   "lon": 17.832964,
+   "bod": [
+    1247.8,
+    694.8
+   ],
+   "naMape": true,
+   "ulica": "Nitrianska 18",
+   "peso": {
+    "km": 1.7,
+    "min": 21
+   },
+   "bicykel": {
+    "km": 1.7,
+    "min": 9
+   },
+   "auto": {
+    "km": 1.9,
+    "min": 5
+   },
+   "telefon": "+421 33 326 05 20",
+   "web": "https://www.mojadm.sk/",
+   "osm": "n12672906512",
+   "overene": true
+  },
+  {
+   "id": "posta",
+   "skupina": "ine",
+   "druh": "posta",
+   "nazov": "Pošta Piešťany 1",
+   "lat": 48.590922,
+   "lon": 17.832597,
+   "bod": [
+    1233.7,
+    544.9
+   ],
+   "naMape": true,
+   "ulica": "Kukučínova 15",
+   "peso": {
+    "km": 2.1,
+    "min": 26
+   },
+   "bicykel": {
+    "km": 2.1,
+    "min": 10
+   },
+   "auto": {
+    "km": 2.3,
+    "min": 5
+   },
+   "telefon": "+421 33 762 12 11",
+   "web": "https://otvaraciehodiny.posta.sk/?n=piestany1",
+   "osm": "n724255958",
+   "overene": true
+  },
+  {
+   "id": "ihrisko-incucuna",
+   "skupina": "ine",
+   "druh": "ihrisko",
+   "nazov": "Detské ihrisko Inčučuna",
+   "lat": 48.593347,
+   "lon": 17.827255,
+   "bod": [
+    1028.3,
+    404.4
+   ],
+   "naMape": true,
+   "ulica": "Potočná",
+   "peso": {
+    "km": 2.5,
+    "min": 31
+   },
+   "bicykel": {
+    "km": 2.6,
+    "min": 12
+   },
+   "auto": {
+    "km": 2.8,
+    "min": 6
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "w333749794",
+   "overene": true
+  },
+  {
+   "id": "veterinar",
+   "skupina": "ine",
+   "druh": "veterinar",
+   "nazov": "Veterinárna klinika Zverland",
+   "lat": 48.594039,
+   "lon": 17.829632,
+   "bod": [
+    1119.7,
+    364.3
+   ],
+   "naMape": true,
+   "ulica": "Radlinského 37",
+   "peso": {
+    "km": 2.5,
+    "min": 32
+   },
+   "bicykel": {
+    "km": 2.6,
+    "min": 12
+   },
+   "auto": {
+    "km": 2.8,
+    "min": 6
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n12469716413",
+   "overene": true
+  },
+  {
+   "id": "cistiaren",
+   "skupina": "ine",
+   "druh": "cistiaren",
+   "nazov": "Moja Čistiareň",
+   "lat": 48.595567,
+   "lon": 17.818836,
+   "bod": [
+    704.7,
+    275.8
+   ],
+   "naMape": true,
+   "ulica": "Staničná 36",
+   "peso": {
+    "km": 3.1,
+    "min": 39
+   },
+   "bicykel": {
+    "km": 3.2,
+    "min": 14
+   },
+   "auto": {
+    "km": 3.4,
+    "min": 7
+   },
+   "telefon": null,
+   "web": null,
+   "osm": "n692992971",
+   "overene": false
+  }
+ ]
+}

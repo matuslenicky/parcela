@@ -1,0 +1,343 @@
+{
+ "meta": {
+  "titul": "Camping Pullmann Piešťany, kemp pri Váhu",
+  "popis": "Rodinný kemp pri Váhu a cyklotrase okolo Sĺňavy, dvadsať minút pešo od centra Piešťan. Pozrite si kemp na fotkách a na mape a čo robiť v okolí.",
+  "okolie": [
+   "Čo robiť v okolí Piešťan, sprievodca z kempu",
+   "Cyklotrasy, túry, hrady, kúpaliská aj obchody a lekárne okolo kempu Pullmann v Piešťanoch, so vzdialenosťou a trasou do telefónu."
+  ],
+  "novinky": [
+   "Novinky z kempu Pullmann Piešťany",
+   "Čo je nové v kempe a v reštaurácii Na Panvici, víkendy s programom."
+  ],
+  "ceny": [
+   "Cenník a pravidlá, Camping Pullmann Piešťany",
+   "Ceny parciel, osôb, elektriny, chatky a izieb, príchod a odchod a ubytovací poriadok kempu."
+  ]
+ },
+ "ukazka": "Ukážka nového webu od {k}, nie oficiálna stránka.",
+ "skok": "Preskočiť na obsah",
+ "menu": {
+  "kemp": "Kemp",
+  "okolie": "Okolie",
+  "ubytovanie": "Ubytovanie",
+  "restauracia": "Reštaurácia",
+  "novinky": "Novinky",
+  "kontakt": "Kontakt",
+  "rezervacia": "Rezervácia",
+  "ceny": "Ceny a pravidlá",
+  "galeria": "Fotky",
+  "menu": "Menu",
+  "zavriet": "Zavrieť",
+  "jazyk": "Jazyk",
+  "domov": "Úvod"
+ },
+ "sceny": {
+  "pas": "Prechádzka kempom",
+  "kde": "Kde to je",
+  "uvod": [
+   "Kemp pri Váhu, kúsok od Piešťan",
+   "Rodinný kemp pod stromami medzi riekou a lesoparkom. Cyklotrasa vedie hneď vedľa a do centra je to asi dvadsať minút pešo.",
+   "Vitajte"
+  ],
+  "stany": [
+   "Lúka pod topoľmi",
+   "Tu sa stanuje. Kde presne si stan postavíte, vám ukáže recepcia pri príchode.",
+   "Stany"
+  ],
+  "bazen": [
+   "Dva bazény",
+   "Jeden jedenásťmetrový a jeden detský. V hlavnej sezóne sú otvorené od 9:00 do 19:00, len pre hostí kempu.",
+   "Bazény"
+  ],
+  "vecer": [
+   "Večer Na Panvici",
+   "Drevená reštaurácia stojí priamo v kempe. Griluje hamburgery a rebierka, varí cestoviny a čapuje pivo.",
+   "Reštaurácia"
+  ],
+  "kino": [
+   "Kino pri bazéne",
+   "Premietanie pre deti, keď sa zotmie.",
+   "Kino"
+  ],
+  "cyklo": [
+   "Cyklotrasa hneď vedľa",
+   "Z kempu sa na ňu ide medzi reštauráciou a pergolou. Okruh okolo jazera Sĺňava má dvanásť kilometrov po rovine.",
+   "Cyklotrasa"
+  ],
+  "potok": [
+   "Potok cez stred kempu",
+   "Delí kemp na dve strany a spájajú ich tri mostíky.",
+   "Potok"
+  ],
+  "chatka": [
+   "Chatka pod lipami",
+   "Pre dvoch, s vlastnou sprchou, klimatizáciou a terasou.",
+   "Chatka"
+  ],
+  "zhora": [
+   "Celý kemp z dronu",
+   "Vľavo dole bazén a reštaurácia, vľavo hore parcely za potokom. Váh tečie hneď za stromami v popredí.",
+   "Zhora"
+  ]
+ },
+ "novinky": {
+  "nadpis": "Novinky z kempu",
+  "vsetky": "Všetky novinky",
+  "cele": "Čítať celé",
+  "prazdne": "Zatiaľ tu nič nie je.",
+  "text": "Čo je nové v kempe a v reštaurácii Na Panvici.",
+  "instagram": "Pozrieť na Instagrame",
+  "program": "Víkendy s programom",
+  "zvacsit": "Zväčšiť fotku"
+ },
+ "kemp": {
+  "nadpis": "Čo nájdete v kempe",
+  "text": "Ťuknite na ikonu.",
+  "dalsie": "Ďalšie miesto",
+  "predosle": "Predošlé miesto",
+  "zavriet": "Zavrieť",
+  "trasa": "cyklotrasa",
+  "miesta": {
+   "recepcia": [
+    "Recepcia",
+    "Denne 8:00 – 20:00. Tu sa prihlásite, požičiate si bicykel, hry aj lopty a dostanete mapu okolia."
+   ],
+   "sprchy": [
+    "Sprchy a WC",
+    "Teplá voda je v cene pobytu."
+   ],
+   "kuchyna": [
+    "Kuchyňa",
+    "Chladnička, mikrovlnka, indukcia, kanvica a základný riad."
+   ],
+   "kuchynka": [
+    "Vonkajšia kuchynka",
+    "Dve umývadlá na riad pod strechou."
+   ],
+   "restauracia": [
+    "Reštaurácia Na Panvici",
+    "Gril, cestoviny, pivo a veľká terasa."
+   ],
+   "bazen": [
+    "Bazény",
+    "Jeden jedenásťmetrový a jeden detský. V hlavnej sezóne 9:00 – 19:00, deti idú do vody s dospelým."
+   ],
+   "ihrisko": [
+    "Detské ihrisko",
+    "Domček so šmykľavkou, hojdačky a pieskovisko. Otvorené do 22:00."
+   ],
+   "trampoliny": [
+    "Trampolíny",
+    "Stoja pri ubytovni. Vedľa rastú lesné jahody pre deti."
+   ],
+   "sport": [
+    "Petang, stolný tenis, workout",
+    "Otvorené do 22:00. Rakety, lopty a gule požičia recepcia zadarmo."
+   ],
+   "ohnisko": [
+    "Ohnisko",
+    "Jediné miesto v kempe, kde sa smie zakladať oheň."
+   ],
+   "zahrada": [
+    "Bylinková záhrada",
+    "Bylinky sú pre hostí, lavičky na oddych tiež."
+   ],
+   "servis": [
+    "Voda a výlevka",
+    "Pitná voda, výlevka šedej vody a chemického WC. Všetko je v cene."
+   ],
+   "vtaky": [
+    "Andulky a papagáje",
+    "Bývajú vo voliére pri ceste. V kempe sú aj sliepky."
+   ],
+   "chatka": [
+    "Chatka pod lipami",
+    "Pre dvoch, s vlastnou kúpeľňou, klimatizáciou a terasou."
+   ],
+   "ubytovna": [
+    "Ubytovňa",
+    "Deväť izieb s dvomi až štyrmi lôžkami. Otvorená od mája do septembra."
+   ],
+   "potok": [
+    "Potok",
+    "Tečie stredom kempu. Niekedy po ňom priplávajú aj labute."
+   ],
+   "cyklo": [
+    "Východ na cyklotrasu",
+    "Medzi reštauráciou a pergolou hore na hrádzu. Vľavo je to k jazeru Sĺňava, vpravo do Piešťan."
+   ],
+   "vjazd": [
+    "Vjazd do kempu",
+    "V kempe sa jazdí najviac 10 km/h."
+   ]
+  }
+ },
+ "okolie": {
+  "nadpis": "Čo robiť v okolí",
+  "text": "Vyberte, na čo máte chuť. Každý tip má trasu, ktorú si otvoríte v telefóne.",
+  "vsetky": "Celý sprievodca okolím",
+  "kdesme": "Kde to je?",
+  "f": {
+   "naj": "Naše tipy",
+   "bicykel": "Na bicykli",
+   "pesi": "Pešo a túry",
+   "deti": "S deťmi",
+   "voda": "Voda a kúpele",
+   "dazd": "Keď prší",
+   "hrady": "Hrady",
+   "jedlo": "Jedlo a káva",
+   "sluzby": "Obchody a služby"
+  },
+  "autom": "Autom",
+  "bicyklom": "Na bicykli",
+  "peso": "Pešo",
+  "trasa": "Trasa",
+  "viac": "Viac",
+  "km": "km",
+  "h": "h",
+  "min": "min",
+  "okruh": "okruh",
+  "tamspat": "tam a späť",
+  "prikempe": "pri kempe",
+  "dalsie": "Ukázať ďalšie",
+  "zdroj": "Mapa z údajov © prispievatelia OpenStreetMap (ODbL)",
+  "priblizit": "Priblížiť",
+  "oddialit": "Oddialiť",
+  "celok": "Celá mapa",
+  "textcely": "Výlety, túry, kúpanie aj obchody a lekárne. Pri každom mieste je vzdialenosť z kempu a trasa, ktorú si otvoríte v telefóne.",
+  "sk": {
+   "potraviny": "Potraviny",
+   "lekaren": "Lekárne",
+   "bankomat": "Bankomaty",
+   "pumpa": "Čerpacie stanice",
+   "lekar": "Lekár",
+   "jedlo": "Jedlo a káva",
+   "kupanie": "Kúpanie",
+   "doprava": "Vlak, autobus, parkovanie",
+   "pozicovna": "Požičovne a servis",
+   "ine": "Ďalšie služby"
+  },
+  "web": "Webová stránka",
+  "vmeste": "Kúpanie blízko kempu",
+  "vlete": "len v lete",
+  "tiesen": "Tiesňové volanie 112, záchranná služba 155"
+ },
+ "uby": {
+  "nadpis": "Kde budete bývať",
+  "noc": "za noc",
+  "lozko": "za lôžko a noc",
+  "od": "od",
+  "pod": "Ceny sú z cenníka 2026. K miestu v kempe sa pripočítajú osoby, elektrina a daň z ubytovania.",
+  "cennik": "Celý cenník",
+  "volne": "Pozrieť voľné miesta",
+  "m": [
+   "Parcela M",
+   "Asi 75 m² s elektrinou. Pre stan s autom, karavan alebo obytné auto."
+  ],
+  "l": [
+   "Parcely L a XL",
+   "Elektrina, pitná voda a odtok priamo na parcele. L má 7,5 × 12 m, XL 10 × 12 m."
+  ],
+  "v": [
+   "Voľné státie a stany",
+   "Lúka bez čísel, miesto vám ukáže recepcia. Elektrinu si môžete pripojiť."
+  ],
+  "ch": [
+   "Chatka pod lipami",
+   "Pre dvoch. Manželská posteľ, sprcha a WC, chladnička, klimatizácia a terasa."
+  ],
+  "u": [
+   "Izby v ubytovni",
+   "Dve, tri alebo štyri lôžka. Sprchy, WC a kuchynka sú spoločné, otvorené od mája do septembra."
+  ]
+ },
+ "rest": {
+  "nadpis": "Reštaurácia Na Panvici",
+  "text": "Drevená reštaurácia s terasou stojí v kempe hneď pri cyklotrase. Griluje hamburgery a rebierka, varí cestoviny a rizotá, k pivu pečie koleno. Od jesene do jari má víkendy s témou.",
+  "listok": "Jedálny lístok",
+  "stol": "Rezervovať stôl"
+ },
+ "pribeh": {
+  "nadpis": "Rodinný kemp, už druhá generácia",
+  "text": [
+   "Začali sme v roku 1990 v úplne iných podmienkach. Kemp bol plný podnikových chát a stanov, do ktorých sa chodili rekreovať zamestnanci firiem zo všetkých kútov Československa.",
+   "Odvtedy každú zimu využívame na zveľaďovanie. V roku 2019 sme zbúrali bufet a na jeho mieste postavili drevenú reštauráciu, v roku 2021 pribudli petang, workout a vonkajšia kuchynka. Túto zimu sadíme platany a meníme osvetlenie."
+  ],
+  "f1": "Kemp kedysi, fotka z nášho archívu",
+  "f2": "Sme tu pre vás"
+ },
+ "galeria": {
+  "nadpis": "Fotky z kempu",
+  "vsetky": "Všetky fotky",
+  "dalsia": "Ďalšia fotka",
+  "predosla": "Predošlá fotka"
+ },
+ "otazky": {
+  "nadpis": "Dobré vedieť",
+  "vsetky": "Ceny a pravidlá",
+  "zoznam": [
+   [
+    "Od kedy môžem prísť a dokedy musím odísť?",
+    "Na parcelu prídete od 13:00 do 20:00 a odchádzate do 12:00. Do chatky a izieb od 14:00 do 20:00, odchod je do 10:00."
+   ],
+   [
+    "Čo ak prídem po 18:00?",
+    "Dajte nám to vedieť vopred, telefonicky alebo e-mailom. Bez ohlásenia držíme rezerváciu len do 18:00. Recepcia je otvorená do 20:00."
+   ],
+   [
+    "Môžem si vziať psa?",
+    "Áno, za 3 € na noc. Pes musí byť stále na vôdzke alebo v ohrádke na parcele a nesmie do budov, teda ani do izieb a spŕch."
+   ],
+   [
+    "Je na parcele elektrina a voda?",
+    "Elektrina je pri všetkých parcelách aj na voľnom státí. Vodu a odtok šedej vody priamo na mieste majú parcely L a XL, pre ostatných je servisné miesto."
+   ],
+   [
+    "Kedy a ako sa platí?",
+    "Parcelu zaplatíte v kempe pri príchode, cez internet nič neplatíte."
+   ],
+   [
+    "Dá sa prísť len na jednu noc?",
+    "Áno, okrem víkendov v hlavnej sezóne a víkendov s programom. Na tie rezerváciu na jednu noc neprijímame."
+   ]
+  ]
+ },
+ "kontakt": {
+  "nadpis": "Ako sa k nám dostanete",
+  "nudza": "Núdzové číslo do kempu",
+  "navigovat": "Navigovať v Google Mapách",
+  "autom": "Autom",
+  "autom_t": "Z diaľnice D1 zíďte v Piešťanoch a choďte rovno cez mesto až za most cez Váh. Tam odbočte doprava na Hlohovec, kemp je asi po kilometri.",
+  "vlak": "Vlakom a na bicykli",
+  "vlak_t": "Od železničnej stanice je to do kempu 3,3 km. Na bicykli prídete po cyklotrase okolo Sĺňavy až k reštaurácii.",
+  "hodiny": "Hodiny"
+ },
+ "pata": {
+  "od": "Camping Pullmann, rodinný kemp od roku 1990",
+  "sprava": "Správa webu",
+  "zdroje": "Zdroje fotiek a máp",
+  "zdroje_mapa": "Mapy: údaje © prispievatelia <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> (ODbL). Výšky: Terrain Tiles, vytvorené s použitím údajov a informácií Copernicus financovaných Európskou úniou (vrstvy EU-DEM). Fotky kempu a reštaurácie: Camping Pullmann. Fotky výletov:"
+ },
+ "ceny": {
+  "nadpis": "Ceny a pravidlá",
+  "text": "Cenník platí od {d}, ceny sú za jednu noc.",
+  "polozka": "Položka",
+  "cena": "Cena",
+  "mimo": "Mimo leta",
+  "dph": "Uvedené ceny sú vrátane 5 % DPH a sú platné na 1 noc.",
+  "vcene": "V cene pobytu",
+  "vcene_z": [
+   "Sprchy s teplou vodou a WC",
+   "Kuchyňa s vybavením",
+   "Bazény v hlavnej sezóne",
+   "Workout, stolný tenis a petang",
+   "Ohnisko",
+   "Wifi",
+   "Pitná voda, výlevka šedej vody a chemického WC",
+   "Umývanie riadu vonku",
+   "Požičanie hier a športových doplnkov"
+  ],
+  "poriadok": "Ubytovací a prevádzkový poriadok"
+ }
+}
