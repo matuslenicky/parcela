@@ -1191,8 +1191,8 @@ var I18N = /*I18N_DATA*/null;   // preklady EN/DE/PL/CS: kľúč je slovenský t
     else w.push(['tent', /pre stredný stan/.test(t) ? L('Skoro štvorcová, najlepšia pre stredný stan') : /veľký stan/.test(t) ? L('Zmestí sa aj veľký stan s predsieňou') : L('Dosť miesta pre {co}', { co: needWord() })]);
     var s = shadeSay(p); if (s) w.push(['sun', s]);
     if (state.sort === 'road' || (i.road >= 60 && !state.kids)) w.push(['road', i.road >= 60 ? L('Ďalej od hlavnej cesty') : L('Od hlavnej cesty {m}', { m: mTxt(Math.round(i.road / 10) * 10) })]);
-    if (i.wc) w.push(['shower', L('K sprchám {m}', { m: mTxt(i.wc) })]);
     if (i.play && (state.kids || state.sort === 'play')) w.push(['play', L('K ihrisku {m}', { m: mTxt(i.play) })]);
+    if (i.wc) w.push(['shower', L('K sprchám {m}', { m: mTxt(i.wc) })]);
     return w;
   }
   function thumb(p, cls) { return '<img class="' + cls + '" src="fotky/n/' + esc(p.id.toLowerCase()) + '.webp" width="480" height="360" alt="" loading="lazy" decoding="async">'; }
