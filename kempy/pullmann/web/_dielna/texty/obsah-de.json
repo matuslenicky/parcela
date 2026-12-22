@@ -1,5 +1,15 @@
 {
  "oznam": "Die Tore des Platzes sind über den Winter geschlossen, wir bereiten die Saison 2027 vor.",
+ "vety": [
+  [
+   "Sezóna sa začína, kemp je otvorený. Tešíme sa na vás.",
+   "Die Saison beginnt, der Platz ist geöffnet. Wir freuen uns auf Sie."
+  ],
+  [
+   "Tento víkend máme kemp plný, voľné miesta sú od nedele.",
+   "Dieses Wochenende ist der Platz ausgebucht, freie Stellplätze gibt es ab Sonntag."
+  ]
+ ],
  "novinky": {
   "platany-a-lampy": {
    "nadpis": "Neue Platanen und neue Beleuchtung",

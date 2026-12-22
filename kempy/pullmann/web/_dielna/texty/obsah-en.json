@@ -1,5 +1,15 @@
 {
  "oznam": "The campsite gates are closed for the winter, we are getting ready for the 2027 season.",
+ "vety": [
+  [
+   "Sezóna sa začína, kemp je otvorený. Tešíme sa na vás.",
+   "The season is starting and the campsite is open. We look forward to seeing you."
+  ],
+  [
+   "Tento víkend máme kemp plný, voľné miesta sú od nedele.",
+   "The campsite is full this weekend, pitches are available from Sunday."
+  ]
+ ],
  "novinky": {
   "platany-a-lampy": {
    "nadpis": "New plane trees and new lighting",

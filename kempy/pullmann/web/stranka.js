@@ -51,9 +51,9 @@ if (planO) {
 }
 
 /* ---- fotky na celú obrazovku ---- */
-const fotka = (f) => /^(blob|data|https?):/.test(f) ? f : C + 'fotky/' + f + '.webp'; let galeria = null, zoz = [], fi = 0, dlg = null;
+const fotka = (f) => /^(blob|data|https?):/.test(f) ? f : C + 'fotky/' + f + '.webp'; let galeria = null, zoz = [], fi = 0, dlg = null, popisy = JSON.parse($('#t-bloky')?.textContent || '{}').galeria?.popisy || {};
 const nacitajGal = async () => galeria ||= (await (await fetch(C + 'data/obsah.json')).json()).galeria;
-const krokF = (o) => { fi = (fi + o + zoz.length) % zoz.length; const im = $('img', dlg); im.src = fotka(zoz[fi]); dlg.classList.toggle('jedna', zoz.length < 2); const po = (JSON.parse($('#t-bloky')?.textContent || '{}').galeria?.popisy || {})[zoz[fi]] || ''; im.alt = po; $('output', dlg).textContent = [po, zoz.length > 1 ? (fi + 1) + ' / ' + zoz.length : ''].filter(Boolean).join(' · '); if (zoz.length > 1) for (const p of [1, -1]) new Image().src = fotka(zoz[(fi + p + zoz.length) % zoz.length]); };
+const krokF = (o) => { fi = (fi + o + zoz.length) % zoz.length; const im = $('img', dlg); im.src = fotka(zoz[fi]); dlg.classList.toggle('jedna', zoz.length < 2); const po = popisy[zoz[fi]] || ''; im.alt = po; $('output', dlg).textContent = [po, zoz.length > 1 ? (fi + 1) + ' / ' + zoz.length : ''].filter(Boolean).join(' · '); if (zoz.length > 1) for (const p of [1, -1]) new Image().src = fotka(zoz[(fi + p + zoz.length) % zoz.length]); };
 function otvorF(z, n) {
   if (!dlg) { const X = JSON.parse($('#t-bloky')?.textContent || '{}').galeria || {}; dlg = D.createElement('dialog'); dlg.className = 'lb'; dlg.innerHTML = `<figure><img alt=""></figure><button type="button" class="kr p">${zn('vlavo')}</button><button type="button" class="kr d">${zn('vpravo')}</button><output></output><button type="button" class="kr x" autofocus>${zn('krizik')}</button>`; for (const [k, t] of [['p', X.predosla], ['d', X.dalsia], ['x', X.zavriet]]) $('.kr.' + k, dlg).setAttribute('aria-label', t || ''); D.body.append(dlg);
     dlg.addEventListener('click', (e) => { if (e.target.closest('.p')) krokF(-1); else if (e.target.closest('.d')) krokF(1); else if (e.target.closest('.x') || e.target.tagName === 'FIGURE') dlg.close(); }); dlg.addEventListener('keydown', (e) => { const o = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (o) krokF(o); }); let sx = 0; dlg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true }); dlg.addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 46) krokF(d < 0 ? 1 : -1); }, { passive: true }); }
@@ -63,12 +63,12 @@ D.addEventListener('click', async (e) => { const a = e.target.closest('[data-gal
 
 /* ---- zmeny zo správy webu (ukážka: len v tomto prehliadači) ---- */
 if (localStorage.getItem('pullmann-web-obsah')) Promise.all([import('./obsah.js'), import('./bloky.js')]).then(async ([o, b]) => {
-  const X = await o.nacitaj(C), J = H.lang, T = JSON.parse($('#t-bloky')?.textContent || '{}'), blok = (k, html) => $$(`[data-blok="${k}"]`).forEach((e) => { e.innerHTML = html(e); }), text = (q, s) => $$(q).forEach((e) => { e.textContent = s; });
+  const J = H.lang, X = await o.nacitaj(C, { jazyk: J }), T = JSON.parse($('#t-bloky')?.textContent || '{}'), blok = (k, html) => $$(`[data-blok="${k}"]`).forEach((e) => { e.innerHTML = html(e); }), text = (q, s) => $$(q).forEach((e) => { e.textContent = s; });
   $$('[data-blok="oznam"]').forEach((e) => { e.hidden = !X.oznam.zobrazit; $('p span', e).textContent = X.oznam.text; }); blok('novinky', () => X.novinky.slice(0, 3).map((n, i) => b.novinka(n, { c: C, l: L, jazyk: J, prva: !i })).join('')); blok('novinky-vsetky', () => X.novinky.map((n) => b.novinkaCela(n, { c: C, jazyk: J, t: T.novinky || {} })).join(''));
   blok('hodiny', (e) => b.hodiny(e.closest('#kontakt') ? X.hodiny.filter((q) => !/^(prichod|odchod|izby)$/.test(q.id)) : X.hodiny)); const rec = X.hodiny.find((q) => q.id === 'recepcia'); if (rec) text('[data-hod="recepcia"]', rec.n + ', ' + rec.h);
   blok('cennik', () => b.cennik(X.cennik, T.ceny || {}, J)); $$('[data-cena]').forEach((e) => { e.textContent = b.cenaZ(X.cennik, e.dataset.cena, J); }); if (T.ceny?.text) text('[data-platny]', T.ceny.text.replace('{d}', b.datum(X.cennik.platny, J)));
-  blok('program', () => b.program(X.program)); text('[data-rok]', X.program.rok); text('[data-dalej]', X.program.dalej || ''); galeria = X.galeria; text('[data-pocet]', X.galeria.length);
-  $$('.gal a').forEach((a, i) => { const f = X.galeria[i]; a.hidden = !f; if (f) $('img', a).src = b.foto(f, C, 1); }); if (location.hash.length > 1) D.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  blok('program', () => b.program(X.program)); text('[data-rok]', X.program.rok); text('[data-dalej]', X.program.dalej || ''); galeria = X.galeria; popisy = X.popisy; text('[data-pocet]', X.galeria.length);
+  $$('.gal a').forEach((a, i) => { const f = X.galeria[i]; a.hidden = !f; if (f) { const im = $('img', a); im.src = b.foto(f, C, 1); im.alt = popisy[f] || T.galeria?.nazov || ''; } }); if (location.hash.length > 1) D.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 });
 
 /* ---- okolie ---- */

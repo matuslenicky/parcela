@@ -1,5 +1,15 @@
 {
  "oznam": "Brány kempu jsou přes zimu zavřené, připravujeme sezónu 2027.",
+ "vety": [
+  [
+   "Sezóna sa začína, kemp je otvorený. Tešíme sa na vás.",
+   "Sezóna začíná, kemp je otevřený. Těšíme se na vás."
+  ],
+  [
+   "Tento víkend máme kemp plný, voľné miesta sú od nedele.",
+   "Tento víkend máme kemp plný, volná místa jsou od neděle."
+  ]
+ ],
  "novinky": {
   "platany-a-lampy": {
    "nadpis": "Nové platany a nové osvětlení",

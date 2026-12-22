@@ -1,7 +1,7 @@
 // Postaví stránky webu kempu z textov (texty/<jazyk>.json) a obsahu (data/obsah.json).
 //   node kempy/pullmann/web/_dielna/postav.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { h, zn, datum, novinka, novinkaCela, vylet, cennik, hodiny, program, cenaZ } from '../bloky.js';
+import { h, zn, datum, novinka, novinkaCela, vylet, cennik, hodiny, program, cenaZ, preloz } from '../bloky.js';
 const TU = path.dirname(fileURLToPath(import.meta.url)), WEB = path.join(TU, '..'), cit = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const Z = cit(path.join(TU, 'znaky.json')), O = cit(path.join(WEB, 'data/obsah.json')), ROZ = cit(path.join(TU, 'fotky-rozmery.json')), OK = cit(path.join(WEB, 'data/okolie.json')), VER = Date.now().toString(36);
 const JAZYKY = { sk: 'Slovensky', cs: 'Česky', en: 'English', de: 'Deutsch', pl: 'Polski' }, HOTOVE = Object.keys(JAZYKY).filter((j) => fs.existsSync(path.join(TU, 'texty', j + '.json')));
@@ -49,7 +49,7 @@ ${uvodna ? `<link rel="preload" as="image" type="image/avif" media="(max-width: 
 ${telo}
 </main>
 <footer class="pata"><div class="ob"><img src="${c}obr/logo-svetle.webp" alt="Camping Pullmann Piešťany" width="560" height="254" loading="lazy"><nav aria-label="${h(t.pata.od)}"><a href="${l || './'}okolie/">${t.menu.okolie}</a><a href="${l || './'}novinky/">${t.menu.novinky}</a><a href="${l || './'}ceny/">${t.menu.ceny}</a><a href="${c}../?lang=${j}">${t.menu.rezervacia}</a><a href="https://www.facebook.com/profile.php?id=100063673112153" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/campingpullmannpiestany/" target="_blank" rel="noopener">Instagram</a>${fs.existsSync(path.join(WEB, 'sprava/index.html')) && !process.argv.includes('--bez-spravy') ? `<a href="${c}sprava/">${t.pata.sprava}</a>` : ''}</nav><p><span>${t.pata.od}</span><a href="${l || './'}okolie/#zdroje">${t.pata.zdroje}</a></p></div></footer>
-<script type="application/json" id="t-bloky">${JSON.stringify({ novinky: { instagram: t.novinky.instagram, zvacsit: t.novinky.zvacsit }, galeria: { predosla: t.galeria.predosla, dalsia: t.galeria.dalsia, zavriet: t.menu.zavriet, popisy: uvodna ? Object.fromEntries(Object.keys(O.popisy).map((n) => [n, nbsp(popisFoto(j, n))])) : {} }, ceny: { polozka: t.ceny.polozka, cena: t.ceny.cena, mimo: t.ceny.mimo, text: t.ceny.text } })}</script>
+<script type="application/json" id="t-bloky">${JSON.stringify({ novinky: { instagram: t.novinky.instagram, zvacsit: t.novinky.zvacsit }, galeria: { nazov: t.galeria.nadpis, predosla: t.galeria.predosla, dalsia: t.galeria.dalsia, zavriet: t.menu.zavriet, popisy: uvodna ? Object.fromEntries(Object.keys(O.popisy).map((n) => [n, nbsp(popisFoto(j, n))])) : {} }, ceny: { polozka: t.ceny.polozka, cena: t.ceny.cena, mimo: t.ceny.mimo, text: t.ceny.text } })}</script>
 @@ZNAKY@@
 </body>
 </html>`;
@@ -115,17 +115,15 @@ const TX = {}; function vyletText(j, id) { TX[j] ||= cit(path.join(WEB, 'txt', '
 const PREK = {}; const prek = (j) => PREK[j] ||= fs.existsSync(path.join(TU, 'texty', 'obsah-' + j + '.json')) ? cit(path.join(TU, 'texty', 'obsah-' + j + '.json')) : {};
 const popisFoto = (j, n) => (j !== 'sk' && prek(j).popisy?.[n]) || O.popisy[n] || '';
 const vJazyku = (j, k, sk) => (j !== 'sk' && prek(j)[k]) || sk, novText = (j, n) => (j !== 'sk' && prek(j).novinky?.[n.id]) || {};
-/** obsah z data/obsah.json v jazyku stránky; čo preklad nemá, ostane po slovensky */
-function obsah(j) {
-  if (j === 'sk') return O; const P = prek(j), c = P.cennik || {}; return { ...O, hodiny: O.hodiny.map((q) => ({ ...q, ...(P.hodiny?.[q.id] || {}) })), poriadok: P.poriadok || O.poriadok, program: { ...O.program, akcie: P.program || O.program.akcie },
-    cennik: { ...O.cennik, leto: c.leto || O.cennik.leto, skupiny: O.cennik.skupiny.map((s, i) => ({ nazov: c.skupiny?.[i] || s.nazov, polozky: s.polozky.map((p) => ({ ...p, ...(c.polozky?.[p.id] || {}) })), pozn: s.pozn.map((q, k) => c.pozn?.[k] || q) })) } };
-}
+/** obsah z data/obsah.json v jazyku stránky; čo preklad nemá, ostane po slovensky. Tie isté preklady dostane aj prehliadač, aby zmena zo správy neprepla celú stránku do slovenčiny. */
+const obsah = (j) => (j === 'sk' ? O : preloz(O, O, prek(j), j));
 const zapis = (p, s) => { const f = path.join(WEB, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); console.log(p, Math.round(s.length / 1024) + ' kB'); };
 for (const j of HOTOVE) {
   const t = ciel(cit(path.join(TU, 'texty', j + '.json'))), p = j === 'sk' ? '' : j + '/', c0 = j === 'sk' ? '' : '../';
   zapis(p + 'index.html', stranka({ j, t, c: c0, subor: 'index.html', titul: t.meta.titul, popis: t.meta.popis, telo: domov(j, t, c0), uvodna: true, znaky: ['krizik', 'vlavo', 'vpravo', 'plus', 'minus', 'celok', 'auto', 'bicykel', 'chodec', 'pesi', 'stan', 'hrad', 'plavec', 'vlny', 'muzeum', 'jaskyna', 'strom', 'balon', 'mesto', 'kostol', 'pamiatka', 'lod', 'jedlo', 'vyhlad', 'kosik', 'lekaren', 'karta', 'pumpa', 'lekar', 'vlak', 'bod', 'hory', 'sipka', 'zdielat', 'stiahnut', 'web', 'kava', 'zmrzlina', 'pivo', 'autobus', 'posta', 'labka', 'prat', 'info', 'kluc', 'parkovisko', 'chlieb', 'stanok', 'pizza', 'kupele', 'bazen'] }));
   const c1 = c0 + '../', IK = ['krizik', 'vlavo', 'vpravo', 'plus', 'minus', 'celok', 'auto', 'bicykel', 'chodec', 'pesi', 'stan', 'hrad', 'plavec', 'vlny', 'muzeum', 'jaskyna', 'strom', 'balon', 'mesto', 'kostol', 'pamiatka', 'lod', 'jedlo', 'vyhlad', 'kosik', 'lekaren', 'karta', 'pumpa', 'lekar', 'vlak', 'bod', 'hory', 'sipka', 'zdielat', 'stiahnut', 'web', 'kava', 'zmrzlina', 'pivo', 'autobus', 'posta', 'labka', 'prat', 'info', 'kluc', 'parkovisko', 'chlieb', 'stanok', 'pizza', 'kupele', 'bazen'];
   for (const [n, f, zn2] of [['okolie', okolie, IK], ['novinky', novinky, ['web', 'krizik', 'vlavo', 'vpravo']], ['ceny', ceny, []]]) zapis(p + n + '/index.html', stranka({ j, t, c: c1, subor: n + '/index.html', titul: t.meta[n][0], popis: t.meta[n][1], trieda: 'plna', telo: f(j, t, c1), znaky: zn2 }));
+  if (j !== 'sk') { const { poriadok, ...P } = prek(j); zapis('data/preklad-' + j + '.json', JSON.stringify(P)); }
   /* údaje pre mapu okolia v tomto jazyku */
   const s = cit(path.join(WEB, 'txt', 'vylety-' + (fs.existsSync(path.join(WEB, 'txt', 'vylety-' + j + '.json')) ? j : 'sk') + '.json'));
   zapis('data/okolie-' + j + '.json', JSON.stringify({ t: { ...t.okolie, zavriet: t.menu.zavriet }, texty: ciel(Object.fromEntries(OK.tipy.map((q) => { const a = s.vylety[q.id]; return [q.id, { n: a.n, k: a.k, p: a.p, u: a.u, a: a.a, i: a.i, w: a.w, s: a.s, c: a.c, o: a.o, z: a.z }]; }))), oznamy: s.oznamy }));
