@@ -1,0 +1,346 @@
+{
+ "meta": {
+  "titul": "Camping Pullmann Piešťany, campsite on the Váh",
+  "popis": "A family campsite by the Váh and the cycle route around Lake Sĺňava, twenty minutes on foot from the centre of Piešťany. See the campsite in photos and on the map, and what there is to do nearby.",
+  "okolie": [
+   "What to do around Piešťany, a guide from the campsite",
+   "Cycle routes, hikes, castles, places to swim, shops and pharmacies around Camping Pullmann in Piešťany, with distances and routes for your phone."
+  ],
+  "novinky": [
+   "News from Camping Pullmann Piešťany",
+   "What is new at the campsite and in the Na Panvici restaurant, and themed weekends."
+  ],
+  "ceny": [
+   "Price list and rules, Camping Pullmann Piešťany",
+   "Prices for pitches, people, electricity, the cabin and rooms, arrival and departure times and the campsite rules."
+  ]
+ },
+ "ukazka": "New website preview by {k}, not the official site.",
+ "skok": "Skip to content",
+ "menu": {
+  "kemp": "Campsite",
+  "okolie": "Nearby",
+  "ubytovanie": "Stay",
+  "restauracia": "Restaurant",
+  "novinky": "News",
+  "kontakt": "Contact",
+  "rezervacia": "Booking",
+  "ceny": "Prices and rules",
+  "galeria": "Photos",
+  "menu": "Menu",
+  "zavriet": "Close",
+  "jazyk": "Language",
+  "domov": "Home"
+ },
+ "sceny": {
+  "pas": "A walk through the campsite",
+  "kde": "Show on map",
+  "uvod": [
+   "Campsite by the Váh, just outside Piešťany",
+   "A family campsite under the trees, between the river and a woodland park. The cycle route runs right past it and the town centre is about twenty minutes on foot.",
+   "Welcome"
+  ],
+  "stany": [
+   "Meadow under the poplars",
+   "This is where the tents go. Reception will show you exactly where to pitch yours when you arrive.",
+   "Tents"
+  ],
+  "bazen": [
+   "Two pools",
+   "One is eleven metres long, the other is for children. In high season they are open from 9:00 to 19:00, for campsite guests only.",
+   "Pools"
+  ],
+  "vecer": [
+   "Evening at Na Panvici",
+   "The wooden restaurant stands right on the campsite. It grills burgers and ribs, cooks pasta and has beer on tap.",
+   "Restaurant"
+  ],
+  "kino": [
+   "Cinema by the pool",
+   "Films for children once it gets dark.",
+   "Cinema"
+  ],
+  "cyklo": [
+   "Cycle route right next door",
+   "You get to it from the campsite between the restaurant and the pergola. The loop around Lake Sĺňava is twelve kilometres long and flat.",
+   "Cycle route"
+  ],
+  "potok": [
+   "A stream through the campsite",
+   "It splits the campsite into two sides, joined by three footbridges.",
+   "Stream"
+  ],
+  "chatka": [
+   "Cabin under the lime trees",
+   "For two, with its own shower, air conditioning and terrace.",
+   "Cabin"
+  ],
+  "zhora": [
+   "The whole campsite from a drone",
+   "Bottom left are the pool and the restaurant, top left the pitches beyond the stream. The Váh flows just behind the trees in the foreground.",
+   "From above"
+  ]
+ },
+ "novinky": {
+  "nadpis": "News from the campsite",
+  "vsetky": "All news",
+  "cele": "Read more",
+  "prazdne": "Nothing here yet.",
+  "text": "What is new at the campsite and in the Na Panvici restaurant.",
+  "instagram": "View on Instagram",
+  "program": "Themed weekends",
+  "zvacsit": "Enlarge photo"
+ },
+ "kemp": {
+  "nadpis": "What you will find at the campsite",
+  "text": "Tap an icon.",
+  "dalsie": "Next place",
+  "predosle": "Previous place",
+  "zavriet": "Close",
+  "trasa": "cycle route",
+  "miesta": {
+   "recepcia": [
+    "Reception",
+    "Daily 8:00–20:00. This is where you check in, hire a bike, borrow games and balls and get a map of the area."
+   ],
+   "sprchy": [
+    "Showers and WC",
+    "Hot water is included in the price."
+   ],
+   "kuchyna": [
+    "Kitchen",
+    "Fridge, microwave, induction hob, kettle and basic kitchenware."
+   ],
+   "kuchynka": [
+    "Outdoor kitchenette",
+    "Two sinks for washing up, under a roof."
+   ],
+   "restauracia": [
+    "Na Panvici restaurant",
+    "Grill, pasta, beer and a large terrace."
+   ],
+   "bazen": [
+    "Pools",
+    "One is eleven metres long, the other is for children. In high season 9:00–19:00, children go into the water with an adult."
+   ],
+   "ihrisko": [
+    "Playground",
+    "Playhouse with a slide, swings and a sandpit. Open until 22:00."
+   ],
+   "trampoliny": [
+    "Trampolines",
+    "They are next to the hostel. Wild strawberries for the children grow beside them."
+   ],
+   "sport": [
+    "Pétanque, table tennis, workout",
+    "Open until 22:00. Reception lends bats, balls and boules for free."
+   ],
+   "ohnisko": [
+    "Fire pit",
+    "The only place on the campsite where you may light a fire."
+   ],
+   "zahrada": [
+    "Herb garden",
+    "The herbs are for our guests, and so are the benches for a rest."
+   ],
+   "servis": [
+    "Water and waste disposal",
+    "Drinking water, grey-water and chemical toilet disposal. All included in the price."
+   ],
+   "vtaky": [
+    "Budgies and parrots",
+    "They live in the aviary by the road. There are hens on the campsite too."
+   ],
+   "chatka": [
+    "Cabin under the lime trees",
+    "For two, with its own bathroom, air conditioning and terrace."
+   ],
+   "ubytovna": [
+    "Hostel",
+    "Nine rooms with two to four beds. Open from May to September."
+   ],
+   "potok": [
+    "Stream",
+    "It flows through the middle of the campsite. Sometimes even swans swim up it."
+   ],
+   "cyklo": [
+    "Way out to the cycle route",
+    "Between the restaurant and the pergola, up onto the dyke. Left to Lake Sĺňava, right to Piešťany."
+   ],
+   "vjazd": [
+    "Campsite entrance",
+    "The speed limit on the campsite is 10 km/h."
+   ]
+  }
+ },
+ "okolie": {
+  "nadpis": "What to do nearby",
+  "text": "Choose what you feel like. Every tip comes with a route you can open on your phone.",
+  "vsetky": "Full guide to the area",
+  "kdesme": "Where is it?",
+  "f": {
+   "naj": "Our picks",
+   "bicykel": "By bike",
+   "pesi": "Walks and hikes",
+   "deti": "With kids",
+   "voda": "Water and spa",
+   "dazd": "Rainy days",
+   "hrady": "Castles",
+   "jedlo": "Food and coffee",
+   "sluzby": "Shops and services"
+  },
+  "autom": "By car",
+  "bicyklom": "By bike",
+  "peso": "On foot",
+  "trasa": "Route",
+  "viac": "More",
+  "km": "km",
+  "h": "h",
+  "min": "min",
+  "okruh": "loop",
+  "tamspat": "there and back",
+  "prikempe": "at the campsite",
+  "dalsie": "Show more",
+  "zdroj": "Map data © OpenStreetMap contributors (ODbL)",
+  "priblizit": "Zoom in",
+  "oddialit": "Zoom out",
+  "celok": "Whole map",
+  "textcely": "Trips, hikes and swimming, but also shops and pharmacies. Every place shows the distance from the campsite and a route you can open on your phone.",
+  "sk": {
+   "potraviny": "Groceries",
+   "lekaren": "Pharmacies",
+   "bankomat": "Cash machines",
+   "pumpa": "Petrol stations",
+   "lekar": "Doctor",
+   "jedlo": "Food and coffee",
+   "kupanie": "Swimming",
+   "doprava": "Train, bus, parking",
+   "pozicovna": "Hire and repairs",
+   "ine": "Other services"
+  },
+  "web": "Website",
+  "vmeste": "Swimming near the campsite",
+  "vlete": "summer only",
+  "tiesen": "Emergency number 112, ambulance 155",
+  "autom_v": "by car",
+  "peso_v": "on foot",
+  "bodka": true
+ },
+ "uby": {
+  "nadpis": "Where you will stay",
+  "noc": "per night",
+  "lozko": "per bed per night",
+  "od": "from",
+  "pod": "Prices are from the 2026 price list. For a pitch, add the price per person, electricity and tourist tax.",
+  "cennik": "Full price list",
+  "volne": "Check availability",
+  "m": [
+   "Pitch M",
+   "About 75 m² with electricity. For a tent and car, a caravan or a motorhome."
+  ],
+  "l": [
+   "Pitches L and XL",
+   "Electricity, drinking water and a drain right on the pitch. L is 7.5 × 12 m, XL 10 × 12 m."
+  ],
+  "v": [
+   "Open pitches and tents",
+   "A meadow without numbered pitches, reception will show you your spot. You can connect to electricity."
+  ],
+  "ch": [
+   "Cabin under the lime trees",
+   "For two. Double bed, shower and WC, fridge, air conditioning and terrace."
+  ],
+  "u": [
+   "Rooms in the hostel",
+   "Two, three or four beds. Showers, WC and a kitchenette are shared, open from May to September."
+  ]
+ },
+ "rest": {
+  "nadpis": "Na Panvici restaurant",
+  "text": "The wooden restaurant with a terrace stands on the campsite right by the cycle route. It grills burgers and ribs, cooks pasta and risotto and roasts pork knuckle to go with the beer. From autumn to spring it hosts themed weekends.",
+  "listok": "Menu",
+  "stol": "Book a table"
+ },
+ "pribeh": {
+  "nadpis": "A family campsite, now in its second generation",
+  "text": [
+   "We started in 1990 in completely different conditions. The campsite was full of company cabins and tents where employees of firms from every corner of Czechoslovakia came for their holidays.",
+   "Since then we have used every winter to improve it. In 2019 we pulled down the snack bar and built a wooden restaurant in its place, and in 2021 we added pétanque, a workout area and the outdoor kitchenette. This winter we are planting plane trees and changing the lighting."
+  ],
+  "f1": "The campsite years ago, a photo from our archive",
+  "f2": "We are here for you"
+ },
+ "galeria": {
+  "nadpis": "Photos of the campsite",
+  "vsetky": "All photos",
+  "dalsia": "Next photo",
+  "predosla": "Previous photo"
+ },
+ "otazky": {
+  "nadpis": "Good to know",
+  "vsetky": "Prices and rules",
+  "zoznam": [
+   [
+    "When can I arrive and when do I have to leave?",
+    "You can move onto your pitch from 13:00 to 20:00 and leave by 12:00. For the cabin and rooms, arrive from 14:00 to 20:00 and leave by 10:00."
+   ],
+   [
+    "What if I arrive after 18:00?",
+    "Let us know in advance by phone or e-mail. Without notice we hold the booking only until 18:00. Reception is open until 20:00."
+   ],
+   [
+    "Can I bring a dog?",
+    "Yes, for 3 € per night. The dog has to stay on a lead or in a pen on your pitch at all times and may not enter any buildings, including the rooms and showers."
+   ],
+   [
+    "Is there electricity and water on the pitch?",
+    "There is electricity on all pitches, including the open ones. L and XL pitches have water and a grey-water drain right on the spot; for the others there is a service point."
+   ],
+   [
+    "When and how do I pay?",
+    "You pay for the pitch at the campsite when you arrive, nothing online."
+   ],
+   [
+    "Can I come for just one night?",
+    "Yes, except at weekends in high season and on themed weekends. We do not take one-night bookings for those."
+   ]
+  ]
+ },
+ "kontakt": {
+  "nadpis": "How to get here",
+  "nudza": "Emergency number at the campsite",
+  "navigovat": "Directions in Google Maps",
+  "autom": "By car",
+  "autom_t": "Leave the D1 motorway at Piešťany and drive straight through the town until you have crossed the bridge over the Váh. Turn right there towards Hlohovec; the campsite is about one kilometre further on.",
+  "vlak": "By train and by bike",
+  "vlak_t": "It is 3.3 km from the railway station to the campsite. By bike, follow the cycle route around Lake Sĺňava right up to the restaurant.",
+  "hodiny": "Times"
+ },
+ "pata": {
+  "od": "Camping Pullmann, a family campsite since 1990",
+  "sprava": "Website admin",
+  "zdroje": "Photo and map credits",
+  "zdroje_mapa": "Maps: data © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors (ODbL). Elevation: Terrain Tiles, produced using Copernicus data and information funded by the European Union (EU-DEM layers). Photos of the campsite and restaurant: Camping Pullmann. Photos of the trips:"
+ },
+ "ceny": {
+  "nadpis": "Prices and rules",
+  "text": "The price list is valid from {d}, prices are for one night.",
+  "polozka": "Item",
+  "cena": "Price",
+  "mimo": "Outside summer",
+  "dph": "Prices include 5% VAT and are valid for 1 night.",
+  "vcene": "Included in the price",
+  "vcene_z": [
+   "Hot showers and WC",
+   "Equipped kitchen",
+   "Pools in high season",
+   "Workout area, table tennis and pétanque",
+   "Fire pit",
+   "Wifi",
+   "Drinking water, grey-water and chemical toilet disposal",
+   "Outdoor washing-up area",
+   "Loan of games and sports equipment"
+  ],
+  "poriadok": "Campsite rules"
+ }
+}

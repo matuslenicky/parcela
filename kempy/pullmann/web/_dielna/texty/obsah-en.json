@@ -1,0 +1,334 @@
+{
+ "oznam": "The campsite gates are closed for the winter, we are getting ready for the 2027 season.",
+ "novinky": {
+  "platany-a-lampy": {
+   "nadpis": "New plane trees and new lighting",
+   "text": "Our little evening “entertainment” at the campsite yesterday. Rain was forecast for today, so we had to finish planting everything we had started, this time these gorgeous tall plane trees.\n\nThe other crew was working on the new lighting and would not be put off by the dark. They put on their head torches and carried on until every lamp they had brought was in place. They said they would not leave until it was done.\n\nThey kept their word, and last night the campsite was already lit up this beautifully. We hope you will enjoy it next season too."
+  },
+  "kolena-a-rebierka": {
+   "nadpis": "Pork knuckle and ribs weekend",
+   "text": "This weekend is all about proper meat again: crispy Bavarian pork knuckle, thick pork ribs smoked in our own smoker, and beef ribs. And of course our regular favourites as well.\n\nEveryone will enjoy it, not only meat lovers, so feel free to bring grandad, your daughter, your mother-in-law and your colleagues from work, and do not forget your husband or wife.\n\nIf you would like to come with a caravan, give us a call."
+  },
+  "neodkladajte-karavan": {
+   "nadpis": "Not ready to put your caravan away yet?",
+   "text": "Would you like to get away once more, enjoy some great food and even a concert by Laco Déczi? Our campsite gates are already closed and we have slowly started getting ready for next season, but if you do not mind that, you are very welcome.\n\nAvailable (depending on the weather): water, electricity, waste water disposal, wifi, unheated toilets and showers.\n\nCall +421 911 201 089."
+  },
+  "chute-rima": {
+   "nadpis": "Flavours of Rome at Na Panvici",
+   "text": "This weekend is about good food again. We will be making fresh homemade pasta, which tastes completely different. You can also try crispy porchetta in homemade focaccia with salsa verde, and there will be veal medallions with Parma ham too.\n\nAnd the highlight to finish: maritozzo, a traditional Roman brioche dessert with whipped cream, scented with citrus zest.\n\nFlavours of Rome starts this Friday at 17:00."
+  },
+  "kacacie-speciality": {
+   "nadpis": "Duck specialities",
+   "text": "Does this menu make you think of a classic like duck leg with cabbage? Yes, we will have that too. But this weekend you can treat yourself to much more: duck breast smoked over cherry wood with Jack Daniel’s sauce, duck arancini with truffle sauce and pecorino, or foie gras.\n\nWe start on Friday at 17:00. You can come for just one night, or stop by when you are passing."
+  },
+  "langosovy-vikend": {
+   "nadpis": "Lángos weekend",
+   "text": "This weekend great food is waiting for you at Camping Pullmann, in your favourite restaurant Na Panvici. We look forward to seeing you."
+  },
+  "bavorske-kolena": {
+   "nadpis": "Bavarian pork knuckle and a full campsite",
+   "text": "This weekend we have Bavarian pork knuckle as a special. But please note, all our pitches are already taken for this weekend, we have space again from Sunday. Or just stop by the restaurant when you are passing.\n\nAnd do not be sad, October is our month of food experiences, with something different planned for every weekend."
+  },
+  "dakujeme-za-tatarak": {
+   "nadpis": "Thank you for the steak tartare weekend",
+   "text": "You are fantastic. We were amazed how many of you came, not only to the campsite but to the restaurant too.\n\nPS: lesson of the weekend: never put hot coals in the general waste. Thank you to our caravanners for putting out the fire."
+  }
+ },
+ "hodiny": {
+  "recepcia": {
+   "n": "Reception",
+   "h": "daily 8:00–20:00"
+  },
+  "prichod": {
+   "n": "Arrival at your pitch",
+   "h": "13:00–20:00"
+  },
+  "odchod": {
+   "n": "Departure from your pitch",
+   "h": "8:00–12:00"
+  },
+  "izby": {
+   "n": "Rooms and cabin",
+   "h": "arrival 14:00–20:00, departure 8:00–10:00"
+  },
+  "bazeny": {
+   "n": "Pools",
+   "h": "in high season 9:00–19:00"
+  },
+  "ihriska": {
+   "n": "Playgrounds and sports areas",
+   "h": "until 22:00"
+  },
+  "noc": {
+   "n": "Quiet hours",
+   "h": "23:00–7:00"
+  }
+ },
+ "cennik": {
+  "skupiny": [
+   "Campsite",
+   "Extras and discount",
+   "Rooms, cabin and services"
+  ],
+  "polozky": {
+   "osoba": {
+    "n": "Person"
+   },
+   "d0": {
+    "n": "Child up to 2.99 years",
+    "c": "free",
+    "l": "free"
+   },
+   "d3": {
+    "n": "Child 3–12.99 years"
+   },
+   "m": {
+    "n": "Pitch M"
+   },
+   "l": {
+    "n": "Pitch L with hook-ups"
+   },
+   "xl": {
+    "n": "Pitch XL with hook-ups"
+   },
+   "v": {
+    "n": "Open pitch, max. 50 m²"
+   },
+   "el": {
+    "n": "Electricity (up to 6 kWh including servicing)"
+   },
+   "el1": {
+    "n": "Higher electricity use, each further 1 kWh (including servicing of the hook-up posts)"
+   },
+   "solo": {
+    "n": "One person, one-person tent, bicycle or motorbike"
+   },
+   "dan": {
+    "n": "Tourist tax, adult",
+    "c": "0,50 € / person"
+   },
+   "zviera": {
+    "n": "Pet (on a lead)"
+   },
+   "skory": {
+    "n": "Early arrival or late departure, up to 4 h: open pitch, M, L / XL (by prior arrangement)"
+   },
+   "vozik": {
+    "n": "Trailer"
+   },
+   "nav": {
+    "n": "Visitor on site, adult or child (up to 2 hours)"
+   },
+   "nav2": {
+    "n": "Visitor on site, adult or child (over 2 hours, until 21:00 at the latest)",
+    "c": "per-person price"
+   },
+   "park": {
+    "n": "Parking: car / van / motorbike"
+   },
+   "zlava": {
+    "n": "Discount for stays of more than 7 nights"
+   },
+   "u": {
+    "n": "Bed in a room, several nights / 1 night"
+   },
+   "ch": {
+    "n": "Cabin under the lime trees, several nights / 1 night"
+   },
+   "pranie": {
+    "n": "Laundry including a detergent capsule (1 hour)"
+   },
+   "bicykel": {
+    "n": "Bicycle hire"
+   },
+   "hry": {
+    "n": "Loan of games and sports equipment (badminton, balls, exercise bands…)",
+    "c": "free"
+   }
+  },
+  "pozn": [
+   "A pitch is for 1 party: a motorhome, a car and caravan, or a tent and car.",
+   "Free cancellation of 1 pitch more than 3 days before arrival."
+  ],
+  "leto": "19 June – 1 September"
+ },
+ "poriadok": [
+  [
+   "Your stay, peace and quiet",
+   [
+    "We make sure that quiet is respected at our campsite both during the day and at night. Conversations and other noise must not carry beyond your own pitch and disturb other guests.",
+    "Playing recorded music or spreading music and TV sound in any other way is not allowed at any time of the day or night.",
+    "Quiet hours are 23:00–07:00."
+   ]
+  ],
+  [
+   "Arrival, departure and reception",
+   [
+    "Pitch: check-in 13:00–20:00, check-out 08:00–12:00.",
+    "Rooms and cabin: check-in 14:00–20:00, check-out 08:00–10:00.",
+    "Bookings are held until 18:00 (please tell us in advance if you arrive later). Earlier arrival and later departure are possible by prior arrangement and for a fee.",
+    "Reception: daily 08:00–20:00. At night you can only enter the campsite (without a car) with an access code (on request at reception)."
+   ]
+  ],
+  [
+   "Rules on site and visitors",
+   [
+    "Pets: dogs may not run free anywhere on the site. They must be on a lead the whole time they are at the campsite (or in their own pen on the pitch).",
+    "Fire: because of the high fire risk, open fires are forbidden at the campsite except in the places set aside for them.",
+    "Visitors: every visitor who comes to see a guest at the campsite must be registered at reception in advance and pay the fee."
+   ]
+  ],
+  [
+   "Pools and playgrounds",
+   [
+    "Jumping in, eating and drinking, glass and animals are not allowed in the pools.",
+    "Children may only enter with an adult. Opening hours: 09:00–19:00 during high season.",
+    "Playgrounds and sports areas close at 22:00. Parents are responsible for the safety and supervision of their children."
+   ]
+  ],
+  [
+   "Safety and protection",
+   [
+    "Smoking: forbidden in all indoor areas (e-cigarettes too). Anyone breaking this rule is charged a fee from 500 €.",
+    "Protecting the trees: please do not tie washing lines to the trees or their stakes and do not lean bicycles against them. Campsite drying racks are available.",
+    "Liability and damage: guests are responsible for their personal belongings and for any damage they cause to campsite property, which they have to pay for.",
+    "Weather: in bad weather (storm, wind) it is forbidden to stay under the trees, for your own safety."
+   ]
+  ],
+  [
+   "Technical information and waste",
+   [
+    "Waste water: grey water and chemical toilets may only be emptied at the designated place.",
+    "Electric cars: charging is possible only by arrangement at reception.",
+    "Sorting waste: please sort your everyday waste carefully. Leaving bulky waste (boxes, furniture, electrical goods) on site is forbidden."
+   ]
+  ],
+  [
+   "Cancelling a booking",
+   [
+    "An individual booking of a pitch can be cancelled free of charge no later than 3 days before the start of the stay. Group bookings no later than 3 weeks in advance (depending on the number of people).",
+    "If you leave early, the payment for your stay is not refunded."
+   ]
+  ],
+  [
+   "Breaking the campsite rules",
+   [
+    "If the campsite rules are not followed and the daytime and night-time quiet is repeatedly disturbed, the operator has the right to end the stay immediately and have the guests leave the site, with no right to a refund."
+   ]
+  ]
+ ],
+ "program": [
+  [
+   "2–6 Apr",
+   "Easter"
+  ],
+  [
+   "30 Apr–3 May",
+   "Season opening"
+  ],
+  [
+   "22–24 May",
+   "BBQ, steak and grill weekend, traditional arts and crafts"
+  ],
+  [
+   "29–31 May",
+   "Opening of the spa season"
+  ],
+  [
+   "4–7 Jun",
+   "Zlaté stuhy (Golden Ribbons)"
+  ],
+  [
+   "26–28 Jun",
+   "Italian weekend, wine tasting"
+  ],
+  [
+   "10–12 Jul",
+   "Mediterranean weekend I"
+  ],
+  [
+   "25 Jul",
+   "Group rafting trip on the Váh, suitable for children too"
+  ],
+  [
+   "7–9 Aug",
+   "Meeting of Citroën car fans"
+  ],
+  [
+   "14–18 Aug",
+   "Mediterranean weekend II"
+  ],
+  [
+   "21–23 Aug",
+   "Festival of fun (theatre, shows, concerts)"
+  ],
+  [
+   "8–13 Sep",
+   "Cinematik Piešťany International Film Festival"
+  ],
+  [
+   "11–13 Sep",
+   "End of the summer season"
+  ],
+  [
+   "2–4 Oct",
+   "Steak tartare weekend"
+  ],
+  [
+   "9–11 Oct",
+   "Traditional pork feast of the Caravan Club Piešťany"
+  ],
+  [
+   "23–25 Oct",
+   "Duck feast"
+  ],
+  [
+   "13–15 Nov",
+   "Schnitzel weekend (campsite services depending on the weather)"
+  ]
+ ],
+ "program_dalej": "We are preparing the programme for 2027.",
+ "popisy": {
+  "titulna": "Motorhomes under trees, cornflowers in front",
+  "bazen": "Big pool with sun loungers",
+  "stany": "Tents under the poplars",
+  "vecer-okna": "Na Panvici restaurant in the evening",
+  "potok": "Stream through the campsite",
+  "levandula": "Lavender by the path to the restaurant",
+  "partia": "Sitting together by the caravans",
+  "kino": "Children’s cinema by the pool",
+  "cyklisti": "Cycle route along the Váh",
+  "chatka-von": "Cabin under the lime trees",
+  "lehatka": "Hammocks by the pool",
+  "ohnisko": "Fire pit with a stone bench",
+  "labute": "Swans in the stream",
+  "terasa": "Restaurant terrace",
+  "ihrisko": "Playground",
+  "bicykle": "Bicycles by the caravan",
+  "kapela": "Band on the restaurant terrace",
+  "andulky": "Budgies and parrots",
+  "zhora": "Campsite from above in autumn",
+  "pohoda": "Coffee in front of the motorhome",
+  "svetielka": "Evening on the terrace with fairy lights",
+  "jar": "Spring by the stream",
+  "tenis": "Table tennis",
+  "posedenie": "Benches and a photo wall",
+  "defender": "Pitch with a view of the woodland park",
+  "pod-slnecnikmi": "Summer evening under the parasols",
+  "tabulka": "Sign for pitch M 18",
+  "zahrada": "Herb garden for guests",
+  "chatka-dnu": "Inside the cabin under the lime trees",
+  "petang": "Pétanque court",
+  "terasa-listy": "Meadow in front of the restaurant",
+  "leto": "Campsite, Váh and Piešťany from above",
+  "podvecer": "Early evening at the campsite",
+  "kuchari": "Our chefs",
+  "restauracia": "Na Panvici restaurant",
+  "pergola": "Covered pergola by the restaurant",
+  "bicykel": "Rest after the ride",
+  "kino-ohen": "Films by the pool after dark",
+  "jahody": "Wild strawberries for the children",
+  "historia": "Campsite years ago, from our archive",
+  "historia-luka": "Tent meadow, from our archive"
+ }
+}

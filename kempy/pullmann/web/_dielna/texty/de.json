@@ -1,0 +1,345 @@
+{
+ "meta": {
+  "titul": "Camping Pullmann Piešťany, Campingplatz an der Waag",
+  "popis": "Familiengeführter Campingplatz an der Waag und am Radweg um den Sĺňava-See, zwanzig Gehminuten vom Zentrum von Piešťany. Hier sehen Sie den Platz auf Fotos und auf der Karte und erfahren, was man in der Umgebung unternehmen kann.",
+  "okolie": [
+   "Was man rund um Piešťany unternehmen kann, Tipps vom Campingplatz",
+   "Radwege, Wanderungen, Burgen, Badeplätze, Geschäfte und Apotheken rund um Camping Pullmann in Piešťany, mit Entfernung und Route fürs Handy."
+  ],
+  "novinky": [
+   "Aktuelles von Camping Pullmann Piešťany",
+   "Was es auf dem Platz und im Restaurant Na Panvici Neues gibt, dazu Wochenenden mit Programm."
+  ],
+  "ceny": [
+   "Preisliste und Regeln, Camping Pullmann Piešťany",
+   "Preise für Stellplätze, Personen, Strom, Hütte und Zimmer, An- und Abreise und die Platzordnung."
+  ]
+ },
+ "ukazka": "Website-Entwurf von {k}, keine offizielle Seite.",
+ "skok": "Zum Inhalt springen",
+ "menu": {
+  "kemp": "Platz",
+  "okolie": "Umgebung",
+  "ubytovanie": "Unterkunft",
+  "restauracia": "Restaurant",
+  "novinky": "Aktuelles",
+  "kontakt": "Kontakt",
+  "rezervacia": "Buchung",
+  "ceny": "Preise und Regeln",
+  "galeria": "Fotos",
+  "menu": "Menü",
+  "zavriet": "Schließen",
+  "jazyk": "Sprache",
+  "domov": "Startseite"
+ },
+ "sceny": {
+  "pas": "Rundgang über den Platz",
+  "kde": "Wo ist das?",
+  "uvod": [
+   "Camping an der Waag, gleich bei Piešťany",
+   "Ein familiengeführter Platz unter Bäumen, zwischen Fluss und Waldpark. Der Radweg führt direkt vorbei und ins Zentrum sind es zu Fuß etwa zwanzig Minuten.",
+   "Willkommen"
+  ],
+  "stany": [
+   "Wiese unter den Pappeln",
+   "Hier wird gezeltet. Wo genau Sie Ihr Zelt aufbauen, zeigt Ihnen die Rezeption bei der Ankunft.",
+   "Zelte"
+  ],
+  "bazen": [
+   "Zwei Pools",
+   "Einer ist elf Meter lang, der andere ist für Kinder. In der Hauptsaison sind sie von 9:00 bis 19:00 Uhr geöffnet, nur für Gäste des Platzes.",
+   "Pools"
+  ],
+  "vecer": [
+   "Abends im Na Panvici",
+   "Das Holzrestaurant steht direkt auf dem Platz. Es gibt gegrillte Burger und Rippchen, Pasta und Bier vom Fass.",
+   "Restaurant"
+  ],
+  "kino": [
+   "Kino am Pool",
+   "Filme für Kinder, sobald es dunkel wird.",
+   "Kino"
+  ],
+  "cyklo": [
+   "Radweg gleich nebenan",
+   "Vom Platz erreichen Sie ihn zwischen Restaurant und Pergola. Die Runde um den Sĺňava-See ist zwölf Kilometer lang und eben.",
+   "Radweg"
+  ],
+  "potok": [
+   "Ein Bach mitten durch den Platz",
+   "Er teilt den Platz in zwei Teile, drei kleine Brücken verbinden sie.",
+   "Bach"
+  ],
+  "chatka": [
+   "Hütte unter den Linden",
+   "Für zwei, mit eigener Dusche, Klimaanlage und Terrasse.",
+   "Hütte"
+  ],
+  "zhora": [
+   "Der ganze Platz aus der Luft",
+   "Links unten Pool und Restaurant, links oben die Stellplätze hinter dem Bach. Die Waag fließt gleich hinter den Bäumen im Vordergrund.",
+   "Von oben"
+  ]
+ },
+ "novinky": {
+  "nadpis": "Aktuelles vom Platz",
+  "vsetky": "Alle Neuigkeiten",
+  "cele": "Weiterlesen",
+  "prazdne": "Hier ist noch nichts.",
+  "text": "Was es auf dem Platz und im Restaurant Na Panvici Neues gibt.",
+  "instagram": "Auf Instagram ansehen",
+  "program": "Wochenenden mit Programm",
+  "zvacsit": "Foto vergrößern"
+ },
+ "kemp": {
+  "nadpis": "Das finden Sie auf dem Platz",
+  "text": "Tippen Sie auf ein Symbol.",
+  "dalsie": "Nächster Ort",
+  "predosle": "Voriger Ort",
+  "zavriet": "Schließen",
+  "trasa": "Radweg",
+  "miesta": {
+   "recepcia": [
+    "Rezeption",
+    "Täglich 8:00 – 20:00 Uhr. Hier melden Sie sich an, leihen Fahrrad, Spiele und Bälle aus und bekommen eine Karte der Umgebung."
+   ],
+   "sprchy": [
+    "Duschen und WC",
+    "Warmwasser ist im Preis enthalten."
+   ],
+   "kuchyna": [
+    "Küche",
+    "Kühlschrank, Mikrowelle, Induktionskochfeld, Wasserkocher und das wichtigste Geschirr."
+   ],
+   "kuchynka": [
+    "Außenküche",
+    "Zwei Spülbecken für das Geschirr, überdacht."
+   ],
+   "restauracia": [
+    "Restaurant Na Panvici",
+    "Grill, Pasta, Bier und eine große Terrasse."
+   ],
+   "bazen": [
+    "Pools",
+    "Einer ist elf Meter lang, der andere ist für Kinder. In der Hauptsaison 9:00 – 19:00 Uhr, Kinder gehen mit einem Erwachsenen ins Wasser."
+   ],
+   "ihrisko": [
+    "Spielplatz",
+    "Spielhaus mit Rutsche, Schaukeln und Sandkasten. Geöffnet bis 22:00 Uhr."
+   ],
+   "trampoliny": [
+    "Trampoline",
+    "Sie stehen bei der Herberge. Daneben wachsen Walderdbeeren für die Kinder."
+   ],
+   "sport": [
+    "Pétanque, Tischtennis, Outdoor-Fitness",
+    "Geöffnet bis 22:00 Uhr. Schläger, Bälle und Kugeln verleiht die Rezeption kostenlos."
+   ],
+   "ohnisko": [
+    "Feuerstelle",
+    "Die einzige Stelle auf dem Platz, an der Feuer erlaubt ist."
+   ],
+   "zahrada": [
+    "Kräutergarten",
+    "Die Kräuter sind für die Gäste da, die Bänke zum Ausruhen auch."
+   ],
+   "servis": [
+    "Wasser und Entsorgung",
+    "Trinkwasser, Entsorgung von Grauwasser und Chemie-WC. Alles ist im Preis enthalten."
+   ],
+   "vtaky": [
+    "Wellensittiche und Papageien",
+    "Sie wohnen in der Voliere am Weg. Auf dem Platz gibt es auch Hühner."
+   ],
+   "chatka": [
+    "Hütte unter den Linden",
+    "Für zwei, mit eigenem Bad, Klimaanlage und Terrasse."
+   ],
+   "ubytovna": [
+    "Herberge",
+    "Neun Zimmer mit zwei bis vier Betten. Geöffnet von Mai bis September."
+   ],
+   "potok": [
+    "Bach",
+    "Er fließt mitten durch den Platz. Manchmal kommen sogar Schwäne angeschwommen."
+   ],
+   "cyklo": [
+    "Ausgang zum Radweg",
+    "Zwischen Restaurant und Pergola hinauf auf den Damm. Links geht es zum Sĺňava-See, rechts nach Piešťany."
+   ],
+   "vjazd": [
+    "Einfahrt",
+    "Auf dem Platz gelten höchstens 10 km/h."
+   ]
+  }
+ },
+ "okolie": {
+  "nadpis": "Unterwegs in der Umgebung",
+  "text": "Wählen Sie, worauf Sie Lust haben. Zu jedem Tipp gibt es eine Route, die Sie auf dem Handy öffnen können.",
+  "vsetky": "Alle Tipps für die Umgebung",
+  "kdesme": "Wo ist das?",
+  "f": {
+   "naj": "Unsere Tipps",
+   "bicykel": "Mit dem Rad",
+   "pesi": "Wandern",
+   "deti": "Mit Kindern",
+   "voda": "Wasser und Kur",
+   "dazd": "Bei Regen",
+   "hrady": "Burgen",
+   "jedlo": "Essen und Kaffee",
+   "sluzby": "Läden und Service"
+  },
+  "autom": "Auto",
+  "bicyklom": "Rad",
+  "peso": "Zu Fuß",
+  "trasa": "Route",
+  "viac": "Mehr",
+  "km": "km",
+  "h": "h",
+  "min": "min",
+  "okruh": "Rundtour",
+  "tamspat": "hin und zurück",
+  "prikempe": "direkt am Platz",
+  "dalsie": "Mehr anzeigen",
+  "zdroj": "Kartendaten © OpenStreetMap-Mitwirkende (ODbL)",
+  "priblizit": "Vergrößern",
+  "oddialit": "Verkleinern",
+  "celok": "Ganze Karte",
+  "textcely": "Ausflüge, Wanderungen und Baden, aber auch Geschäfte und Apotheken. Bei jedem Ort finden Sie die Entfernung vom Platz und eine Route, die Sie auf dem Handy öffnen können.",
+  "sk": {
+   "potraviny": "Lebensmittel",
+   "lekaren": "Apotheken",
+   "bankomat": "Geldautomaten",
+   "pumpa": "Tankstellen",
+   "lekar": "Arzt",
+   "jedlo": "Essen und Kaffee",
+   "kupanie": "Baden",
+   "doprava": "Bahn, Bus, Parken",
+   "pozicovna": "Verleih und Reparatur",
+   "ine": "Weitere Dienste"
+  },
+  "web": "Website",
+  "vmeste": "Baden in der Nähe des Platzes",
+  "vlete": "nur im Sommer",
+  "tiesen": "Notruf 112, Rettungsdienst 155",
+  "autom_v": "mit dem Auto",
+  "peso_v": "zu Fuß"
+ },
+ "uby": {
+  "nadpis": "Wo Sie übernachten",
+  "noc": "pro Nacht",
+  "lozko": "pro Bett und Nacht",
+  "od": "ab",
+  "pod": "Die Preise stammen aus der Preisliste 2026. Zum Stellplatz kommen Personen, Strom und Kurtaxe hinzu.",
+  "cennik": "Ganze Preisliste",
+  "volne": "Freie Plätze ansehen",
+  "m": [
+   "Stellplatz M",
+   "Etwa 75 m² mit Strom. Für Zelt mit Auto, Wohnwagen oder Wohnmobil."
+  ],
+  "l": [
+   "Stellplätze L und XL",
+   "Strom, Trinkwasser und Abfluss direkt am Stellplatz. L hat 7,5 × 12 m, XL 10 × 12 m."
+  ],
+  "v": [
+   "Freie Stellfläche, Zelte",
+   "Eine Wiese ohne Nummern, den Platz zeigt Ihnen die Rezeption. Stromanschluss ist möglich."
+  ],
+  "ch": [
+   "Hütte unter den Linden",
+   "Für zwei. Doppelbett, Dusche und WC, Kühlschrank, Klimaanlage und Terrasse."
+  ],
+  "u": [
+   "Zimmer in der Herberge",
+   "Zwei, drei oder vier Betten. Duschen, WC und eine kleine Küche teilen sich die Gäste, geöffnet von Mai bis September."
+  ]
+ },
+ "rest": {
+  "nadpis": "Restaurant Na Panvici",
+  "text": "Das Holzrestaurant mit Terrasse steht auf dem Platz direkt am Radweg. Es gibt gegrillte Burger und Rippchen, Pasta und Risotto und zum Bier gebratene Haxe. Von Herbst bis Frühling finden hier Themenwochenenden statt.",
+  "listok": "Speisekarte",
+  "stol": "Tisch reservieren"
+ },
+ "pribeh": {
+  "nadpis": "Ein Familienbetrieb, schon in zweiter Generation",
+  "text": [
+   "Angefangen haben wir 1990 unter ganz anderen Bedingungen. Der Platz war voller Betriebshütten und Zelte, in denen Beschäftigte von Firmen aus allen Ecken der Tschechoslowakei Urlaub machten.",
+   "Seitdem nutzen wir jeden Winter, um den Platz schöner zu machen. 2019 haben wir den Imbiss abgerissen und an seiner Stelle das Holzrestaurant gebaut, 2021 kamen Pétanque, Outdoor-Fitness und die Außenküche dazu. In diesem Winter pflanzen wir Platanen und erneuern die Beleuchtung."
+  ],
+  "f1": "Der Platz von früher, ein Foto aus unserem Archiv",
+  "f2": "Wir sind für Sie da"
+ },
+ "galeria": {
+  "nadpis": "Fotos vom Platz",
+  "vsetky": "Alle Fotos",
+  "dalsia": "Nächstes Foto",
+  "predosla": "Voriges Foto"
+ },
+ "otazky": {
+  "nadpis": "Gut zu wissen",
+  "vsetky": "Preise und Regeln",
+  "zoznam": [
+   [
+    "Ab wann kann ich anreisen und bis wann muss ich abreisen?",
+    "Auf den Stellplatz kommen Sie von 13:00 bis 20:00 Uhr, Abreise ist bis 12:00 Uhr. In Hütte und Zimmer von 14:00 bis 20:00 Uhr, Abreise bis 10:00 Uhr."
+   ],
+   [
+    "Was ist, wenn ich nach 18:00 Uhr ankomme?",
+    "Sagen Sie uns vorher telefonisch oder per E-Mail Bescheid. Ohne Nachricht halten wir die Buchung nur bis 18:00 Uhr. Die Rezeption ist bis 20:00 Uhr geöffnet."
+   ],
+   [
+    "Darf ich einen Hund mitbringen?",
+    "Ja, für 3 € pro Nacht. Der Hund muss immer an der Leine oder in einem Gehege auf dem Stellplatz sein und darf nicht in die Gebäude, also auch nicht in Zimmer und Duschen."
+   ],
+   [
+    "Gibt es am Stellplatz Strom und Wasser?",
+    "Strom gibt es an allen Stellplätzen und auf der freien Stellfläche. Wasser und Grauwasserabfluss direkt am Platz haben L und XL, für die übrigen gibt es die Servicestelle."
+   ],
+   [
+    "Wann und wie bezahle ich?",
+    "Den Stellplatz bezahlen Sie bei der Ankunft auf dem Campingplatz, im Internet zahlen Sie nichts."
+   ],
+   [
+    "Kann ich auch nur für eine Nacht kommen?",
+    "Ja, außer an Wochenenden in der Hauptsaison und an Wochenenden mit Programm. Dafür nehmen wir keine Buchungen für eine Nacht an."
+   ]
+  ]
+ },
+ "kontakt": {
+  "nadpis": "So kommen Sie zu uns",
+  "nudza": "Notfallnummer des Platzes",
+  "navigovat": "Route in Google Maps",
+  "autom": "Mit dem Auto",
+  "autom_t": "Verlassen Sie die Autobahn D1 in Piešťany und fahren Sie geradeaus durch die Stadt, bis Sie die Brücke über die Waag überquert haben. Dort biegen Sie rechts Richtung Hlohovec ab, der Platz kommt nach etwa einem Kilometer.",
+  "vlak": "Mit Zug und Rad",
+  "vlak_t": "Vom Bahnhof sind es 3,3 km bis zum Platz. Mit dem Rad kommen Sie auf dem Radweg um den Sĺňava-See direkt bis zum Restaurant.",
+  "hodiny": "Zeiten"
+ },
+ "pata": {
+  "od": "Camping Pullmann, Familienbetrieb seit 1990",
+  "sprava": "Website-Verwaltung",
+  "zdroje": "Foto- und Kartenquellen",
+  "zdroje_mapa": "Karten: Daten © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>-Mitwirkende (ODbL). Höhen: Terrain Tiles, erstellt mit Copernicus-Daten und -Informationen, finanziert von der Europäischen Union (EU-DEM-Ebenen). Fotos von Platz und Restaurant: Camping Pullmann. Fotos der Ausflüge:"
+ },
+ "ceny": {
+  "nadpis": "Preise und Regeln",
+  "text": "Die Preisliste gilt ab {d}, die Preise gelten für eine Nacht.",
+  "polozka": "Position",
+  "cena": "Preis",
+  "mimo": "Übrige Zeit",
+  "dph": "Alle Preise enthalten 5 % MwSt. und gelten für 1 Nacht.",
+  "vcene": "Im Preis enthalten",
+  "vcene_z": [
+   "Duschen mit Warmwasser und WC",
+   "Ausgestattete Küche",
+   "Pools in der Hauptsaison",
+   "Outdoor-Fitness, Tischtennis und Pétanque",
+   "Feuerstelle",
+   "WLAN",
+   "Trinkwasser, Entsorgung von Grauwasser und Chemie-WC",
+   "Geschirrspülen im Freien",
+   "Verleih von Spielen und Sportsachen"
+  ],
+  "poriadok": "Platzordnung"
+ }
+}

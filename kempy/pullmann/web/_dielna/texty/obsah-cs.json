@@ -1,0 +1,334 @@
+{
+ "oznam": "Brány kempu jsou přes zimu zavřené, připravujeme sezónu 2027.",
+ "novinky": {
+  "platany-a-lampy": {
+   "nadpis": "Nové platany a nové osvětlení",
+   "text": "Naše včerejší večerní „zábavička“ v kempu. Protože na dnešek hlásili déšť, museli jsme dosázet všechno, co jsme měli rozdělané, teď konkrétně tyhle nádherné vysoké platany.\n\nDruhá parta zase pracovala na rekonstrukci osvětlení a tmou se vůbec nenechala odradit. Nasadili čelovky a dělali dál, dokud neosadili všechny lampy, které přinesli. Prý neodejdou, dokud to nebude hotové.\n\nSlovo dodrželi a u nás se už dnes v noci takhle parádně svítilo. Tak věříme, že to příští sezónu potěší i vás."
+  },
+  "kolena-a-rebierka": {
+   "nadpis": "Víkend kolen a žebírek",
+   "text": "I tento víkend nás čeká gastro nabídka na téma pořádné maso: křupavé bavorské koleno, vysoká vepřová žebra zauzená v našem smokeru a hovězí žebírka. A k tomu samozřejmě i naše stálice.\n\nPochutnají si všichni, nejen masožravci, takže klidně vezměte dědu, dceru, tchyni, kolegy z práce a nezapomeňte na manžela či manželku.\n\nKdybyste chtěli přijet s karavanem, volejte nám."
+  },
+  "neodkladajte-karavan": {
+   "nadpis": "Nechce se vám ještě zazimovat karavan?",
+   "text": "Rádi byste ještě někam vyrazili, užili si skvělé jídlo, a dokonce i koncert Laca Décziho? Naše brány do kempu už jsou sice zavřené a pomalu jsme začali s přípravami na další sezónu, ale pokud vám to nevadí, rádi vás přivítáme.\n\nK dispozici (podle počasí) je voda, elektřina, výlevky, wifi, nevytápěné WC a sprchy.\n\nVolejte +421 911 201 089."
+  },
+  "chute-rima": {
+   "nadpis": "Chutě Říma Na Panvici",
+   "text": "Tento víkend se opět věnujeme gastronomii. Budeme pro vás připravovat čerstvé domácí těstoviny, které chutnají úplně jinak. Ochutnáte i křupavou porchettu v domácí focaccii se salsou verde a chybět nebudou ani telecí medailonky s parmskou šunkou.\n\nA největší trumf na závěr: maritozzo, tradiční římský briošový dezert se šlehačkou, provoněný citrusovou kůrou.\n\nChutě Říma začínají tento pátek v 17:00."
+  },
+  "kacacie-speciality": {
+   "nadpis": "Kachní speciality",
+   "text": "Napadne vás při této nabídce klasika jako kachní stehno se zelím? Ano, i to budeme mít. Tento víkend si ale budete moct dopřát mnohem víc: kachní prsa zauzená v třešňovém kouři s omáčkou Jack Daniel’s, kachní arancini s lanýžovou omáčkou a pecorinem nebo foie gras.\n\nZačínáme v pátek v 17:00. Přijet můžete i na jednu noc nebo když pojedete kolem."
+  },
+  "langosovy-vikend": {
+   "nadpis": "Langošový víkend",
+   "text": "Už tento víkend vás v Campingu Pullmann čeká skvělý gastro víkend ve vaší oblíbené restauraci Na Panvici. Těšíme se na vás."
+  },
+  "bavorske-kolena": {
+   "nadpis": "Bavorská kolena a plný kemp",
+   "text": "Tento víkend máme speciálně v nabídce bavorská kolena. Ale pozor, kempová místa na tento víkend už máme všechna obsazená, volná máme od neděle. Případně se jen zastavte v restauraci, až pojedete kolem.\n\nA nebuďte smutní, říjen je u nás měsíc gastro zážitků, na každý víkend máme připravené něco jiného."
+  },
+  "dakujeme-za-tatarak": {
+   "nadpis": "Děkujeme za tatarákový víkend",
+   "text": "Jste fantastičtí, byli jsme ohromení, kolik vás přijelo nejen do kempu, ale i do restaurace.\n\nPS: poučení z víkendu: nikdy nedávejte uhlíky do komunálu. Děkujeme našim karavanistům za uhašení požáru."
+  }
+ },
+ "hodiny": {
+  "recepcia": {
+   "n": "Recepce",
+   "h": "denně 8:00 – 20:00"
+  },
+  "prichod": {
+   "n": "Příjezd na kempové místo",
+   "h": "13:00 – 20:00"
+  },
+  "odchod": {
+   "n": "Odjezd z kempového místa",
+   "h": "8:00 – 12:00"
+  },
+  "izby": {
+   "n": "Pokoje a chatka",
+   "h": "příjezd 14:00 – 20:00, odjezd 8:00 – 10:00"
+  },
+  "bazeny": {
+   "n": "Bazény",
+   "h": "v hlavní sezóně 9:00 – 19:00"
+  },
+  "ihriska": {
+   "n": "Hřiště a sportoviště",
+   "h": "do 22:00"
+  },
+  "noc": {
+   "n": "Noční klid",
+   "h": "23:00 – 7:00"
+  }
+ },
+ "cennik": {
+  "skupiny": [
+   "Kemp",
+   "Příplatky a sleva",
+   "Pokoje, chatka a služby"
+  ],
+  "polozky": {
+   "osoba": {
+    "n": "Osoba"
+   },
+   "d0": {
+    "n": "Dítě do 2,99 let",
+    "c": "zdarma",
+    "l": "zdarma"
+   },
+   "d3": {
+    "n": "Dítě 3 – 12,99 let"
+   },
+   "m": {
+    "n": "Kempové místo, parcela M"
+   },
+   "l": {
+    "n": "Kempové místo, parcela L s přípojkami"
+   },
+   "xl": {
+    "n": "Kempové místo, parcela XL s přípojkami"
+   },
+   "v": {
+    "n": "Kempové místo, volné stání, max. 50 m²"
+   },
+   "el": {
+    "n": "Elektřina (do 6 kWh včetně servisu)"
+   },
+   "el1": {
+    "n": "Větší odběr elektřiny, další 1 kWh (včetně servisu stojanů)"
+   },
+   "solo": {
+    "n": "Osoba, jednomístný stan, kolo nebo motorka"
+   },
+   "dan": {
+    "n": "Daň z ubytování, dospělá osoba",
+    "c": "0,50 € / osoba"
+   },
+   "zviera": {
+    "n": "Zvíře (na vodítku)"
+   },
+   "skory": {
+    "n": "Dřívější příjezd nebo pozdější odjezd do 4 h: volné stání, M, L / XL (po domluvě předem)"
+   },
+   "vozik": {
+    "n": "Přívěsný vozík"
+   },
+   "nav": {
+    "n": "Návštěva v areálu, dospělá osoba nebo dítě (do 2 hod.)"
+   },
+   "nav2": {
+    "n": "Návštěva v areálu, dospělá osoba nebo dítě (nad 2 hod., max. do 21:00)",
+    "c": "podle cen za osobu"
+   },
+   "park": {
+    "n": "Parkování: osobní auto / dodávka / motorka"
+   },
+   "zlava": {
+    "n": "Sleva při pobytu na více než 7 nocí"
+   },
+   "u": {
+    "n": "Lůžko na pokoji na více nocí / 1 noc"
+   },
+   "ch": {
+    "n": "Chatka pod lípami na více nocí / 1 noc"
+   },
+   "pranie": {
+    "n": "Praní s prací kapslí (1 hod.)"
+   },
+   "bicykel": {
+    "n": "Půjčení kola"
+   },
+   "hry": {
+    "n": "Půjčovna her a sportovních potřeb (badminton, míče, gumy na cvičení…)",
+    "c": "zdarma"
+   }
+  },
+  "pozn": [
+   "Kempové místo platí pro 1 posádku: obytný vůz, auto a přívěs nebo stan a auto.",
+   "Bezplatné storno 1 kempového místa více než 3 dny před nástupem."
+  ],
+  "leto": "19. 6. – 1. 9."
+ },
+ "poriadok": [
+  [
+   "Pobyt a klid v kempu",
+   [
+    "V našem kempu důsledně dbáme na dodržování denního i nočního klidu. Hlasitost rozhovorů a jiných projevů nesmí přesáhnout hranice vlastní parcely a rušit ostatní hosty.",
+    "Není dovoleno pouštět reprodukovanou hudbu ani jinak šířit hudební a TV produkci po celý den a noc.",
+    "Noční klid trvá 23:00 – 07:00 hod."
+   ]
+  ],
+  [
+   "Příjezdy, odjezdy a recepce",
+   [
+    "Kempové místo: příjezd 13:00 – 20:00 hod., odjezd 08:00 – 12:00 hod.",
+    "Pokoje a Chatka pod lípami: příjezd 14:00 – 20:00 hod., odjezd 08:00 – 10:00 hod.",
+    "Rezervace jsou platné do 18:00 hod. (pozdější příjezd hlaste předem). Dřívější příjezd a pozdější odjezd je možný po domluvě předem a za poplatek.",
+    "Služby recepce: denně 08:00 – 20:00 hod. Noční vstup do kempu (bez auta) je možný jen s přístupovým kódem (na vyžádání na recepci)."
+   ]
+  ],
+  [
+   "Pravidla v areálu a návštěvy",
+   [
+    "Domácí zvířata: volný pohyb psů je v celém areálu zakázaný. Psi musí být po celou dobu v kempu na vodítku (příp. ve vlastní ohrádce na parcele).",
+    "Oheň: v kempu je kvůli vysokému riziku požáru zakázáno rozdělávat otevřený oheň, kromě míst k tomu určených.",
+    "Návštěvy: každá návštěva, která přijde za zákazníkem do kempu, musí být předem přihlášená na recepci a uhradit poplatek."
+   ]
+  ],
+  [
+   "Bazény a hřiště",
+   [
+    "V bazénech je zakázáno skákat, konzumovat jídlo a nápoje, nosit sklo a vodit zvířata.",
+    "Děti mají vstup povolen jen v doprovodu dospělé osoby. Provozní doba: 09:00 – 19:00 hod. během hlavní sezóny.",
+    "Dětská hřiště a sportoviště zavíráme ve 22:00 hod. Za bezpečnost dětí a dohled nad nimi odpovídají rodiče."
+   ]
+  ],
+  [
+   "Bezpečnost a ochrana",
+   [
+    "Kouření: ve všech vnitřních prostorách platí zákaz kouření (i e-cigaret). Porušení je sankcionováno poplatkem od 500 €.",
+    "Ochrana stromů: prosíme hosty, aby na stromy a jejich kůly neuvazovali šňůry na prádlo a neopírali o ně kola. K dispozici jsou kempové sušáky.",
+    "Odpovědnost a škody: hosté odpovídají za své osobní věci i za škody způsobené na majetku kempu, které jsou povinni nahradit.",
+    "Počasí: za nepříznivého počasí (bouřka, vítr) je v zájmu vlastní bezpečnosti zakázáno zdržovat se pod stromy."
+   ]
+  ],
+  [
+   "Technické pokyny a odpady",
+   [
+    "Odpadní voda: vylévání šedé vody a chemického WC je povoleno jen na vyhrazeném místě.",
+    "Elektromobily: nabíjení je možné jen po domluvě na recepci.",
+    "Třídění: žádáme o důsledné třídění odpadu z denní spotřeby. Objemný odpad (krabice, nábytek, elektro) je v areálu zakázáno odkládat."
+   ]
+  ],
+  [
+   "Storno rezervace",
+   [
+    "Individuální rezervaci kempového místa je možné bezplatně stornovat nejpozději 3 dny před nástupem na pobyt. Skupinové storno nejpozději 3 týdny předem (podle počtu osob).",
+    "Při předčasném odjezdu se platba za ubytování nevrací."
+   ]
+  ],
+  [
+   "Nedodržení ubytovacího řádu",
+   [
+    "Při nedodržení Ubytovacího a provozního řádu a opakovaném rušení denního a nočního klidu má provozovatel právo na okamžité ukončení pobytu a vykázání z areálu bez nároku na vrácení peněz."
+   ]
+  ]
+ ],
+ "program": [
+  [
+   "2.–6. 4.",
+   "Velikonoce"
+  ],
+  [
+   "30. 4. – 3. 5.",
+   "Zahájení sezóny"
+  ],
+  [
+   "22.–24. 5.",
+   "BBQ, steak a gril víkend, tradiční umělecká řemesla"
+  ],
+  [
+   "29.–31. 5.",
+   "Zahájení lázeňské sezóny"
+  ],
+  [
+   "4.–7. 6.",
+   "Zlaté stuhy"
+  ],
+  [
+   "26.–28. 6.",
+   "Italský víkend, ochutnávka vína"
+  ],
+  [
+   "10.–12. 7.",
+   "Středomořský víkend I."
+  ],
+  [
+   "25. 7.",
+   "Společný sjezd Váhu, vhodný i pro děti"
+  ],
+  [
+   "7.–9. 8.",
+   "Setkání příznivců automobilů Citroën"
+  ],
+  [
+   "14.–18. 8.",
+   "Středomořský víkend II."
+  ],
+  [
+   "21.–23. 8.",
+   "Festival zábavy (divadla, představení, koncerty)"
+  ],
+  [
+   "8.–13. 9.",
+   "Mezinárodní filmový festival Cinematik Piešťany"
+  ],
+  [
+   "11.–13. 9.",
+   "Ukončení letní sezóny"
+  ],
+  [
+   "2.–4. 10.",
+   "Tatarákový víkend"
+  ],
+  [
+   "9.–11. 10.",
+   "Zabijačkové hody Caravan Club Piešťany"
+  ],
+  [
+   "23.–25. 10.",
+   "Kachní hody"
+  ],
+  [
+   "13.–15. 11.",
+   "Schnitzel víkend (služby kempu podle počasí)"
+  ]
+ ],
+ "program_dalej": "Program na rok 2027 připravujeme.",
+ "popisy": {
+  "titulna": "Obytné vozy pod stromy, vpředu chrpy",
+  "bazen": "Velký bazén s lehátky",
+  "stany": "Stany pod topoly",
+  "vecer-okna": "Restaurace Na Panvici večer",
+  "potok": "Potok středem kempu",
+  "levandula": "Levandule u chodníku k restauraci",
+  "partia": "Posezení u karavanů",
+  "kino": "Kino pro děti u bazénu",
+  "cyklisti": "Cyklotrasa podél Váhu",
+  "chatka-von": "Chatka pod lípami",
+  "lehatka": "Houpací sítě u bazénu",
+  "ohnisko": "Ohniště s kamennou lavicí",
+  "labute": "Labutě v potoce",
+  "terasa": "Terasa restaurace",
+  "ihrisko": "Dětské hřiště",
+  "bicykle": "Kola u karavanu",
+  "kapela": "Kapela na terase restaurace",
+  "andulky": "Andulky a papoušci",
+  "zhora": "Kemp shora na podzim",
+  "pohoda": "Káva před obytným vozem",
+  "svetielka": "Večer na terase u světýlek",
+  "jar": "Jaro u potoka",
+  "tenis": "Stolní tenis",
+  "posedenie": "Lavičky a fotostěna",
+  "defender": "Parcela s výhledem na lesopark",
+  "pod-slnecnikmi": "Letní večer pod slunečníky",
+  "tabulka": "Tabulka parcely M 18",
+  "zahrada": "Bylinková zahrada pro hosty",
+  "chatka-dnu": "Chatka pod lípami zevnitř",
+  "petang": "Hřiště na pétanque",
+  "terasa-listy": "Louka před restaurací",
+  "leto": "Kemp, Váh a Piešťany shora",
+  "podvecer": "Podvečer v kempu",
+  "kuchari": "Naši kuchaři",
+  "restauracia": "Restaurace Na Panvici",
+  "pergola": "Krytá pergola u restaurace",
+  "bicykel": "Odpočinek po cestě",
+  "kino-ohen": "Promítání u bazénu po setmění",
+  "jahody": "Lesní jahody pro děti",
+  "historia": "Kemp kdysi, z archivu kempu",
+  "historia-luka": "Stanová louka, z archivu kempu"
+ }
+}

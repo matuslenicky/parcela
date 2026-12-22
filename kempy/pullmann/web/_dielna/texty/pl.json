@@ -1,0 +1,345 @@
+{
+ "meta": {
+  "titul": "Camping Pullmann Pieszczany, kemping nad Wagiem",
+  "popis": "Rodzinny kemping nad Wagiem, przy trasie rowerowej wokół jeziora Sĺňava, dwadzieścia minut pieszo od centrum Pieszczan. Kemping na zdjęciach i na mapie oraz co robić w okolicy.",
+  "okolie": [
+   "Co robić w okolicach Pieszczan, przewodnik z kempingu",
+   "Trasy rowerowe, wędrówki, zamki, kąpieliska, a także sklepy i apteki wokół kempingu Pullmann w Pieszczanach, z odległością i trasą na telefon."
+  ],
+  "novinky": [
+   "Aktualności z kempingu Pullmann Pieszczany",
+   "Co nowego na kempingu i w restauracji Na Panvici, weekendy z programem."
+  ],
+  "ceny": [
+   "Cennik i zasady, Camping Pullmann Pieszczany",
+   "Ceny parceli, osób, prądu, domku i pokoi, przyjazd i wyjazd oraz regulamin kempingu."
+  ]
+ },
+ "ukazka": "Projekt nowej strony od {k}, nie strona oficjalna.",
+ "skok": "Przejdź do treści",
+ "menu": {
+  "kemp": "Kemping",
+  "okolie": "Okolica",
+  "ubytovanie": "Noclegi",
+  "restauracia": "Restauracja",
+  "novinky": "Aktualności",
+  "kontakt": "Kontakt",
+  "rezervacia": "Rezerwacja",
+  "ceny": "Ceny i zasady",
+  "galeria": "Zdjęcia",
+  "menu": "Menu",
+  "zavriet": "Zamknij",
+  "jazyk": "Język",
+  "domov": "Strona główna"
+ },
+ "sceny": {
+  "pas": "Spacer po kempingu",
+  "kde": "Pokaż na mapie",
+  "uvod": [
+   "Kemping nad Wagiem, tuż obok Pieszczan",
+   "Rodzinny kemping pod drzewami, między rzeką a parkiem leśnym. Trasa rowerowa biegnie tuż obok, a do centrum jest około dwudziestu minut pieszo.",
+   "Witamy"
+  ],
+  "stany": [
+   "Łąka pod topolami",
+   "Tu rozbija się namioty. Dokładne miejsce wskaże Państwu recepcja po przyjeździe.",
+   "Namioty"
+  ],
+  "bazen": [
+   "Dwa baseny",
+   "Jeden ma jedenaście metrów, drugi jest dla dzieci. W głównym sezonie są czynne od 9:00 do 19:00, tylko dla gości kempingu.",
+   "Baseny"
+  ],
+  "vecer": [
+   "Wieczór w restauracji Na Panvici",
+   "Drewniana restauracja stoi na samym kempingu. Są tu burgery i żeberka z grilla, makarony i piwo z beczki.",
+   "Restauracja"
+  ],
+  "kino": [
+   "Kino przy basenie",
+   "Filmy dla dzieci, gdy zrobi się ciemno.",
+   "Kino"
+  ],
+  "cyklo": [
+   "Trasa rowerowa tuż obok",
+   "Z kempingu wchodzi się na nią między restauracją a pergolą. Pętla wokół jeziora Sĺňava ma dwanaście kilometrów po płaskim.",
+   "Rowery"
+  ],
+  "potok": [
+   "Potok przez środek kempingu",
+   "Dzieli kemping na dwie strony, a łączą je trzy mostki.",
+   "Potok"
+  ],
+  "chatka": [
+   "Domek pod lipami",
+   "Dla dwojga, z własnym prysznicem, klimatyzacją i tarasem.",
+   "Domek"
+  ],
+  "zhora": [
+   "Cały kemping z drona",
+   "Po lewej na dole basen i restauracja, po lewej u góry parcele za potokiem. Wag płynie tuż za drzewami na pierwszym planie.",
+   "Z góry"
+  ]
+ },
+ "novinky": {
+  "nadpis": "Aktualności z kempingu",
+  "vsetky": "Wszystkie aktualności",
+  "cele": "Czytaj całość",
+  "prazdne": "Na razie nic tu nie ma.",
+  "text": "Co nowego na kempingu i w restauracji Na Panvici.",
+  "instagram": "Zobacz na Instagramie",
+  "program": "Weekendy z programem",
+  "zvacsit": "Powiększ zdjęcie"
+ },
+ "kemp": {
+  "nadpis": "Co znajdą Państwo na kempingu",
+  "text": "Wystarczy dotknąć ikony.",
+  "dalsie": "Następne miejsce",
+  "predosle": "Poprzednie miejsce",
+  "zavriet": "Zamknij",
+  "trasa": "trasa rowerowa",
+  "miesta": {
+   "recepcia": [
+    "Recepcja",
+    "Codziennie 8:00 – 20:00. Tu odbywa się meldunek, można wypożyczyć rower, gry i piłki oraz dostać mapę okolicy."
+   ],
+   "sprchy": [
+    "Prysznice i WC",
+    "Ciepła woda jest w cenie pobytu."
+   ],
+   "kuchyna": [
+    "Kuchnia",
+    "Lodówka, mikrofalówka, indukcja, czajnik i podstawowe naczynia."
+   ],
+   "kuchynka": [
+    "Kuchnia na zewnątrz",
+    "Dwa zlewy do mycia naczyń pod dachem."
+   ],
+   "restauracia": [
+    "Restauracja Na Panvici",
+    "Grill, makarony, piwo i duży taras."
+   ],
+   "bazen": [
+    "Baseny",
+    "Jeden ma jedenaście metrów, drugi jest dla dzieci. W głównym sezonie 9:00 – 19:00, dzieci wchodzą do wody z osobą dorosłą."
+   ],
+   "ihrisko": [
+    "Plac zabaw",
+    "Domek ze zjeżdżalnią, huśtawki i piaskownica. Czynny do 22:00."
+   ],
+   "trampoliny": [
+    "Trampoliny",
+    "Stoją przy hostelu. Obok rosną poziomki dla dzieci."
+   ],
+   "sport": [
+    "Pétanque, tenis stołowy, workout",
+    "Czynne do 22:00. Rakietki, piłki i bule recepcja wypożycza bezpłatnie."
+   ],
+   "ohnisko": [
+    "Miejsce na ognisko",
+    "Jedyne miejsce na kempingu, gdzie wolno rozpalać ogień."
+   ],
+   "zahrada": [
+    "Ogród ziołowy",
+    "Zioła są dla gości, ławki do odpoczynku też."
+   ],
+   "servis": [
+    "Woda i zrzut ścieków",
+    "Woda pitna, zrzut szarej wody i toalety chemicznej. Wszystko jest w cenie."
+   ],
+   "vtaky": [
+    "Papużki faliste i papugi",
+    "Mieszkają w wolierze przy drodze. Na kempingu są też kury."
+   ],
+   "chatka": [
+    "Domek pod lipami",
+    "Dla dwojga, z własną łazienką, klimatyzacją i tarasem."
+   ],
+   "ubytovna": [
+    "Hostel",
+    "Dziewięć pokoi, w każdym od dwóch do czterech łóżek. Czynny od maja do września."
+   ],
+   "potok": [
+    "Potok",
+    "Płynie środkiem kempingu. Czasem przypływają nim nawet łabędzie."
+   ],
+   "cyklo": [
+    "Wyjście na trasę rowerową",
+    "Między restauracją a pergolą w górę na wał. W lewo nad jezioro Sĺňava, w prawo do Pieszczan."
+   ],
+   "vjazd": [
+    "Wjazd na kemping",
+    "Na kempingu jeździ się najwyżej 10 km/h."
+   ]
+  }
+ },
+ "okolie": {
+  "nadpis": "Co robić w okolicy",
+  "text": "Proszę wybrać, na co mają Państwo ochotę. Do każdej propozycji jest trasa, którą można otworzyć w telefonie.",
+  "vsetky": "Cały przewodnik po okolicy",
+  "kdesme": "Gdzie to jest?",
+  "f": {
+   "naj": "Polecamy",
+   "bicykel": "Rowerem",
+   "pesi": "Wędrówki",
+   "deti": "Z dziećmi",
+   "voda": "Woda i termy",
+   "dazd": "Gdy pada",
+   "hrady": "Zamki",
+   "jedlo": "Jedzenie i kawa",
+   "sluzby": "Sklepy i usługi"
+  },
+  "autom": "Autem",
+  "bicyklom": "Rowerem",
+  "peso": "Pieszo",
+  "trasa": "Trasa",
+  "viac": "Więcej",
+  "km": "km",
+  "h": "h",
+  "min": "min",
+  "okruh": "pętla",
+  "tamspat": "tam i z powrotem",
+  "prikempe": "przy kempingu",
+  "dalsie": "Pokaż więcej",
+  "zdroj": "Mapa z danych © autorzy OpenStreetMap (ODbL)",
+  "priblizit": "Przybliż",
+  "oddialit": "Oddal",
+  "celok": "Cała mapa",
+  "textcely": "Wycieczki, wędrówki i kąpieliska, a także sklepy i apteki. Przy każdym miejscu jest odległość od kempingu i trasa, którą można otworzyć w telefonie.",
+  "sk": {
+   "potraviny": "Sklepy spożywcze",
+   "lekaren": "Apteki",
+   "bankomat": "Bankomaty",
+   "pumpa": "Stacje paliw",
+   "lekar": "Lekarz",
+   "jedlo": "Jedzenie i kawa",
+   "kupanie": "Kąpiel",
+   "doprava": "Pociąg, autobus, parking",
+   "pozicovna": "Wypożyczalnie i serwis",
+   "ine": "Inne usługi"
+  },
+  "web": "Strona internetowa",
+  "vmeste": "Kąpiel blisko kempingu",
+  "vlete": "tylko latem",
+  "tiesen": "Numer alarmowy 112, pogotowie ratunkowe 155",
+  "autom_v": "autem",
+  "peso_v": "pieszo"
+ },
+ "uby": {
+  "nadpis": "Gdzie się zatrzymać",
+  "noc": "za noc",
+  "lozko": "za łóżko za noc",
+  "od": "od",
+  "pod": "Ceny pochodzą z cennika 2026. Do ceny miejsca na kempingu dolicza się osoby, prąd i opłatę miejscową.",
+  "cennik": "Cały cennik",
+  "volne": "Zobacz wolne miejsca",
+  "m": [
+   "Parcela M",
+   "Około 75 m² z prądem. Dla namiotu z samochodem, przyczepy lub kampera."
+  ],
+  "l": [
+   "Parcele L i XL",
+   "Prąd, woda pitna i odpływ na samej parceli. L ma 7,5 × 12 m, XL 10 × 12 m."
+  ],
+  "v": [
+   "Wolne pole i namioty",
+   "Łąka bez numerów, miejsce wskaże recepcja. Można podłączyć się do prądu."
+  ],
+  "ch": [
+   "Domek pod lipami",
+   "Dla dwojga. Łóżko małżeńskie, prysznic i WC, lodówka, klimatyzacja i taras."
+  ],
+  "u": [
+   "Pokoje w hostelu",
+   "Dwa, trzy lub cztery łóżka. Prysznice, WC i aneks kuchenny są wspólne, hostel jest czynny od maja do września."
+  ]
+ },
+ "rest": {
+  "nadpis": "Restauracja Na Panvici",
+  "text": "Drewniana restauracja z tarasem stoi na kempingu tuż przy trasie rowerowej. Są tu burgery i żeberka z grilla, makarony i risotta, a do piwa pieczona golonka. Od jesieni do wiosny odbywają się weekendy tematyczne.",
+  "listok": "Karta dań",
+  "stol": "Zarezerwuj stolik"
+ },
+ "pribeh": {
+  "nadpis": "Rodzinny kemping, już drugie pokolenie",
+  "text": [
+   "Zaczynaliśmy w 1990 roku w zupełnie innych warunkach. Kemping był pełen zakładowych domków i namiotów, do których przyjeżdżali na wczasy pracownicy firm ze wszystkich zakątków Czechosłowacji.",
+   "Od tego czasu każdą zimę wykorzystujemy na ulepszenia. W 2019 roku zburzyliśmy bufet i na jego miejscu postawiliśmy drewnianą restaurację, w 2021 roku doszły pétanque, workout i kuchnia na zewnątrz. Tej zimy sadzimy platany i wymieniamy oświetlenie."
+  ],
+  "f1": "Kemping dawniej, zdjęcie z naszego archiwum",
+  "f2": "Jesteśmy tu dla Państwa"
+ },
+ "galeria": {
+  "nadpis": "Zdjęcia z kempingu",
+  "vsetky": "Wszystkie zdjęcia",
+  "dalsia": "Następne zdjęcie",
+  "predosla": "Poprzednie zdjęcie"
+ },
+ "otazky": {
+  "nadpis": "Warto wiedzieć",
+  "vsetky": "Ceny i zasady",
+  "zoznam": [
+   [
+    "Od której mogę przyjechać i do której muszę wyjechać?",
+    "Na parcelę można wjechać od 13:00 do 20:00, wyjazd jest do 12:00. Do domku i pokoi od 14:00 do 20:00, wyjazd do 10:00."
+   ],
+   [
+    "Co, jeśli przyjadę po 18:00?",
+    "Prosimy dać nam znać wcześniej, telefonicznie lub e-mailem. Bez zgłoszenia trzymamy rezerwację tylko do 18:00. Recepcja jest czynna do 20:00."
+   ],
+   [
+    "Czy mogę przyjechać z psem?",
+    "Tak, opłata to 3 € za noc. Pies musi być cały czas na smyczy lub w kojcu na parceli i nie może wchodzić do budynków, czyli także do pokoi i pryszniców."
+   ],
+   [
+    "Czy na parceli jest prąd i woda?",
+    "Prąd jest przy wszystkich parcelach i na wolnym polu. Wodę i odpływ szarej wody na miejscu mają parcele L i XL, dla pozostałych jest punkt serwisowy."
+   ],
+   [
+    "Kiedy i jak się płaci?",
+    "Za parcelę płaci się na kempingu po przyjeździe, przez internet nic się nie płaci."
+   ],
+   [
+    "Czy można przyjechać tylko na jedną noc?",
+    "Tak, oprócz weekendów w głównym sezonie i weekendów z programem. Na te terminy nie przyjmujemy rezerwacji na jedną noc."
+   ]
+  ]
+ },
+ "kontakt": {
+  "nadpis": "Jak do nas dojechać",
+  "nudza": "Numer alarmowy kempingu",
+  "navigovat": "Nawiguj w Mapach Google",
+  "autom": "Autem",
+  "autom_t": "Z autostrady D1 proszę zjechać w Pieszczanach i jechać prosto przez miasto aż za most na Wagu. Tam skręcić w prawo na Hlohovec, kemping jest po około kilometrze.",
+  "vlak": "Pociągiem i rowerem",
+  "vlak_t": "Od dworca kolejowego do kempingu jest 3,3 km. Rowerem dojeżdża się trasą wokół jeziora Sĺňava aż do restauracji.",
+  "hodiny": "Godziny"
+ },
+ "pata": {
+  "od": "Camping Pullmann, rodzinny kemping od 1990 roku",
+  "sprava": "Zarządzanie stroną",
+  "zdroje": "Źródła zdjęć i map",
+  "zdroje_mapa": "Mapy: dane © autorzy <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> (ODbL). Wysokości: Terrain Tiles, opracowano z użyciem danych i informacji Copernicus finansowanych przez Unię Europejską (warstwy EU-DEM). Zdjęcia kempingu i restauracji: Camping Pullmann. Zdjęcia wycieczek:"
+ },
+ "ceny": {
+  "nadpis": "Ceny i zasady",
+  "text": "Cennik obowiązuje od {d}, ceny są za jedną noc.",
+  "polozka": "Pozycja",
+  "cena": "Cena",
+  "mimo": "Poza latem",
+  "dph": "Podane ceny zawierają 5% VAT i dotyczą 1 nocy.",
+  "vcene": "W cenie pobytu",
+  "vcene_z": [
+   "Prysznice z ciepłą wodą i WC",
+   "Wyposażona kuchnia",
+   "Baseny w głównym sezonie",
+   "Workout, tenis stołowy i pétanque",
+   "Miejsce na ognisko",
+   "Wi-Fi",
+   "Woda pitna, zrzut szarej wody i toalety chemicznej",
+   "Mycie naczyń na zewnątrz",
+   "Wypożyczenie gier i sprzętu sportowego"
+  ],
+  "poriadok": "Regulamin kempingu"
+ }
+}

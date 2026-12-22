@@ -221,7 +221,9 @@
   "web": "Webová stránka",
   "vmeste": "Kúpanie blízko kempu",
   "vlete": "len v lete",
-  "tiesen": "Tiesňové volanie 112, záchranná služba 155"
+  "tiesen": "Tiesňové volanie 112, záchranná služba 155",
+  "autom_v": "autom",
+  "peso_v": "pešo"
  },
  "uby": {
   "nadpis": "Kde budete bývať",
