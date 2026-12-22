@@ -14,7 +14,7 @@ const HAS3D = fs.existsSync(path.join(dir, 'camp3d.js'));
 // flow: 'app' = jedna obrazovka, 3D kemp a panel rezervácie vedľa neho (na telefóne spodný list), aj chatka a ubytovňa (camp.lodges)
 const FLOWAPP = camp.flow === 'app' && HAS3D, FLOW3D = (camp.flow === '3d' || FLOWAPP) && HAS3D;
 const tpl = fs.readFileSync(path.join(__dirname, FLOWAPP ? 'demo-template-app.html' : FLOW3D ? 'demo-template-3d.html' : 'demo-template.html'), 'utf8');
-const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026 ponúka kempy ML&T Marketing
+const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026 ponúka kempy Kempnote
 
 // only what the page needs goes into the page
 const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
@@ -30,7 +30,7 @@ const TEXT = {
 // kemp s chatkami (bez očíslovaných parciel) hovorí o chatkách a miestach, nie o parcelách
 const CABINS = Object.values(camp.types || {}).some((t) => t.unit === 'cabin');
 Object.assign(TEXT, {
-  NOTICE: camp.notice || `Ukážka návrhu pre ${camp.name} od ML&T Marketing. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.`,
+  NOTICE: camp.notice || `Ukážka návrhu pre ${camp.name} od Kempnote. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.`,
   PAYSTEP: camp.payStep || 'Pobyt platíte priamo kempu pri príchode. Kto potrebuje, požiada o zálohovú faktúru.',
   MAPOF: CABINS ? 'chatiek a miest' : 'parciel',
   STEP1: CABINS ? 'Mapu doladím podľa skutočného rozloženia chatiek a plôch a vášho cenníka.' : 'Mapu doladím podľa skutočných rozmerov parciel a vášho cenníka.',

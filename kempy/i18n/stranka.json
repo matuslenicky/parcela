@@ -50,7 +50,7 @@
   "Pošlete žiadosť": ["You send a request", "Sie senden eine Anfrage", "Wysyłasz prośbę", "Pošlete žádost"],
   "Bez registrácie a bez platby vopred.": ["No registration and no payment in advance.", "Ohne Registrierung und ohne Vorauszahlung.", "Bez rejestracji i bez przedpłaty.", "Bez registrace a bez platby předem."],
   "Ukážku pripravil": ["Demo prepared by", "Demo erstellt von", "Demo przygotowane przez", "Ukázku připravil"],
-  "ML&T Marketing": ["ML&T Marketing", "ML&T Marketing", "ML&T Marketing", "ML&T Marketing"],
+  "Kempnote": ["Kempnote", "Kempnote", "Kempnote", "Kempnote"],
 
   "noc|noci|nocí": ["night|nights", "Nacht|Nächte", "noc|noce|nocy", "noc|noci|nocí"],
   "dospelý|dospelí|dospelých": ["adult|adults", "Erwachsener|Erwachsene", "dorosły|dorosłych|dorosłych", "dospělý|dospělí|dospělých"],
@@ -212,6 +212,6 @@
   "3D plán sa v tomto prehliadači nedá zobraziť. Miesto si vyberte v paneli.": ["The 3D plan can’t be shown in this browser. Choose your place in the panel.", "Der 3D-Plan kann in diesem Browser nicht angezeigt werden. Wählen Sie Ihren Platz im Panel.", "Plan 3D nie wyświetla się w tej przeglądarce. Wybierz miejsce w panelu.", "3D plán nelze v tomto prohlížeči zobrazit. Místo si vyberte v panelu."],
   "Bez registrácie": ["No sign-up", "Ohne Registrierung", "Bez rejestracji", "Bez registrace"],
   "Miesto§súhrn": ["Place", "Platz", "Miejsce", "Místo"],
-  "Ukážka návrhu pre {name} od ML&T Marketing. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.": ["Design demo for {name} by ML&T Marketing. This is not the campsite’s official website: occupancy is made up and requests are not sent to the campsite.", "Entwurfsdemo für {name} von ML&T Marketing. Dies ist nicht die offizielle Website des Platzes: Die Belegung ist erfunden und Anfragen werden nicht an den Platz gesendet.", "Demo projektu dla {name} od ML&T Marketing. To nie jest oficjalna strona kempingu: obłożenie jest zmyślone, a prośba nie trafia do kempingu.", "Ukázka návrhu pro {name} od ML&T Marketing. Nejde o oficiální web kempu: obsazenost je smyšlená a žádost se kempu neodesílá."],
+  "Ukážka návrhu pre {name} od Kempnote. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.": ["Design demo for {name} by Kempnote. This is not the campsite’s official website: occupancy is made up and requests are not sent to the campsite.", "Entwurfsdemo für {name} von Kempnote. Dies ist nicht die offizielle Website des Platzes: Die Belegung ist erfunden und Anfragen werden nicht an den Platz gesendet.", "Demo projektu dla {name} od Kempnote. To nie jest oficjalna strona kempingu: obłożenie jest zmyślone, a prośba nie trafia do kempingu.", "Ukázka návrhu pro {name} od Kempnote. Nejde o oficiální web kempu: obsazenost je smyšlená a žádost se kempu neodesílá."],
   "3D model areálu {name}: farebné parcely podľa veľkosti, cesty, budovy a stromy": ["3D model of {name}: pitches coloured by size, roads, buildings and trees", "3D-Modell von {name}: Stellplätze farbig nach Größe, Wege, Gebäude und Bäume", "Model 3D terenu {name}: parcele w kolorach według wielkości, drogi, budynki i drzewa", "3D model areálu {name}: barevné parcely podle velikosti, cesty, budovy a stromy"]
 }
