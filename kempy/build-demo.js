@@ -69,6 +69,10 @@ TEXT.CAP3D = HAS3D ? '3D model podľa plánu areálu. Tlačidlom nad obrázkom s
 function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 const data = {};
 for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
+if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), stránke stačia zmerané údaje o miestach
+  for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX']) delete data[k];
+  data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
+}
 
 const jpg = path.join(dir, 'render_3d.jpg');
 const render = fs.existsSync(jpg) ? 'data:image/jpeg;base64,' + fs.readFileSync(jpg).toString('base64') : '';

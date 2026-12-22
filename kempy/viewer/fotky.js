@@ -39,6 +39,7 @@ function uvOf(c, p) {                  // bod v priestore -> [u, v, hĺbka] v z�
 const SUN_GL = `
 uniform sampler2D uS0, uSky, uSA, uSB;
 uniform float uSun, uSMix;
+uniform vec2 uWat;
 uniform vec3 uSC, uSkyT, uSunT, uAll;
 uniform vec2 uOff0, uOffA, uOffB;
 vec2 sunUv(vec3 p, vec2 off) { vec2 q = p.xz + off * (0.172 - clamp(p.y, 0.0, 0.17)); return vec2(q.x - uSC.x, uSC.y - q.y) / uSC.z + 0.5; }
@@ -48,9 +49,10 @@ vec3 daylight(vec3 col, vec3 lo, vec3 p) {
   vec3 x = pow(max(col, vec3(0.0)), vec3(1.32)), k = uAll;
   vec2 s = sunUv(p, vec2(0.0));
   if (p.y < 0.34 && max(abs(s.x - 0.5), abs(s.y - 0.5)) < 0.499) {
-    vec3 xl = pow(max(lo, vec3(0.0)), vec3(1.32)), w = vec3((1.0 - smoothstep(0.87, 0.95, lo.r / max(lo.g, 0.004))) * (1.0 - smoothstep(1.0, 1.1, lo.b / max(lo.g, 0.004))), 0.0, 1.0 - smoothstep(1.08, 1.3, lo.g / max(lo.b, 0.004)));
+    float nb = smoothstep(0.86, 0.96, col.b / max(col.g, 0.004)) * smoothstep(0.9, 0.98, col.r / max(col.g, 0.004)) * smoothstep(1.05, 1.3, col.g / max(lo.g, 0.004));   // biela čiara alebo dlažba v tráve: povrch podľa ostrej farby, inak by dostala prepočet trávy a sfialovela
+    vec3 lc = mix(lo, col, nb), xl = pow(max(lc, vec3(0.0)), vec3(1.32)), w = vec3((1.0 - smoothstep(0.87, 0.95, lc.r / max(lc.g, 0.004))) * (1.0 - smoothstep(1.0, 1.1, lc.b / max(lc.g, 0.004))), 0.0, 1.0 - smoothstep(1.08, 1.3, lc.g / max(lc.b, 0.004)));
     w.z *= 1.0 - w.x; w.y = 1.0 - w.x - w.z;                      // tráva, piesok, cesta (asfalt v tieni je modrší než zelený, nie tráva)
-    float v = textureLod(uSky, s, 0.0).r, low = 1.0 - smoothstep(0.003, 0.01, p.y);
+    float v = textureLod(uSky, s, 0.0).r, low = (1.0 - smoothstep(0.003, 0.01, p.y)) * step(uWat.x, p.x) * step(p.x, uWat.y);   // výška 0 = voda len v páse potoka: asfalt pri hoteli má miestami tiež 0 a ostával neprepočítaný
     float g = (1.0 - smoothstep(0.2, 0.34, p.y)) * smoothstep(0.1, 0.26, v) * (1.0 - low * (1.0 - smoothstep(1.35, 1.65, col.g / max(col.b, 0.004)))) * (1.0 - low * (1.0 - smoothstep(0.62, 0.74, xl.r / max(xl.g, 0.004))));
     vec3 S = max(v, 0.35) * (w.x * vec3(0.345, 0.430, 0.385) + w.y * vec3(0.550, 0.570, 0.585) + w.z * vec3(0.600, 0.640, 0.720));
     vec2 R = w.x * vec2(0.415, 0.503) + w.y * vec2(0.585, 0.585) + w.z * vec2(0.655, 0.640);
@@ -296,8 +298,9 @@ export function createPhotos(o) {
   }
 
   /* ---------- nastavenie času */
+  const watX = o.water || new THREE.Vector2(-1e6, 1e6);   // pás potoka (x od – do v metroch)
   const TI = man.tiene && man.tiene.hodiny && man.tiene.hodiny.length ? man.tiene : null;
-  const SU = { uS0: { value: null }, uSky: { value: null }, uSA: { value: null }, uSB: { value: null }, uSun: { value: 0 }, uSMix: { value: 1 }, uSC: { value: TI ? new THREE.Vector3(TI.c[0], TI.c[1], TI.s) : new THREE.Vector3(0, 0, 1) },
+  const SU = { uS0: { value: null }, uSky: { value: null }, uSA: { value: null }, uSB: { value: null }, uSun: { value: 0 }, uSMix: { value: 1 }, uWat: { value: watX }, uSC: { value: TI ? new THREE.Vector3(TI.c[0], TI.c[1], TI.s) : new THREE.Vector3(0, 0, 1) },
     uSkyT: { value: new THREE.Vector3(1, 1, 1) }, uSunT: { value: new THREE.Vector3(1, 1, 1) }, uAll: { value: new THREE.Vector3(1, 1, 1) }, uOff0: { value: new THREE.Vector2() }, uOffA: { value: new THREE.Vector2() }, uOffB: { value: new THREE.Vector2() } };
   const offOf = (el, az) => [Math.sin(az) / Math.tan(el), -Math.cos(az) / Math.tan(el)];
   if (man.slnko) SU.uOff0.value.fromArray(offOf(man.slnko.el * D2R, man.slnko.az * D2R));

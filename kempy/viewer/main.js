@@ -240,7 +240,8 @@ function mount(host, api) {
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShadowMaterial({ opacity: 0.42, depthWrite: false }));   // tieň vecí hosťa na zábere
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
   let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
-  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
+  function waterX() { const x = [...(CAMP.water || []), ...(CAMP.lakes || [])].flatMap((w) => w.pts.map((q) => (q[0] - CAMP.origin[0]) / S)); return x.length ? new THREE.Vector2(Math.min(...x) - 6, Math.max(...x) + 6) : null; }
+  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX() }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
   if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, PH.sunUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -644,10 +645,10 @@ function mount(host, api) {
     else orbitBy(b.dataset.v === 'l' ? -Math.PI / 4 : Math.PI / 4);
   });
   controls.addEventListener('change', () => { if (mode === 'room' && !anim) { const top = controls.getPolarAngle() < 0.12; if (top !== (topBtn.textContent === '3D')) syncView(top); } });   // po ručnom naklonení (aj počas dobehu) nápis sedí so skutočným pohľadom
-  /* plocha bez čísla (voľné státie, stanová lúka): presné miesto prideľuje recepcia, v izbe si hosť poskladá zostavu na vzorovom mieste 10 × 10 m
+  /* plocha bez čísla (voľné státie, stanová lúka): presné miesto prideľuje recepcia, v izbe si hosť poskladá zostavu na vzorovom mieste. Cenník kempu: voľné státie najviac 50 m²,
+     preto 5,5 × 9 m pre vozidlo a 7 × 7 m pre stan
      v strede plochy; stanová lúka (allow bez karavanu a obytného auta) neponúkne záložku Obytné */
-  const ZONE_SPOT = 10;
-  function roomRaw(u, raw) { return u.unit === 'zone' ? { w: ZONE_SPOT * S, h: ZONE_SPOT * S, ang: 0, allow: (CAMP.types[raw.t] || {}).allow || null } : raw; }
+  function roomRaw(u, raw) { const al = (CAMP.types[raw.t] || {}).allow || null; return u.unit === 'zone' ? { w: (al ? 7 : 5.5) * S, h: (al ? 7 : 9) * S, ang: 0, allow: al } : raw; }
   function enterRoom(id) {
     const u = byId[id], raw0 = CAMP.parcels.find((p) => p.id === id); if (!u || !raw0 || !ready || u.unit === 'cabin') return;
     const raw = roomRaw(u, raw0);
