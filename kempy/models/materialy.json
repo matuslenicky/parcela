@@ -1,0 +1,516 @@
+{
+ "_": "Vysvetlenie je v materialy.js. Farby sRGB, [farba, kov, drsnosť, krytie].",
+ "fabia": {
+  "mat": {
+   "material": ["#17181b", 0, 0.8],
+   "silver": ["#b7bdc3", 0.85, 0.34],
+   "yellow": ["#4a4e53", 0.6, 0.5],
+   "material_8": ["#212327", 0, 0.85],
+   "chrome": ["#ced3d8", 1, 0.18],
+   "Material__65": ["#0c0d0e", 0, 0.6],
+   "szyby": ["#0c1013", 0, 0.06, 0.72],
+   "black": ["#08090a", 0, 0.5],
+   "7_-_Default": ["#0b0c0d", 0, 0.95],
+   "whield": ["#0f1012", 0, 0.6],
+   "red_l": ["#b3151a", 0.1, 0.18]
+  },
+  "spz": {
+   "p": [0.425],
+   "z": [0.8]
+  },
+  "farba": "#8fa0ab",
+  "lak": [
+   [
+    "body",
+    null
+   ]
+  ]
+ },
+ "focus": {
+  "mat": {
+   "frame1": ["#0f1113", 0, 0.8],
+   "M_0135_DarkGray": ["#212327", 0, 0.85],
+   "leather1": ["#212327", 0, 0.85],
+   "cloth1": ["#212327", 0, 0.85],
+   "headliner1": ["#3a3c3f", 0, 0.9],
+   "mottled1": ["#17181a", 0, 0.95],
+   "bump_leather1": ["#1b1d20", 0, 0.8],
+   "bump_plastic1": ["#1b1d20", 0, 0.8],
+   "bump_stitching1": ["#212327", 0, 0.85],
+   "plastic1": ["#131417", 0, 0.7],
+   "plastic2": ["#131417", 0, 0.7],
+   "solid1": ["#131417", 0, 0.7],
+   "matte_colors1": ["#0b0c0d", 0, 0.7],
+   "misc1": ["#131417", 0, 0.7],
+   "Charcoal": ["#0c0d0e", 0, 0.9],
+   "reflector2": ["#2a2c30", 0, 0.7],
+   "Material.015": ["#26292d", 0, 0.85],
+   "Material.016": ["#26292d", 0, 0.85],
+   "Material.017": ["#26292d", 0, 0.85],
+   "rim1": ["#b7bdc3", 0.85, 0.34],
+   "inner_rim1": ["#7c8288", 0.8, 0.5],
+   "tire1": ["#131416", 0, 0.9],
+   "M_0133_Gray": ["#8b9197", 0.8, 0.45],
+   "M_0132_LightGray": ["#8b9197", 0.8, 0.45],
+   "0135_DarkGray_1": ["#3a3d41", 0.6, 0.6],
+   "0135_DarkGray_2": ["#3a3d41", 0.6, 0.6],
+   "M_0136_Charcoal": ["#25272a", 0.4, 0.7],
+   "Color_C11": ["#4b4f54", 0.7, 0.5],
+   "chrome1": ["#9aa0a6", 1, 0.32],
+   "chrome1.001": ["#ced3d8", 1, 0.18],
+   "chrome_1": ["#ced3d8", 1, 0.18],
+   "metal1": ["#ced3d8", 1, 0.18],
+   "textured_reflect1": ["#a3a9ae", 0.8, 0.3],
+   "LightGray": ["#aab0b5", 0.5, 0.4],
+   "tail_light1": ["#c3151c", 0, 0.25],
+   "reverse_light1": ["#e6e8ea", 0, 0.25],
+   "reflector1": ["#b3151a", 0, 0.25],
+   "rubber1": ["#131416", 0, 0.9],
+   "rubber_trim1": ["#131416", 0, 0.9],
+   "weatherstrip1": ["#131416", 0, 0.9],
+   "gauge_emissive1": ["#212327", 0, 0.85],
+   "digital_gauge1": ["#212327", 0, 0.85],
+   "gauge_needle1": ["#212327", 0, 0.85],
+   "sklo window1": ["#0c1013", 0, 0.06, 0.72],
+   "sklo glass1": ["#e3eaee", 0, 0.06, 0.2],
+   "sklo glass2": ["#0c1013", 0, 0.1, 0.5],
+   "sklo black_glass1": ["#060708", 0, 0.08, 0.96],
+   "sklo detail_glass_red1": ["#b0121a", 0, 0.08, 0.86],
+   "sklo detail_glass_cle1": ["#e3eaee", 0, 0.06, 0.2],
+   "Material.007": ["#6d7780", 1, 0.08],
+   "Material.008": ["#6d7780", 1, 0.08]
+  },
+  "spz": {
+   "p": [0.44],
+   "z": [0.8]
+  },
+  "farba": "#1d4b73",
+  "lak": [
+   [
+    "body1",
+    null
+   ]
+  ]
+ },
+ "mazda3": {
+  "mat": {
+   "Material.030": ["#b7bdc3", 0.85, 0.34],
+   "Material.031": ["#b7bdc3", 0.85, 0.34],
+   "Material.033": ["#74797f", 0.8, 0.5],
+   "Material.037": ["#74797f", 0.8, 0.5],
+   "Material.036": ["#8b9096", 0.85, 0.35],
+   "Material.032": ["#8b9096", 0.85, 0.35],
+   "Material.028": ["#131416", 0, 0.9],
+   "Material.029": ["#131416", 0, 0.9],
+   "Material.047": ["#e3eaee", 0, 0.06, 0.2],
+   "Material.039": ["#b0121a", 0, 0.08, 0.86],
+   "Material.040": ["#0a0d10", 0, 0.06],
+   "Material.043": ["#c9ced3", 0.9, 0.25],
+   "Material.046": ["#eef1f3", 0, 0.2],
+   "Material.042": ["#c9ced3", 0.9, 0.25],
+   "Material.045": ["#6a7076", 0.9, 0.28],
+   "Material.050": ["#a5131a", 0, 0.2]
+  },
+  "spz": {
+   "p": [0.51],
+   "z": [0.785]
+  },
+  "farba": "#e6e9ea",
+  "lak": [
+   [
+    "Material.023",
+    null
+   ]
+  ],
+  "kov": 0.08
+ },
+ "swift": {
+  "mat": {
+   "M_2022_Suzuki_Swift_SWIFT_ZP_EX_WHEEL_BLACK_MAT": ["#b7bdc3", 0.85, 0.34],
+   "M_2022_Suzuki_Swift_SWIFT_ZP_EX_WHEEL_REAR_BREAKS_DRUM_MAT": ["#4b4f54", 0.7, 0.5],
+   "M_2022_Suzuki_Swift_SWIFT_ZP_EX_WHEEL_BREAKS_DRUM_MAT": ["#8b9197", 0.8, 0.45],
+   "sklo M_2022_Suzuki_Swift_SWIFT_ZP_EX_LIGHTS_TAILLIGHT_READGLASS_MAT": ["#b0121a", 0, 0.08, 0.8],
+   "sklo M_2022_Suzuki_Swift_SWIFT_Z_EX_LIGHTS_HEADLIGHT_GLASS_MAT": ["#e3eaee", 0, 0.06, 0.2],
+   "sklo M_2022_Suzuki_Swift_SWIFT_ZP_EX_PARTS_GLASS_MAT": ["#0c1013", 0, 0.06, 0.72]
+  },
+  "spz": {
+   "p": [0.46],
+   "z": [0.62]
+  },
+  "farba": "#5d1a29",
+  "lak": [
+   [
+    "M_2022_Suzuki_Swift_Pearl_Ablaze_Red",
+    null
+   ]
+  ],
+  "kov": 0.5
+ },
+ "bmw3gt": {
+  "mat": {
+   "Vidro.001": ["#0b0e11", 0, 0.05],
+   "Acrlico": ["#e3eaee", 0, 0.06, 0.2],
+   "Acrlico.001": ["#a01219", 0, 0.08, 0.72],
+   "Farol": ["#d5dade", 0.9, 0.25],
+   "Farol_Dianteiro_Detalhe": ["#eef1f3", 0, 0.2],
+   "Emissor": ["#eef1f3", 0, 0.2],
+   "Lampada": ["#eef1f3", 0, 0.2],
+   "Lataria_Interior": ["#0d0e10", 0, 0.9],
+   "Escapamento": ["#7a8086", 1, 0.3]
+  },
+  "spz": {
+   "p": [0.42],
+   "z": [0.8]
+  },
+  "zmaz": [
+   ["Detalhe_2", -2.45, -1.9, 0.8, 1.12, -0.8, 0.8]
+  ],
+  "farba": "#33393f",
+  "lak": [
+   [
+    "Lataria",
+    null
+   ]
+  ]
+ },
+ "hilux": {
+  "mat": {
+   "blinn5SG": ["#8f0e14", 0, 0.12],
+   "blinn7SG": ["#e3eaee", 0, 0.06, 0.2],
+   "blinn6SG": ["#d9761a", 0, 0.1, 0.8],
+   "lambert21SG": ["#0c1013", 0, 0.06, 0.72],
+   "lambert18SG": ["#d5dade", 0.9, 0.25],
+   "blinn3SG": ["#101113", 0, 0.9],
+   "lambert26SG": ["#0c0d0e", 0, 0.7]
+  },
+  "spz": {
+   "p": [0.6],
+   "z": [0.68]
+  },
+  "farba": "#234463",
+  "lak": [
+   [
+    "blinn2SG",
+    null
+   ]
+  ]
+ },
+ "p208": {
+  "tex": {
+   "4.001": [
+    ["#98c8ff", "#12171c", 70]
+   ],
+   "5.001": [
+    [
+     "vypln",
+     "#141619",
+     [
+      [0, 0, 0.5, 0.47]
+     ]
+    ]
+   ]
+  },
+  "kolesa": {
+   "z": "mazda3",
+   "mat": ["Material.028", "Material.029", "Material.030", "Material.031", "Material.033", "Material.037", "Material.036", "Material.032", "Material.034", "Material.035"],
+   "namiesto": "Material.001"
+  },
+  "spz": {
+   "p": [0.47],
+   "z": [0.5]
+  },
+  "farba": "#2a5b8c",
+  "lak": [
+   ["1.001", "#0262be"],
+   ["2.001", "#0262be"],
+   ["3.001", "#0262be"]
+  ]
+ },
+ "a4avant": {
+  "zmaz": [
+   ["Car_extra_parts.001", 2, 2.45, 0.56, 0.73, -0.22, 0.22],
+   ["Car_extra_parts.001", -2.45, -2, 0.87, 1.02, -0.22, 0.22]
+  ],
+  "spz": {
+   "p": [0.438],
+   "z": [0.772]
+  },
+  "farba": "#14233e",
+  "lak": [
+   ["hull.001", "#0a162e"]
+  ]
+ },
+ "octaviacombi": {
+  "zmaz": [
+   ["Car_extra_parts.001", 2.08, 2.548, 0.582, 0.759, -0.22, 0.22],
+   ["Car_extra_parts.001", -2.548, -2.08, 0.905, 1.061, -0.22, 0.22]
+  ],
+  "spz": {
+   "p": [0.455],
+   "z": [0.803]
+  },
+  "farba": "#7d291f",
+  "lak": [
+   ["hull.001", "#0a162e"]
+  ]
+ },
+ "passat": {
+  "zmaz": [
+   ["Car_extra_parts.001", 2.177, 2.666, 0.609, 0.794, -0.22, 0.22],
+   ["Car_extra_parts.001", -2.666, -2.177, 0.947, 1.11, -0.22, 0.22]
+  ],
+  "spz": {
+   "p": [0.477],
+   "z": [0.84]
+  },
+  "farba": "#9aa1a6",
+  "lak": [
+   ["hull.001", "#0a162e"]
+  ]
+ },
+ "duster": {
+  "spz": {
+   "p": [0.603],
+   "z": [0.882]
+  },
+  "premaluj": [
+   ["*", -2.35, -1.85, 1.045, 1.235, -0.115, 0.115, "#d27e2a"],
+   ["*", -2.35, -1.85, 0.945, 1.035, -0.33, 0.33, "#d27e2a"],
+   ["*", 1.95, 2.35, 0.775, 0.965, -0.115, 0.115, "#121314"]
+  ],
+  "farba": "#c9742b",
+  "lak": [
+   ["UV_body", "#d27e2a"],
+   ["UV_body_mir_cap", "#d27e2a"]
+  ],
+  "kov": 0.3
+ },
+ "jogger": {
+  "spz": {
+   "p": [0.632],
+   "z": [0.924]
+  },
+  "premaluj": [
+   ["*", -2.462, -1.938, 1.095, 1.294, -0.115, 0.115, "#d27e2a"],
+   ["*", -2.462, -1.938, 0.99, 1.084, -0.33, 0.33, "#d27e2a"],
+   ["*", 2.043, 2.462, 0.812, 1.011, -0.115, 0.115, "#121314"]
+  ],
+  "farba": "#5f6a70",
+  "lak": [
+   ["UV_body", "#d27e2a"],
+   ["UV_body_mir_cap", "#d27e2a"]
+  ]
+ },
+ "gladiator": {
+  "mat": {
+   "blinn5SG": ["#8f0e14", 0, 0.12],
+   "blinn7SG": ["#e3eaee", 0, 0.06, 0.2],
+   "blinn6SG": ["#d9761a", 0, 0.1, 0.8],
+   "lambert21SG": ["#0c1013", 0, 0.06, 0.72],
+   "lambert18SG": ["#d5dade", 0.9, 0.25],
+   "blinn3SG": ["#101113", 0, 0.9],
+   "lambert26SG": ["#0c0d0e", 0, 0.7]
+  },
+  "spz": {
+   "p": [0.624],
+   "z": [0.707]
+  },
+  "farba": "#2f4a3c",
+  "lak": [
+   [
+    "blinn2SG",
+    null
+   ]
+  ]
+ },
+ "ram1500": {
+  "mat": {
+   "blinn5SG": ["#8f0e14", 0, 0.12],
+   "blinn7SG": ["#e3eaee", 0, 0.06, 0.2],
+   "blinn6SG": ["#d9761a", 0, 0.1, 0.8],
+   "lambert21SG": ["#0c1013", 0, 0.06, 0.72],
+   "lambert18SG": ["#d5dade", 0.9, 0.25],
+   "blinn3SG": ["#101113", 0, 0.9],
+   "lambert26SG": ["#0c0d0e", 0, 0.7]
+  },
+  "spz": {
+   "p": [0.654],
+   "z": [0.741]
+  },
+  "farba": "#a9a393",
+  "lak": [
+   [
+    "blinn2SG",
+    null
+   ]
+  ]
+ },
+ "touran": {
+  "tex": {
+   "01_-_Default": [
+    [
+     "nasob",
+     "#8d9399",
+     [
+      [0, 0, 0.87, 0.34],
+      [0.36, 0.34, 0.7, 0.64],
+      [0, 0.64, 0.87, 1]
+     ]
+    ]
+   ]
+  },
+  "spz": {
+   "p": [0.414],
+   "z": [0.872, 0.52, 0.299]
+  },
+  "mat": {
+   "01_-_Default": ["#ffffff", 0, 0.42]
+  }
+ },
+ "caddylife": {
+  "tex": {
+   "01_-_Default": [
+    [
+     "nasob",
+     "#6f8ea6",
+     [
+      [0, 0, 0.87, 0.34],
+      [0.36, 0.34, 0.7, 0.64],
+      [0, 0.64, 0.87, 1]
+     ]
+    ]
+   ]
+  },
+  "spz": {
+   "p": [0.411],
+   "z": [0.867, 0.52, 0.298]
+  },
+  "mat": {
+   "01_-_Default": ["#ffffff", 0, 0.42]
+  }
+ },
+ "sharan": {
+  "spz": {
+   "p": [0.444],
+   "z": [0.935, 0.52, 0.321]
+  },
+  "mat": {
+   "01_-_Default": ["#ffffff", 0, 0.42]
+  }
+ },
+ "vito": {
+  "spz": {
+   "p": [0.47],
+   "z": [0.99, 0.52, 0.34]
+  },
+  "mat": {
+   "01_-_Default": ["#ffffff", 0, 0.42]
+  }
+ },
+ "marcopolo": {
+  "mat": {
+   "01_-_Default": ["#ffffff", 0, 0.42]
+  },
+  "spz": {
+   "p": [0.47],
+   "z": [0.99, 0.52, 0.34]
+  }
+ },
+ "tiguan": {
+  "zmaz": [
+   ["*", 1.95, 2.4, 0.6, 0.88, -0.13, 0.13]
+  ],
+  "farba": "#1c757c",
+  "lak": [
+   [
+    "Car_Paint",
+    null
+   ]
+  ],
+  "kov": 0.3
+ },
+ "fiat500": {
+  "tex": {
+   "Car_Paint": [
+    [
+     "vypln",
+     "#bbb69c",
+     [
+      [0.22, 0.412, 0.272, 0.465]
+     ]
+    ],
+    [
+     "vypln",
+     "#012b46",
+     [
+      [0.35, 0.0958, 0.419, 0.1068],
+      [0.35, 0.8932, 0.419, 0.9042]
+     ]
+    ]
+   ]
+  },
+  "farba": "#d3ccb3",
+  "lak": [
+   ["Car_Paint", "#bbb69c"]
+  ],
+  "kov": 0.15
+ },
+ "model3": {
+  "farba": "#eceeee",
+  "lak": [
+   [
+    "primary",
+    null
+   ]
+  ],
+  "kov": 0.05
+ },
+ "passatb5": {
+  "farba": "#1e4632",
+  "lak": [
+   [
+    "paint",
+    null
+   ]
+  ]
+ },
+ "tucson": {
+  "farba": "#4a80b5",
+  "lak": [
+   [
+    "varnish",
+    null
+   ]
+  ],
+  "kov": 0.3
+ },
+ "q7": {
+  "farba": "#6d7176",
+  "lak": [
+   [
+    "varnish",
+    null
+   ]
+  ],
+  "kov": 0.5
+ },
+ "ducato": {
+  "farba": "#94292a",
+  "lak": [
+   [
+    "varnish",
+    null
+   ]
+  ],
+  "kov": 0.1
+ },
+ "transitbus": {
+  "farba": "#aeb5ba",
+  "lak": [
+   [
+    "varnish",
+    null
+   ]
+  ]
+ }
+}

@@ -14,6 +14,7 @@ const cars = read('cars.json'), campers = read('campers.json'), gear = read('gea
 // skutočné modely (CC BY / CC0, real.json): stiahnutý GLB upraví models/real.py (mierka podľa rozmerov vozidla, ktoré predstavuje, bez znakov a ŠPZ)
 const real = fs.existsSync(path.join(M, 'real.json')) ? read('real.json') : [], RSRC = path.join(M, 'real-src');
 // obytné vozidlá na skutočnej dodávke (obytne.json): models/obytne.py predĺži dodávku z real.json (obytná dodávka) alebo k jej kabíne postaví nadstavbu
+const MATY = read('materialy.json');                                     // farby a dokončenie materiálov (models/materialy.js)
 const obytne = fs.existsSync(path.join(M, 'obytne.json')) ? read('obytne.json') : [];
 for (const d of [OUT, path.join(KAT, 'm'), path.join(KAT, 't')]) fs.mkdirSync(d, { recursive: true });
 
@@ -71,11 +72,12 @@ if (!argv.includes('--skip-blender')) {
     if (bad.length || !fs.existsSync(path.join(OUT, c.id + '.glb'))) { console.error(c.id + ': ' + bad.join('\n')); process.exit(1); }
     fs.writeFileSync(rstamp(c), rsig(c));
   }
-  const osig = (c) => JSON.stringify(c) + ' ' + fs.statSync(path.join(M, 'obytne.py')).mtimeMs + ' ' + fs.statSync(path.join(OUT, c.zaklad + '.glb')).mtimeMs, ostamp = (c) => path.join(OUT, c.id + '.obytne');
+  const zaklad = (c) => { const r = path.join(OUT, c.zaklad + '.raw.glb'); return fs.existsSync(r) ? r : path.join(OUT, c.zaklad + '.glb'); };   // bez tabuliek a farieb z materialy.js, inak by ich odvodené vozidlo malo dvakrát
+  const osig = (c) => JSON.stringify(c) + ' ' + fs.statSync(path.join(M, 'obytne.py')).mtimeMs + ' ' + fs.statSync(zaklad(c)).mtimeMs, ostamp = (c) => path.join(OUT, c.id + '.obytne');
   const omiss = all.filter((c) => c.gen === 'obytne' && (argv.includes('--force') || !fs.existsSync(path.join(OUT, c.id + '.glb')) || !fs.existsSync(ostamp(c)) || fs.readFileSync(ostamp(c), 'utf8') !== osig(c)));
   for (const c of omiss) {                                             // po jednom, základ (models/out/<zaklad>.glb) postavil krok vyššie
     const job = path.join(OUT, '_obytne-' + c.id + '.json');
-    fs.writeFileSync(job, JSON.stringify([Object.assign({}, c, { src: path.join(OUT, c.zaklad + '.glb').replace(/\\/g, '/') })]));
+    fs.writeFileSync(job, JSON.stringify([Object.assign({}, c, { src: zaklad(c).replace(/\\/g, '/') })]));
     const r = cp.spawnSync(BLENDER, ['-b', '--factory-startup', '-t', '2', '-P', path.join(M, 'obytne.py'), '--', job, OUT], { encoding: 'utf8', maxBuffer: 1 << 28 });
     const out = (r.stdout + r.stderr).split('\n');
     console.log(out.filter((l) => /^MODEL|^\[obytne\]/.test(l)).join('\n').slice(0, 600));
@@ -95,6 +97,8 @@ if (!argv.includes('--skip-blender')) {
     }
   }
 }
+/* 1b. materiály, ktoré v zdrojovom modeli chýbali (biele kolesá, sivé sklá): models/materialy.js podľa models/materialy.json */
+cp.execFileSync(process.execPath, [path.join(M, 'materialy.js')].concat(all.map((c) => c.id)), { stdio: ['ignore', 'inherit', 'inherit'] });
 const missing = all.filter((c) => !fs.existsSync(path.join(OUT, c.id + '.glb'))).map((c) => c.id);
 if (missing.length) { console.error('chýbajú modely: ' + missing.join(', ')); process.exit(1); }
 
@@ -141,6 +145,7 @@ const cat = all.map((c) => {
   if (CLS[c.cat]) e.cls = CLS[c.cat];
   if ((c.gen === 'real' || c.gen === 'obytne') && c.src) e.src = { a: c.author, u: c.src.uid };   // autor skutočného modelu (CC BY), izba ho uvedie pod kartami
   if (c.gen === 'car' || (c.gen === 'real' && c.paint && c.color)) e.paint = c.color;
+  if (MATY[c.id] && MATY[c.id].farba) e.paint = MATY[c.id].farba;       // lak oddelený v materialy.js: dá sa prefarbiť
   if (isVeh(c)) e.host = c.cat === 'caravan' || c.cat === 'motorhome' ? 'side' : CARCAT.has(c.cat) ? 'roof' : 'both';   // čo sa dá pripojiť: markíza na bok, strešný stan na strechu
   if (c.cat === 'caravan') e.Lb = r2(c.Lbody / 1000);
   if (c.cat === 'awning' || c.cat === 'awningtent') { e.att = 'side'; e.z0 = c.cat === 'awning' ? 2.35 : 2.45; e.box = [r2(-c.L / 2000), 0, r2(c.L / 2000), r2(c.W / 1000)]; }

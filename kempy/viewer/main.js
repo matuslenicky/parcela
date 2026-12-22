@@ -159,7 +159,7 @@ function mount(host, api) {
   /* strih s prelínaním: čo je práve na plátne, sa odloží a cez nový záber sa rozplynie. Medzi dvoma zábermi parcely sa tak nikdy nekreslí obraz s roztiahnutými okrajmi. */
   const cutEl = document.createElement('canvas'); cutEl.setAttribute('aria-hidden', 'true'); cutEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none'; stage.appendChild(cutEl);
   function cut(fn) {
-    const c = renderer.domElement; if (still || !c.width || document.hidden) { fn(); return; }
+    const c = renderer.domElement; if (still || !c.width || !c.height || document.hidden) { fn(); return; }
     renderer.render(scene, camera); cutEl.width = c.width; cutEl.height = c.height; cutEl.getContext('2d').drawImage(c, 0, 0);
     cutEl.style.transition = 'none'; cutEl.style.opacity = '1'; fn(); wake();
     requestAnimationFrame(() => requestAnimationFrame(() => { cutEl.style.transition = 'opacity .3s ease-out'; cutEl.style.opacity = '0'; }));

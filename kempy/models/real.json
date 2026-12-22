@@ -133,21 +133,14 @@
   "L": 4362,
   "W": 1823,
   "H": 1484,
-  "cover": [
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.753,
-    "w": 0.2,
-    "h": 0.1
-   }
-  ],
   "src": {
    "uid": "9a4b0859a3484e2ebfbc9eb54537b5eb",
    "path": "glbs/000-108/9a4b0859a3484e2ebfbc9eb54537b5eb.glb"
   },
   "author": "savelliy07",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "dropmat": "^Color_(I16|A06)$",
+  "sweep": false
  },
  {
   "id": "mazda3",
@@ -156,21 +149,13 @@
   "W": 1795,
   "H": 1435,
   "flip": true,
-  "cover": [
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.89,
-    "w": 0.13,
-    "h": 0.13
-   }
-  ],
   "src": {
    "uid": "4a169a5dec9f4407a47aa9b74f6bf5e4",
    "path": "glbs/000-083/4a169a5dec9f4407a47aa9b74f6bf5e4.glb"
   },
   "author": "Antonis_zks",
-  "license": "CC BY 4.0"
+  "license": "CC BY 4.0",
+  "dropmat": "^Material\\.055$"
  },
  {
   "id": "model3",
@@ -252,48 +237,41 @@
   "W": 1733,
   "H": 1430,
   "flip": true,
-  "cover": [
-   {
-    "at": "rear",
-    "y": 0,
-    "z": 0.939,
-    "w": 0.28,
-    "h": 0.1
-   },
-   {
-    "at": "rear",
-    "y": 0,
-    "z": 0.772,
-    "w": 0.5,
-    "h": 0.11,
-    "fill": [
-     0.93,
-     0.93,
-     0.92
-    ],
-    "cap": false
-   },
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.643,
-    "w": 0.28,
-    "h": 0.1
-   },
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.438,
-    "w": 0.5,
-    "h": 0.11,
-    "fill": [
-     0.93,
-     0.93,
-     0.92
-    ],
-    "cap": false
-   }
-  ],
+  "src": {
+   "uid": "2f6aea1435bd4ad093146c019c8e0fb6",
+   "path": "glbs/000-099/2f6aea1435bd4ad093146c019c8e0fb6.glb"
+  },
+  "author": "Tomasoo",
+  "license": "CC BY 4.0",
+  "sweep": false
+ },
+ {
+  "id": "octaviacombi",
+  "cat": "kombi",
+  "zdroj": "a4avant",
+  "L": 4698,
+  "W": 1829,
+  "H": 1468,
+  "flip": true,
+  "sweep": false,
+  "fitH": true,
+  "src": {
+   "uid": "2f6aea1435bd4ad093146c019c8e0fb6",
+   "path": "glbs/000-099/2f6aea1435bd4ad093146c019c8e0fb6.glb"
+  },
+  "author": "Tomasoo",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "passat",
+  "cat": "kombi",
+  "zdroj": "a4avant",
+  "L": 4917,
+  "W": 1849,
+  "H": 1497,
+  "flip": true,
+  "sweep": false,
+  "fitH": true,
   "src": {
    "uid": "2f6aea1435bd4ad093146c019c8e0fb6",
    "path": "glbs/000-099/2f6aea1435bd4ad093146c019c8e0fb6.glb"
@@ -307,61 +285,23 @@
   "L": 4341,
   "W": 1804,
   "H": 1693,
-  "cover": [
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.871,
-    "w": 0.16,
-    "h": 0.16,
-    "fill": [
-     0.16,
-     0.16,
-     0.17
-    ]
-   },
-   {
-    "at": "front",
-    "y": 0,
-    "z": 0.603,
-    "w": 0.56,
-    "h": 0.15,
-    "fill": [
-     0.93,
-     0.93,
-     0.92
-    ],
-    "cap": false
-   },
-   {
-    "at": "rear",
-    "y": 0,
-    "z": 0.989,
-    "w": 0.6,
-    "h": 0.08,
-    "cap": false
-   },
-   {
-    "at": "rear",
-    "y": 0,
-    "z": 1.139,
-    "w": 0.14,
-    "h": 0.14
-   },
-   {
-    "at": "rear",
-    "y": 0,
-    "z": 0.882,
-    "w": 0.55,
-    "h": 0.13,
-    "fill": [
-     0.93,
-     0.93,
-     0.92
-    ],
-    "cap": false
-   }
-  ],
+  "src": {
+   "uid": "ea275644cd634593b6a97eacf0ede405",
+   "path": "glbs/000-041/ea275644cd634593b6a97eacf0ede405.glb"
+  },
+  "author": "solid3ddd",
+  "license": "CC BY 4.0",
+  "sweep": false
+ },
+ {
+  "id": "jogger",
+  "cat": "mpv",
+  "zdroj": "duster",
+  "L": 4547,
+  "W": 1784,
+  "H": 1691,
+  "sweep": false,
+  "fitH": true,
   "src": {
    "uid": "ea275644cd634593b6a97eacf0ede405",
    "path": "glbs/000-041/ea275644cd634593b6a97eacf0ede405.glb"
@@ -456,6 +396,41 @@
    "path": "glbs/000-079/501c2fa5bd1a4ecd822365fa7daa8019.glb"
   },
   "author": "matisosanimation",
+  "license": "CC BY 4.0",
+  "sweep": false
+ },
+ {
+  "id": "gladiator",
+  "cat": "pickup",
+  "zdroj": "hilux",
+  "L": 5539,
+  "W": 1875,
+  "H": 1857,
+  "flip": true,
+  "sweep": false,
+  "fitH": true,
+  "src": {
+   "uid": "501c2fa5bd1a4ecd822365fa7daa8019",
+   "path": "glbs/000-079/501c2fa5bd1a4ecd822365fa7daa8019.glb"
+  },
+  "author": "matisosanimation",
+  "license": "CC BY 4.0"
+ },
+ {
+  "id": "ram1500",
+  "cat": "pickup",
+  "zdroj": "hilux",
+  "L": 5916,
+  "W": 2084,
+  "H": 1971,
+  "flip": true,
+  "sweep": false,
+  "fitH": true,
+  "src": {
+   "uid": "501c2fa5bd1a4ecd822365fa7daa8019",
+   "path": "glbs/000-079/501c2fa5bd1a4ecd822365fa7daa8019.glb"
+  },
+  "author": "matisosanimation",
   "license": "CC BY 4.0"
  },
  {
@@ -514,7 +489,7 @@
   "cover": [
    {
     "at": "front",
-    "y": 0.0,
+    "y": 0,
     "z": 0.834,
     "w": 0.165,
     "h": 0.156
@@ -633,7 +608,7 @@
    },
    {
     "at": "rear",
-    "y": 0.0,
+    "y": 0,
     "z": 0.893,
     "w": 0.63,
     "h": 0.18,

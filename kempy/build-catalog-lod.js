@@ -152,12 +152,93 @@ fs.mkdirSync(DST, { recursive: true });
       prim.setAttribute('NORMAL', doc.createAccessor().setType(Accessor.Type.VEC3).setArray(N).setBuffer(buf));
     }));
   }
+  /* 23. 12. 2026: ľahký model zo skutočného auta. Priemer textúry robil zo sivej dodávky hrudu bez okien a z červenej strechy ružovú, hrubé zjednodušenie
+     zas nechalo presvitať vnútro cez karosériu. Teraz: 1. každý trojuholník dostane farbu z textúry (veľký s viacerými farbami sa rozdelí), 2. z 65 smerov
+     sa zistí, čo je zvonku vidieť, a vnútro sa zahodí, 3. farby sa zlúčia do malej palety, 4. až potom sa sieť zjednoduší (najviac o centimeter). */
+  const GLS = [0.012, 0.018, 0.024], srgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.max(v, 0), 1 / 2.4) - 0.055);
+  async function obal(doc) {
+    const sharp = require('sharp'), img = new Map(), tri = [], col = [], lak = [], sklo = [], nrm = []; let lakM = null, diel = 0, H = 0;
+    const obr = async (t) => { if (!img.has(t)) { const { data, info } = await sharp(Buffer.from(t.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); img.set(t, { d: data, w: info.width, h: info.height }); } return img.get(t); };
+    for (const node of doc.getRoot().listNodes()) {
+      const mesh = node.getMesh(); if (!mesh) continue; const M = node.getWorldMatrix();
+      for (const prim of mesh.listPrimitives()) {
+        const m = prim.getMaterial(), P = prim.getAttribute('POSITION'), N = prim.getAttribute('NORMAL'), VC = prim.getAttribute('COLOR_0'), I = prim.getIndices() ? prim.getIndices().getArray() : Uint32Array.from({ length: P.getCount() }, (_, i) => i);
+        const tx = m.getBaseColorTexture(), inf = m.getBaseColorTextureInfo(), UV = tx && prim.getAttribute('TEXCOORD_' + (inf ? inf.getTexCoord() : 0)), T = UV ? await obr(tx) : null, f = m.getBaseColorFactor().slice(), e = m.getEmissiveFactor(), kov = m.getMetallicRoughnessTexture() ? 0 : m.getMetallicFactor() * Math.min(1, Math.max(...m.getBaseColorFactor().slice(0, 3)) * 1.6), jeLak = /^lak /.test(m.getName()), blend = m.getAlphaMode() === 'BLEND' || f[3] < 0.98;
+        if (jeLak) lakM = m; diel++;
+        if (!jeLak) for (let k = 0; k < 3; k++) f[k] *= 1 - 0.55 * kov;      // lesklý kov (disky, chróm) je bez odrazov okolia tmavší než jeho farba
+        const pos = [], nor = [], v = [0, 0, 0, 0]; for (let i = 0; i < P.getCount(); i++) { P.getElement(i, v); pos.push([0, 1, 2].map((c) => M[c] * v[0] + M[4 + c] * v[1] + M[8 + c] * v[2] + M[12 + c])); H = Math.max(H, pos[i][1]); if (N) { N.getElement(i, v); nor.push([0, 1, 2].map((c) => M[c] * v[0] + M[4 + c] * v[1] + M[8 + c] * v[2])); } }
+        const uvs = []; if (UV) for (let i = 0; i < UV.getCount(); i++) { UV.getElement(i, v); uvs.push([v[0], v[1]]); }
+        const vzor = (u) => { const x = Math.min(T.w - 1, Math.floor((u[0] - Math.floor(u[0])) * T.w)), y = Math.min(T.h - 1, Math.floor((u[1] - Math.floor(u[1])) * T.h)), o = (y * T.w + x) * 4; return [lin(T.d[o] / 255), lin(T.d[o + 1] / 255), lin(T.d[o + 2] / 255), T.d[o + 3] / 255]; };
+        const uloz = (p, n, c, a) => { tri.push(p[0][0], p[0][1], p[0][2], p[1][0], p[1][1], p[1][2], p[2][0], p[2][1], p[2][2]); nrm.push(...n[0], ...n[1], ...n[2]); col.push([c[0] * f[0] + e[0] * 0.6, c[1] * f[1] + e[1] * 0.6, c[2] * f[2] + e[2] * 0.6, blend ? a * f[3] : 1]); lak.push(jeLak ? 1 : 0); sklo.push(blend ? diel : 0); };
+        const mix = (a, b) => a.map((q, i) => (q + b[i]) / 2);
+        const del = (p, n, u, k, h) => {                    // farba z textúry; trojuholník cez viac farieb sa delí, kým nemá hranu do 5 cm
+          const s = [[1 / 3, 1 / 3, 1 / 3], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7], [0.45, 0.45, 0.1], [0.1, 0.45, 0.45], [0.45, 0.1, 0.45]].map((b) => vzor([0, 1].map((q) => u[0][q] * b[0] + u[1][q] * b[1] + u[2][q] * b[2])));
+          const av = [0, 1, 2, 3].map((q) => s.reduce((x, y) => x + y[q], 0) / s.length), hr = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1], p[a][2] - p[b][2]))), roz = Math.max(...s.map((q) => Math.hypot(...[0, 1, 2].map((c) => srgb(q[c] * f[c]) - srgb(av[c] * f[c])))));
+          if (h < 6 && hr > 0.05 && roz > 0.16) { const a = [mix(p[0], p[1]), mix(p[1], p[2]), mix(p[2], p[0])], b = [mix(n[0], n[1]), mix(n[1], n[2]), mix(n[2], n[0])], c = [mix(u[0], u[1]), mix(u[1], u[2]), mix(u[2], u[0])];
+            del([p[0], a[0], a[2]], [n[0], b[0], b[2]], [u[0], c[0], c[2]], k, h + 1); del([a[0], p[1], a[1]], [b[0], n[1], b[1]], [c[0], u[1], c[1]], k, h + 1); del([a[2], a[1], p[2]], [b[2], b[1], n[2]], [c[2], c[1], u[2]], k, h + 1); del(a, b, c, k, h + 1); return; }
+          uloz(p, n, [av[0] * k[0], av[1] * k[1], av[2] * k[2]], av[3]);
+        };
+        for (let t = 0; t < I.length; t += 3) {
+          const i = [I[t], I[t + 1], I[t + 2]], p = i.map((q) => pos[q]), c = [0, 1, 2].map((k) => (p[1][(k + 1) % 3] - p[0][(k + 1) % 3]) * (p[2][(k + 2) % 3] - p[0][(k + 2) % 3]) - (p[1][(k + 2) % 3] - p[0][(k + 2) % 3]) * (p[2][(k + 1) % 3] - p[0][(k + 1) % 3])), l = Math.hypot(...c); if (l < 1e-10) continue;
+          const n = N ? i.map((q) => nor[q]) : [c, c, c], k = [1, 1, 1]; if (VC) { k.fill(0); i.forEach((q) => { VC.getElement(q, v); for (let z = 0; z < 3; z++) k[z] += v[z] / 3; }); }
+          if (UV) del(p, n, i.map((q) => uvs[q]), k, 0); else uloz(p, n, k, 1);
+        }
+      }
+    }
+    /* sklo: okná sú z diaľky tmavá plocha, farebné kryty svetiel ostanú farebné, číre kryty svetlometov sa vynechajú, aby bolo vidno svetlo pod nimi */
+    const n = lak.length, von = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (sklo[i]) { const c = col[i], a = c[3], far = c[0] > 0.08 && c[0] > 2 * c[2] && c[0] > 1.5 * c[1], y = (tri[i * 9 + 1] + tri[i * 9 + 4] + tri[i * 9 + 7]) / 3; if (far) col[i] = [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9]; else if (a < 0.5 && y < 0.53 * H) von[i] = 1; else col[i] = [0, 1, 2].map((k) => GLS[k] + 0.06 * c[k]); }
+    /* čo je vidieť zvonku */
+    const vid = new Uint8Array(n), PX = 140, sm = []; for (const el of [4, 22, 45, 70]) for (let a = 0; a < 16; a++) { const h = el * Math.PI / 180, b = (a + (el === 22 || el === 70 ? 0.5 : 0)) * Math.PI / 8; sm.push([Math.cos(h) * Math.cos(b), Math.sin(h), Math.cos(h) * Math.sin(b)]); } sm.push([0.001, 1, 0]);
+    for (const d of sm) {
+      const dl = Math.hypot(...d), D = d.map((x) => x / dl), rl = Math.hypot(D[2], D[0]), R = [D[2] / rl, 0, -D[0] / rl], U = [D[1] * R[2] - D[2] * R[1], D[2] * R[0] - D[0] * R[2], D[0] * R[1] - D[1] * R[0]];
+      const q = new Float32Array(n * 9); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+      for (let i = 0; i < n * 3; i++) { const x = tri[i * 3], y = tri[i * 3 + 1], z = tri[i * 3 + 2], u = (x * R[0] + y * R[1] + z * R[2]) * PX, w = (x * U[0] + y * U[1] + z * U[2]) * PX; q[i * 3] = u; q[i * 3 + 1] = w; q[i * 3 + 2] = x * D[0] + y * D[1] + z * D[2]; if (u < u0) u0 = u; if (u > u1) u1 = u; if (w < v0) v0 = w; if (w > v1) v1 = w; }
+      const w = Math.ceil(u1 - u0) + 3, h = Math.ceil(v1 - v0) + 3, Z = new Float32Array(w * h).fill(-1e9);
+      for (let i = 0; i < n; i++) { if (von[i]) continue; const o = i * 9, ax = q[o] - u0 + 1, ay = q[o + 1] - v0 + 1, az = q[o + 2], bx = q[o + 3] - u0 + 1, by = q[o + 4] - v0 + 1, bz = q[o + 5], cx = q[o + 6] - u0 + 1, cy = q[o + 7] - v0 + 1, cz = q[o + 8], det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(det) < 1e-7) continue;
+        const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy)));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const qx = x + 0.5 - ax, qy = y + 0.5 - ay, t = (qx * (cy - ay) - (cx - ax) * qy) / det, s = ((bx - ax) * qy - qx * (by - ay)) / det; if (t < -1e-4 || s < -1e-4 || t + s > 1.0001) continue; const zz = az + (bz - az) * t + (cz - az) * s, k = y * w + x; if (zz > Z[k]) Z[k] = zz; } }
+      for (let i = 0; i < n; i++) { if (vid[i] || von[i]) continue; const o = i * 9, e1 = [0, 1, 2].map((k) => tri[o + 3 + k] - tri[o + k]), e2 = [0, 1, 2].map((k) => tri[o + 6 + k] - tri[o + k]), c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], cs = Math.abs(c[0] * D[0] + c[1] * D[1] + c[2] * D[2]) / (Math.hypot(...c) || 1); if (cs < 0.2) continue; const eps = 0.0015 + 0.75 / PX * Math.sqrt(1 - cs * cs) / cs;
+        for (const b of [[1 / 3, 1 / 3], [0.2, 0.2], [0.6, 0.2], [0.2, 0.6]]) { const g = 1 - b[0] - b[1], x = Math.floor(q[o] * g + q[o + 3] * b[0] + q[o + 6] * b[1] - u0 + 1), y = Math.floor(q[o + 1] * g + q[o + 4] * b[0] + q[o + 7] * b[1] - v0 + 1), zz = q[o + 2] * g + q[o + 5] * b[0] + q[o + 8] * b[1]; if (zz >= Z[y * w + x] - eps) { vid[i] = 1; break; } } }
+    }
+    /* o jeden trojuholník ďalej, aby po zjednodušení nevznikli medzery medzi dielmi */
+    const kl = (o) => Math.round(tri[o] * 4000) + ',' + Math.round(tri[o + 1] * 4000) + ',' + Math.round(tri[o + 2] * 4000), blizko = new Set(); for (let i = 0; i < n; i++) if (vid[i]) for (let k = 0; k < 3; k++) blizko.add(kl(i * 9 + k * 3));
+    const ber = []; for (let i = 0; i < n; i++) if (!von[i] && (vid[i] || [0, 1, 2].filter((k) => blizko.has(kl(i * 9 + k * 3))).length >= 2)) ber.push(i);
+    /* paleta: podobné odtiene do jednej farby, inak by každý švík farby bránil zjednodušeniu */
+    const pal = [], pi = new Int32Array(n), pl = (i) => { const o = i * 9, a = [0, 1, 2].map((k) => tri[o + 3 + k] - tri[o + k]), b = [0, 1, 2].map((k) => tri[o + 6 + k] - tri[o + k]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) / 2; };
+    ber.map((i) => [i, pl(i)]).sort((a, b) => b[1] - a[1]).forEach(([i, S]) => { if (lak[i]) { pi[i] = -1; return; } const c = [0, 1, 2].map((k) => srgb(Math.min(1, col[i][k]))); let best = -1, bd = pal.length >= 28 ? 9 : 0.1; pal.forEach((p, j) => { const d = Math.hypot(c[0] - p.c[0], c[1] - p.c[1], c[2] - p.c[2]); if (d < bd) { bd = d; best = j; } }); if (best < 0) { best = pal.length; pal.push({ c, s: 0, r: [0, 0, 0] }); } const p = pal[best]; p.s += S; for (let k = 0; k < 3; k++) p.r[k] += Math.min(1, col[i][k]) * S; pi[i] = best; });
+    const L = core.Document ? new core.Document() : null, buf = L.createBuffer(), scena = L.createScene(), siet = L.createMesh('auto'); scena.addChild(L.createNode('auto').setMesh(siet));
+    const body = L.createMaterial('telo').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.5).setMetallicFactor(0.05).setDoubleSided(true); let spolu = 0;
+    for (const jeL of [0, 1]) {
+      const V = new Map(), po = [], no = [], co = [], ix = [];
+      for (const i of ber) { if (lak[i] !== jeL) continue; const r = [0, 1, 2].map((k) => { const o = i * 9 + k * 3, key = kl(o) + ',' + pi[i], nn = [nrm[o], nrm[o + 1], nrm[o + 2]], l = Math.hypot(...nn) || 1; for (let c = 0; c < 3; c++) nn[c] /= l; const list = V.get(key) || V.set(key, []).get(key); let j = list.find((q) => { const g = Math.hypot(no[q * 3], no[q * 3 + 1], no[q * 3 + 2]) || 1; return (nn[0] * no[q * 3] + nn[1] * no[q * 3 + 1] + nn[2] * no[q * 3 + 2]) / g > 0.72; });
+          if (j === undefined) { j = po.length / 3; list.push(j); po.push(tri[o], tri[o + 1], tri[o + 2]); no.push(0, 0, 0); if (jeL) co.push(1, 1, 1); else { const p = pal[pi[i]]; co.push(p.r[0] / p.s, p.r[1] / p.s, p.r[2] / p.s); } } for (let c = 0; c < 3; c++) no[j * 3 + c] += nn[c]; return j; }); if (r[0] !== r[1] && r[1] !== r[2] && r[0] !== r[2]) ix.push(...r); }
+      if (!ix.length) continue; for (let j = 0; j < no.length; j += 3) { const l = Math.hypot(no[j], no[j + 1], no[j + 2]) || 1; no[j] /= l; no[j + 1] /= l; no[j + 2] /= l; }
+      const PO = new Float32Array(po), NO = new Float32Array(no), ciel = Math.max(1200, Math.round(CIEL * ix.length / (ber.length * 3))) * 3;
+      let [idx] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(ix), PO, 3, NO, 3, [0.12, 0.12, 0.12], null, Math.min(ciel, ix.length), CHYBA, ['ErrorAbsolute', 'Prune']);
+      if (idx.length > ciel * 1.25) [idx] = MeshoptSimplifier.simplifyWithAttributes(idx, PO, 3, NO, 3, [0.03, 0.03, 0.03], null, ciel, CHYBA * 1.5, ['ErrorAbsolute', 'Prune', 'Permissive']);   // dezén pneumatík a mriežky: druhý prechod smie zlúčiť aj hrany
+      const mapa = new Map(), p2 = [], n2 = [], c2 = [], i2 = Uint32Array.from(idx, (j) => { let k = mapa.get(j); if (k === undefined) { k = mapa.size; mapa.set(j, k); p2.push(PO[j * 3], PO[j * 3 + 1], PO[j * 3 + 2]); n2.push(NO[j * 3], NO[j * 3 + 1], NO[j * 3 + 2]); c2.push(co[j * 3], co[j * 3 + 1], co[j * 3 + 2]); } return k; });
+      const acc = (t, a) => L.createAccessor().setType(t).setArray(a).setBuffer(buf); let mt = body; if (jeL) mt = L.createMaterial(lakM.getName()).setBaseColorFactor(lakM.getBaseColorFactor()).setMetallicFactor(lakM.getMetallicFactor()).setRoughnessFactor(Math.min(lakM.getRoughnessFactor(), 0.34)).setDoubleSided(true);
+      siet.addPrimitive(L.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(p2))).setAttribute('NORMAL', acc('VEC3', new Float32Array(n2))).setAttribute('COLOR_0', acc('VEC3', new Float32Array(c2))).setIndices(acc('SCALAR', i2)).setMaterial(mt)); spolu += i2.length / 3;
+    }
+    L.setLogger(new Logger(Logger.Verbosity.ERROR)); return { doc: L, vidno: ber.length, farieb: pal.length, spolu };
+  }
+  const CIEL = opt('ciel', 9000), CHYBA = opt('chyba', 0.009);          // trojuholníkov na vozidlo, najväčšia odchýlka v metroch
   let bytes = 0, before = 0, after = 0;
   for (const id of ids) {
     const src = path.join(OUT, id + '.glb');
     if (!fs.existsSync(src)) { console.error('chýba ' + src + ' (najprv node kempy/build-catalog.js)'); process.exit(1); }
     const doc = await io.read(src), t0 = tris(doc);
     doc.setLogger(new Logger(Logger.Verbosity.ERROR));
+    const textur = doc.getRoot().listMaterials().some((m) => m.getBaseColorTexture()), jeSken = doc.getRoot().listMaterials().some((m) => (m.getExtras() || {}).vtex);
+    if (!jeSken) {
+      let L, info; if (t0 < 6500 && textur) {                // jednoduchý model (Vito a z neho postavené MPV): kreslí sa celý, len s menšou textúrou
+        const { textureCompress } = require('@gltf-transform/functions'); doc.getRoot().listMaterials().forEach((m) => { m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null); }); await doc.transform(dedup(), prune(), textureCompress({ encoder: require('sharp'), targetFormat: 'webp', resize: [512, 512], quality: 82 })); L = doc; info = 'celý, textúra 512 px';
+      } else { const r = await obal(doc); L = r.doc; info = 'vidno ' + r.vidno + ', farieb ' + r.farieb; }
+      await L.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' })); const glb = Buffer.from(await io.writeBinary(L)), t1 = tris(L);
+      fs.writeFileSync(path.join(DST, id + '.js'), 'Camp3D.model(' + JSON.stringify(id + '@s') + ',"' + glb.toString('base64') + '");\n'); bytes += Math.ceil(glb.length * 4 / 3); before += t0; after += t1;
+      console.log(id.padEnd(14) + String(Math.round(t0)).padStart(7) + ' -> ' + String(Math.round(t1)).padStart(6) + ' trojuholníkov, ' + info + ', ' + Math.round(glb.length * 4 / 3 / 1024) + ' kB'); continue;
+    }
     const ref = [], scan = await bake(doc, ref), ratio = scan && !argv.some((a) => a.startsWith('--ratio=')) ? (ref.atlas ? 0.035 : 0.05) : RATIO, error = scan && !argv.some((a) => a.startsWith('--error=')) ? (ref.atlas ? 0.035 : 0.02) : ERROR;   // sken má zbytočne hustú a zvlnenú sieť (≈ 90 000 trojuholníkov), pri 0,006 sa zjednodušovanie zastaví skoro
     if (scan) {                                          // sken: zjednodušiť podľa polohy, potom farby a normály
       await doc.transform(dedup(), flatten(), join({ keepNamed: false }), weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error }));

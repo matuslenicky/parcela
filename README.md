@@ -32,4 +32,5 @@ node ~/.claude/skills/web-audit/scripts/audit.js index.html <výstup>
   - Text, ktorý v slovníku chýba, ostane po slovensky a stránka ho zapíše do `window.PARCELA_MISS`.
   - Do Recepcie idú údaje vždy po slovensky; mení sa len `lang` žiadosti, podľa ktorého Recepcia predvolí jazyk odpovede.
   - 3D prehliadka (`kempy/viewer/t.js`) berie preklady zo stránky; bez nich, napríklad v Recepcii, ostáva po slovensky.
+- Autá, karavany a ostatné veci do „izby parcely“ stavia `kempy/build-catalog.js` (zoznam v `kempy/models/*.json`). Skutočné modely (`real.json`, CC BY) majú často nedokončené materiály: čo je guma, disk, sklo, svetlo a lak, dopĺňa `kempy/models/materialy.js` podľa `materialy.json`. Po zmene spustiť aj `kempy/build-catalog-lod.js` (ľahké modely na mapu a do Recepcie), `build-viewer.js`, `kempy/foto/zostavy.cjs` + `zostavy-webp.py` (fotky miest), `vybava.cjs`, `zariadene.cjs` a `build-demo.js`.
 - `assets/kemp-3d.jpg` je render vymysleného ukážkového kempu z webu.

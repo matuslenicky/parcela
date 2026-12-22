@@ -34,6 +34,17 @@ BASE = {
     'vito': dict(),                 # bez predĺženia: model je už dlhý Vito (5,14 m, rázvor 3,20 m), ktorý zodpovedá obytnej verzii
 }
 PAINT = re.compile(r'varnish|paint|lak\b|body|karos', re.I)
+KOLESA = .80                                                 # m: nad touto výškou sa pri menšom modeli dorovná výška (kolesá ostanú okrúhle)
+
+
+def mierka(body, c):
+    """Menší alebo nižší brat dodávky (MPV z Vita): rovnomerne na dĺžku zo zadania, výška sa dorovná len nad kolesami."""
+    me = body.data; xs = [v.co.x for v in me.vertices]; s = c['L'] / 1000 / (max(xs) - min(xs)); me.transform(Matrix.Scale(s, 4))
+    H1 = max(v.co.z for v in me.vertices); z0 = KOLESA * s; k = (c['H'] / 1000 - z0) / (H1 - z0)
+    for v in me.vertices:
+        if v.co.z > z0: v.co.z = z0 + (v.co.z - z0) * k
+    me.update(); c['_d'] = lambda d: d * s; c['_z'] = lambda z: z * s if z * s <= z0 else z0 + (z * s - z0) * k
+    print('[obytne] %s: mierka %.3f, výška nad kolesami × %.3f' % (c['id'], s, k))
 RUBBER = re.compile(r'rubber|tyre|tire|pneu|guma', re.I)
 GLASS = re.compile(r'sklo|glass|window', re.I)
 
@@ -155,6 +166,7 @@ def place(ob, dx):
 
 # ---------------------------------------------------------------- obytná dodávka
 def campervan(c, body, P):
+    if c.get('mensi'): mierka(body, c)
     me = body.data; bm = bmesh.new(); bm.from_mesh(me)
     XF = max(v.co.x for v in bm.verts); L0 = XF - min(v.co.x for v in bm.verts); H0 = max(v.co.z for v in bm.verts)
     Lt = c['L'] / 1000; info = 'bez predĺženia'
@@ -175,7 +187,7 @@ def campervan(c, body, P):
     if 'kab' in P: dark_glass(body, XF, P['kab'])
     me.transform(Matrix.Translation((Lt / 2 - XF, 0, 0))); me.update()          # predok na +Lt/2
     rs = RealSurf(body, Lt); D = Detail(rs); Hr = max(v.co.z for v in me.vertices)
-    KIT[c['zaklad']](D, rs, c, Lt, Hr)
+    KIT[c.get('kit', c['zaklad'])](D, rs, c, Lt, Hr)
     det = D.finish(c['id'] + ' detaily')
     print('[obytne] %s: %s' % (c['id'], info))
     return [body, det]
@@ -224,7 +236,30 @@ def kit_vito(D, rs, c, Lt, Hr):
     awning(D, rs, Lt, 2.30, 4.75, 1.70, dy=.045)
 
 
-KIT = {'ducato': kit_ducato, 'vito': kit_vito}
+def kit_mpv(D, rs, c, Lt, Hr):
+    """Osobné MPV: tónované okná po bokoch, okno v zadných dverách, strešné lyžiny. Miesta sú v mierke základu (Vito), prepočíta ich mierka()."""
+    d, z = c['_d'], c['_z']; o = dict(r=.05, frame='lesk cierny', glass='sklo tmave', fw=.02)
+    for s, ok in ((1, ((2.42, 3.62), (3.80, 4.80))), (-1, ((2.48, 3.58), (3.82, 4.80)))):
+        rs.side = s
+        for a, b in ok: window(D, 'side', d(a), z(1.09), d(b), z(1.66), s=s, **o)
+    window(D, 'rear', -d(.66), z(1.13), d(.66), z(1.66), **o)
+    for s in (1, -1):                                        # lyžiny kopírujú strechu
+        rs.side = s; y = s * d(.70); a0, a1 = d(1.95), d(4.70); q = [lerp(a0, a1, i / 7) for i in range(8)]
+        for a, b in zip(q, q[1:]):
+            za, zb = rs.top_z(a, y), rs.top_z(b, y); D.box((Lt / 2 - (a + b) / 2, y, (za + zb) / 2 + .035), (b - a + .02, .036, .030), 'markiza', bevel=.008, rot=Matrix.Rotation(math.atan2(zb - za, b - a), 4, 'Y'))
+        for a in (a0 + .05, (a0 + a1) / 2, a1 - .05): D.box((Lt / 2 - a, y, rs.top_z(a, y) + .014), (.10, .030, .034), 'markiza', bevel=.006)
+
+
+def kit_minibus(D, rs, c, Lt, Hr):
+    """Minibus na predĺženej dodávke: rad okien po oboch stranách a okná v zadných dverách."""
+    n = c.get('okien', 4); a0, a1, g = 2.36, Lt - .34, .09; w = (a1 - a0 - g * (n - 1)) / n; o = dict(r=.06, frame='lesk cierny', glass='sklo tmave', fw=.02)
+    for s in (1, -1):
+        rs.side = s
+        for i in range(n): window(D, 'side', a0 + i * (w + g), 1.24, a0 + i * (w + g) + w, 1.98, s=s, **o)
+    for s in (1, -1): window(D, 'rear', min(s * .07, s * .82), 1.24, max(s * .07, s * .82), 1.96, **o)
+
+
+KIT = {'ducato': kit_ducato, 'vito': kit_vito, 'mpv': kit_mpv, 'minibus': kit_minibus}
 
 
 # ---------------------------------------------------------------- obytné auto: kabína + nadstavba
@@ -435,6 +470,6 @@ if __name__ == '__main__':
     for c in SPEC:
         if ONLY and c['id'] not in ONLY: continue
         body = load(c['src']); P = BASE[c['zaklad']]
-        parts = campervan(c, body, P) if c['cat'] == 'campervan' else (integrated(c, body, P) if c.get('layout') == 'integrated' else motorhome(c, body, P))
+        parts = campervan(c, body, P) if c['cat'] in ('campervan', 'mpv', 'minibus') else (integrated(c, body, P) if c.get('layout') == 'integrated' else motorhome(c, body, P))
         export(c, parts)
     print('DONE')

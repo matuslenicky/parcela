@@ -21,6 +21,20 @@
   "lic": "CC BY 4.0"
  },
  {
+  "id": "octaviacombi",
+  "n": "Stredné kombi",
+  "autor": "Tomasoo",
+  "url": "https://sketchfab.com/3d-models/2f6aea1435bd4ad093146c019c8e0fb6",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "passat",
+  "n": "Väčšie kombi",
+  "autor": "Tomasoo",
+  "url": "https://sketchfab.com/3d-models/2f6aea1435bd4ad093146c019c8e0fb6",
+  "lic": "CC BY 4.0"
+ },
+ {
   "id": "duster",
   "n": "Malé SUV",
   "autor": "solid3ddd",
@@ -28,8 +42,36 @@
   "lic": "CC BY 4.0"
  },
  {
+  "id": "touran",
+  "n": "Stredné MPV",
+  "autor": "danzzzeg",
+  "url": "https://sketchfab.com/3d-models/98d85b403ba0426f84636b575319e4f7",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "jogger",
+  "n": "Väčšie MPV",
+  "autor": "solid3ddd",
+  "url": "https://sketchfab.com/3d-models/ea275644cd634593b6a97eacf0ede405",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "sharan",
+  "n": "Veľké MPV",
+  "autor": "danzzzeg",
+  "url": "https://sketchfab.com/3d-models/98d85b403ba0426f84636b575319e4f7",
+  "lic": "CC BY 4.0"
+ },
+ {
   "id": "hilux",
   "n": "Menší pick-up",
+  "autor": "matisosanimation",
+  "url": "https://sketchfab.com/3d-models/501c2fa5bd1a4ecd822365fa7daa8019",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "ram1500",
+  "n": "Väčší pick-up",
   "autor": "matisosanimation",
   "url": "https://sketchfab.com/3d-models/501c2fa5bd1a4ecd822365fa7daa8019",
   "lic": "CC BY 4.0"
@@ -53,6 +95,20 @@
   "n": "Stredné SUV",
   "autor": "razor24",
   "url": "https://sketchfab.com/3d-models/7674a3bd168a451daf73fc0a33d39589",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "caddylife",
+  "n": "Malé MPV",
+  "autor": "danzzzeg",
+  "url": "https://sketchfab.com/3d-models/98d85b403ba0426f84636b575319e4f7",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "gladiator",
+  "n": "Stredný pick-up",
+  "autor": "matisosanimation",
+  "url": "https://sketchfab.com/3d-models/501c2fa5bd1a4ecd822365fa7daa8019",
   "lic": "CC BY 4.0"
  },
  {
@@ -81,6 +137,13 @@
   "n": "Väčšia dodávka",
   "autor": "Max-7215",
   "url": "https://sketchfab.com/3d-models/f69de1315bb049c8946d57f6006acd73",
+  "lic": "CC BY 4.0"
+ },
+ {
+  "id": "transitbus",
+  "n": "Veľká dodávka",
+  "autor": "razor24",
+  "url": "https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01",
   "lic": "CC BY 4.0"
  },
  {
