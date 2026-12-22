@@ -1,7 +1,7 @@
 // Správanie webu kempu: hlavička, prechádzka v úvode, mapa kempu s ikonami, prezeranie fotiek. Mapu okolia nahrá až keď sa k nej hosť blíži.
 import { zn } from './bloky.js';
 const D = document, H = D.documentElement, $ = (q, r = D) => r.querySelector(q), $$ = (q, r = D) => [...r.querySelectorAll(q)], C = H.dataset.c, L = H.dataset.l || './';
-const TEL = matchMedia('(max-width: 899px)'), KLUD = matchMedia('(prefers-reduced-motion: reduce)');
+const KLUD = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---- hlavička, menu, jazyk ---- */
 const pos = () => H.classList.toggle('dole', scrollY > 40); addEventListener('scroll', pos, { passive: true }); pos();
@@ -32,22 +32,16 @@ const planO = $('.plan-o');
 if (planO) {
   const plan = $('.plan', planO), ik = $$('.ik', planO), kar = $$('.pc', planO); let otv = null;
   const poradie = ['recepcia', 'vjazd', 'vtaky', 'servis', 'ihrisko', 'zahrada', 'sprchy', 'kuchynka', 'chatka', 'potok', 'trampoliny', 'ubytovna', 'kuchyna', 'sport', 'ohnisko', 'bazen', 'restauracia', 'cyklo'];
-  function umiestni(k, p) {
-    if (TEL.matches) { k.style.left = k.style.top = ''; return; } const r = plan.getBoundingClientRect(), q = p.getBoundingClientRect(), o = planO.getBoundingClientRect(), x = q.left + q.width / 2 - r.left, y = q.top + q.height / 2 - r.top, w = k.offsetWidth, v = k.offsetHeight;
-    const vpravo = x + 40 + w < r.width - 12; k.style.left = (r.left - o.left) + (vpravo ? x + 38 : Math.max(12, x - 38 - w)) + 'px'; k.style.top = (r.top - o.top) + Math.max(12, Math.min(r.height - v - 12, y - v * .42)) + 'px';
-  }
   function ukaz(m, { fokus = true, posun } = {}) {
     otv = m; ik.forEach((b) => { const j = b.dataset.m === m; b.classList.toggle('je', j); b.setAttribute('aria-expanded', String(j)); }); let k = null;
     kar.forEach((q) => { q.hidden = q.dataset.m !== m; if (!q.hidden) { k = q; $$('img[data-src]', q).forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); }); const f = $('.pc-f', q); if (f) f.scrollLeft = 0; } });
-    if (!k) return; umiestni(k, ik.find((b) => b.dataset.m === m)); if (fokus) $('h3', k).focus({ preventScroll: true }); if (posun) plan.scrollIntoView({ block: 'center', behavior: KLUD.matches ? 'auto' : 'smooth' });
+    if (!k) return; if (fokus) $('h3', k).focus({ preventScroll: true }); if (posun) plan.scrollIntoView({ block: 'center', behavior: KLUD.matches ? 'auto' : 'smooth' });
   }
-  const zavri = () => { const b = ik.find((q) => q.dataset.m === otv); otv = null; ik.forEach((q) => { q.classList.remove('je'); q.setAttribute('aria-expanded', 'false'); }); kar.forEach((q) => { q.hidden = true; }); b?.focus({ preventScroll: true }); };
-  planO.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) { if (otv && !TEL.matches && !e.target.closest('.pc')) zavri(); return; } if (b.classList.contains('ik')) b.dataset.m === otv && !TEL.matches ? zavri() : ukaz(b.dataset.m); else if (b.dataset.krok) ukaz(poradie[(poradie.indexOf(otv) + +b.dataset.krok + poradie.length) % poradie.length], { fokus: false }); else if ('zavri' in b.dataset) zavri(); });
-  planO.addEventListener('keydown', (e) => { if (e.key === 'Escape' && otv) zavri(); });
+  planO.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('ik')) ukaz(b.dataset.m, { fokus: false }); else if (b.dataset.krok) ukaz(poradie[(poradie.indexOf(otv) + +b.dataset.krok + poradie.length) % poradie.length], { fokus: false }); });
   $$('.pc-f', planO).forEach((f) => f.addEventListener('scroll', () => { const i = Math.round(f.scrollLeft / f.clientWidth); $$('.pc-b i', f).forEach((b, j) => b.classList.toggle('je', j === i)); }, { passive: true }));
-  D.addEventListener('click', (e) => { const b = e.target.closest('[data-ukaz]'); if (b) ukaz(b.dataset.ukaz, { posun: true }); }); addEventListener('resize', () => { const k = kar.find((q) => !q.hidden); if (k) umiestni(k, ik.find((b) => b.dataset.m === otv)); });
-  /* na telefóne je pod mapou vždy jedna karta, aby bolo jasné, čo ikony robia */
-  new IntersectionObserver((z, o) => { if (z.some((q) => q.isIntersecting)) { o.disconnect(); if (!otv && TEL.matches) ukaz('bazen', { fokus: false }); } }, { rootMargin: '200px' }).observe(plan);
+  D.addEventListener('click', (e) => { const b = e.target.closest('[data-ukaz]'); if (b) ukaz(b.dataset.ukaz, { posun: true }); });
+  /* vedľa mapy (na telefóne pod ňou) je vždy jedna karta, aby bolo jasné, čo ikony robia */
+  new IntersectionObserver((z, o) => { if (z.some((q) => q.isIntersecting)) { o.disconnect(); if (!otv) ukaz('bazen', { fokus: false }); } }, { rootMargin: '200px' }).observe(plan);
 }
 
 /* ---- fotky na celú obrazovku ---- */
