@@ -135,6 +135,20 @@ function mount(host, api) {
   photoSetup(renderer);                        // fotky povrchov menia len kresbu a reliéf nepriesvitných materiálov, tiene netreba prepočítať
   renderer.domElement.setAttribute('aria-hidden', 'true'); renderer.domElement.style.touchAction = 'none';
   stage.appendChild(renderer.domElement);
+  /* iPhone: na gesto dvoma prstami Safari priblíži celú stránku a nad plátnom sa z nej potom nedá vrátiť (skutočný iPhone, 22. 12. 2026).
+     Nad záberom a v celej izbe parcely preto dva prsty patria záberu, texty stránky mimo nich sa priblížiť dajú. Už priblížená stránka
+     sa gestám nebráni (c3-zoomed), aby sa z nej dalo vyjsť odkiaľkoľvek. */
+  const vv = window.visualViewport, pageZoom = () => !!vv && vv.scale > 1.02;
+  const noZoom = (e) => { if (e.cancelable && !pageZoom() && (e.type[0] === 'g' || e.touches.length > 1)) e.preventDefault(); };
+  const guard = (el, on) => ['gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove'].forEach((n) => el[on ? 'addEventListener' : 'removeEventListener'](n, noZoom, { passive: false, capture: true }));
+  const relax = () => host.classList.toggle('c3-zoomed', pageZoom()); guard(host, true); if (vv) vv.addEventListener('resize', relax);
+  /* kým je otvorená izba, nepriblíži sa stránka nikde; maximum-scale=1 vráti na pôvodnú veľkosť tú, ktorú si hosť priblížil predtým */
+  const vpMeta = document.querySelector('meta[name="viewport"]'); let vpWas = null;
+  function holdPage(on) {
+    guard(document, on); if (!vpMeta || on === (vpWas != null)) return;
+    if (on) { vpWas = vpMeta.getAttribute('content') || ''; vpMeta.setAttribute('content', vpWas.replace(/,?\s*maximum-scale=[\d.]+/, '') + ', maximum-scale=1'); }
+    else { vpMeta.setAttribute('content', vpWas); vpWas = null; }
+  }
   if (api.lost) { renderer.domElement.addEventListener('webglcontextlost', () => api.lost(true)); renderer.domElement.addEventListener('webglcontextrestored', () => setTimeout(() => { renderer.shadowMap.needsUpdate = true; api.lost(false); }, 300)); }   // stránka dovtedy ukáže záber kempu
 
   /* rozmery kempu v metroch */
@@ -613,7 +627,10 @@ function mount(host, api) {
      ostane jednoriadková, inak by na širšom okne siahala pod spodok karty (karta stojí 66 px nad spodkom, legenda s výzvou má 62 px + 12 px). */
   if (!document.getElementById('c3r-view-css')) {
     const st = document.createElement('style'); st.id = 'c3r-view-css';
-    st.textContent = '.c3r .c3r-view{align-self:center;flex-direction:column;margin:10px}'
+    st.textContent = '.c3,.c3r,.c3r>*{touch-action:none;overscroll-behavior:none}.c3r{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.c3r-cards{touch-action:pan-y}.c3r-tabs,.c3r-subs{touch-action:pan-x}'   // prst na katalógu ho len posúva, nikdy nepriblíži stránku
+      + '@media (max-width:760px),(orientation:portrait) and (max-width:1024px){.c3r-cards:not(.kit){touch-action:pan-x}}@media (max-height:480px) and (orientation:landscape){.c3r-cards:not(.kit){touch-action:pan-y}}'
+      + '.c3.c3-zoomed,.c3.c3-zoomed canvas,.c3-zoomed .c3r,.c3-zoomed .c3r>*{touch-action:auto!important}'
+      + '.c3r .c3r-view{align-self:center;flex-direction:column;margin:10px}'
       + '@media (max-width:760px) and (max-height:780px){.c3r .c3r-hint{margin-right:74px}}'
       + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
       + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}}'
@@ -670,7 +687,7 @@ function mount(host, api) {
     if (mode === 'walk') setMode('map');
     if (solo) hideUnit(true);
     liveFor(id);
-    api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
+    holdPage(true); api.select(id); mode = 'room'; roomId = id; anim = null; card.hidden = true; cardId = null; host.classList.add('rooming');
     if (KITS) crowd.hide(id);              // na tejto parcele teraz kreslí zostavu izba (plné modely, dá sa upravovať)
     /* na parcele: pohľad je šikmý (nie kolmo zhora) a ťahaním mimo vecí sa otáča okolo parcely, od pohľadu zhora až takmer k zemi; kolieskom
        alebo dvoma prstami sa približuje. Posúvať sa nedá, parcela ostáva v strede. Keď veci zaberú celú parcelu, pohľad otočia tlačidlá
@@ -689,7 +706,7 @@ function mount(host, api) {
     const bk = host.querySelector('.c3r-back'); if (bk) bk.focus({ preventScroll: true });   // klávesnica a čítačka pokračujú v izbe, nie na začiatku stránky
   }
   function leaveRoom(done) {
-    const id = roomId; if (mode !== 'room') return;
+    const id = roomId; if (mode !== 'room') return; holdPage(false);
     if (api.kit) api.kit(room.summary(), room.badCount());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
     if (phLive) { phLive = false; liveLight(); }   // z pohľadu zhora späť na zábery
@@ -1030,12 +1047,19 @@ function mount(host, api) {
     const tiltPx = () => Math.max(220, el.clientHeight * 0.45);   // ťah o túto výšku = celý náklon od šikmého pohľadu po pohľad zhora
     const endOne = () => { if (one && one.mode === 'rot') PH.rotEnd(); if (one && one.mode === 'tilt') PH.tiltEnd(); one = null; };
     const endTwo = () => { if (two && two.rot) PH.rotEnd(); if (two && two.kind === 'tilt') PH.tiltEnd(); two = null; };
+    const startTwo = () => { endOne(); two = Object.assign(pair(), { kind: null, twist: 0, rot: false }); two.s = two.p; two.y0 = two.y; };
+    /* druhý prst gesta smie ležať aj na ovládači (karta veci, lišta, okraj katalógu): záber sa približuje rovnako, ako keby bol na ňom */
+    const over = new Map(), join = () => { if (ptr.size !== 1 || !over.size) return; const [id, q] = [...over][0]; over.delete(id); ptr.set(id, q); room.dropGrip(); startTwo(); };
     el.addEventListener('contextmenu', (e) => { if (phOn()) e.preventDefault(); });   // pravé tlačidlo otáča, ponuka prehliadača by ťah prerušila
     el.addEventListener('pointerdown', (e) => {
       if (!phOn() || (e.button !== 0 && e.button !== 2)) return;
       PH.warm(); ptr.set(e.pointerId, [e.clientX, e.clientY]); lastDown = e.timeStamp;
-      if (ptr.size === 1) one = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, mode: null, turn: e.button === 2 || PH.kind === 'p' };
-      else if (ptr.size === 2) { endOne(); two = Object.assign(pair(), { kind: null, twist: 0, rot: false }); two.s = two.p; two.y0 = two.y; }
+      if (ptr.size === 1) { one = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, mode: null, turn: e.button === 2 || PH.kind === 'p' }; join(); }
+      else if (ptr.size === 2) startTwo();
+    });
+    host.addEventListener('pointerdown', (e) => {
+      if (!phOn() || e.pointerType !== 'touch' || e.target === el || ptr.has(e.pointerId)) return;
+      over.set(e.pointerId, [e.clientX, e.clientY]); lastDown = e.timeStamp; if (mode === 'room') room.letGo(e); join();   // letGo: vec, ktorú práve ťahá prvý prst, sa vráti a prst prejde na záber
     });
     /* dva prsty sa spracujú raz za snímku, keď sa už pohli oba: prehliadač posiela pohyb každého prsta zvlášť a pri rýchlom
        ťahu by sa medzi nimi zdalo, že sa prsty pootočili (spoločný ťah nadol by sa zaradil ako otáčanie namiesto náklonu) */
@@ -1060,7 +1084,7 @@ function mount(host, api) {
       }
       Object.assign(two, { d: q.d, x: q.x, y: q.y, ang: q.ang });
     }
-    el.addEventListener('pointermove', (e) => {
+    const move = (e) => {
       if (!phOn() || !ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
       if (two && ptr.size >= 2) { if (!twoRaf) twoRaf = requestAnimationFrame(twoStep); return; }
       if (!one) return;
@@ -1075,12 +1099,13 @@ function mount(host, api) {
       else if (one.mode === 'tilt') PH.tiltMove(dy / tiltPx());
       else if (one.mode === 'pan') PH.pan(e.clientX - one.lx, e.clientY - one.ly);
       one.lx = e.clientX; one.ly = e.clientY;
-    });
+    };
+    el.addEventListener('pointermove', move); host.addEventListener('pointermove', (e) => { if (e.target === el) return; if (over.has(e.pointerId)) over.set(e.pointerId, [e.clientX, e.clientY]); else move(e); });
     const end = (e) => { if (!ptr.has(e.pointerId)) return; if (two) twoFlush(); ptr.delete(e.pointerId); if (!ptr.size) endOne(); if (ptr.size < 2 && two) { endTwo(); one = null; } };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    ['pointerup', 'pointercancel'].forEach((n) => { el.addEventListener(n, end); host.addEventListener(n, (e) => { if (e.target === el) return; over.delete(e.pointerId); end(e); }); });
     /* prst, ktorého zdvihnutie prehliadač neoznámil (prepnutie aplikácie, systémové gesto): bez neho by obraz ostal držaný medzi zábermi */
     const drop = () => { if (!ptr.size && !one && !two) return; ptr.clear(); if (two) endTwo(); else endOne(); one = null; };
-    ['touchend', 'touchcancel'].forEach((n) => el.addEventListener(n, (e) => { if (!e.touches.length) setTimeout(() => { if (ptr.size && e.timeStamp >= lastDown) drop(); }, 0); }));
+    ['touchend', 'touchcancel'].forEach((n) => host.addEventListener(n, (e) => { if (!e.touches.length) setTimeout(() => { if (e.timeStamp < lastDown) return; over.clear(); if (ptr.size) drop(); }, 0); }));
     el.addEventListener('wheel', (e) => { if (!phOn()) return; e.preventDefault(); const r = el.getBoundingClientRect(); PH.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   }
   /* voľná časť plátna (css px od jeho ľavého horného rohu), kam sa má zmestiť kemp alebo miesto */
@@ -1102,7 +1127,7 @@ function mount(host, api) {
   setHint();
   const view = { ok: true, prepare() { if (PH && ready) photoEnv(); }, project(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, setHour, setDay: (h) => dayUi && dayUi.set(h), startFly, flying: () => !!fly, flyAt(t) { startFly(); if (fly) { fly.t = t; const p = fly.curve.getPointAt(t), a = fly.curve.getPointAt(Math.min(1, t + 6 / fly.len)); walk.yaw = Math.atan2(a.x - p.x, -(a.z - p.z)); } }, sun: () => { const q = sunAt(hour); return { hour, el: +(q.el * 180 / Math.PI).toFixed(1), az: +(q.az * 180 / Math.PI).toFixed(1) }; }, update, pause, resume, setMode, look(x, z, d, az = 0.36, up = 0.5) { setMode('map'); anim = null; controls.target.set(x, 0, z); camera.position.set(x + d * 0.85 * Math.sin(az), d * up, z + d * 0.85 * Math.cos(az)); controls.update(); }, enterRoom, leaveRoom, showUnit, hideUnit, room, fit: (unit, layout, slot) => crowd.fit(unit, layout, slot), shade: (id) => (PH && PH.hours.length ? PH.hours.map((h) => [h, PH.shadeOf(id, h)]) : null), clearKit() { room.clear(); room.forget(); }, focusUnit(id) { if (byId[id]) { if (PH && ready) photoEnv(); showCard(id); flyTo(byId[id]); } }, frame(all) { if (CATS && ready && mode === 'map' && !solo) focusCat(false, !!all); },
     state: () => ({ mode, ready: ready && !hold, solo, room: room.state(), kits: crowd.state(), cam: camera.position.toArray().map((v) => Math.round(v * 10) / 10), tgt: controls.target.toArray().map((v) => Math.round(v * 10) / 10), walk: { x: Math.round(walk.x * 10) / 10, z: Math.round(walk.z * 10) / 10 }, card: cardId, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, holo: holo.count(), lamps: gear.lamps, level: gov.level(), pr: +renderer.getPixelRatio().toFixed(2), grass: grass ? grass.count() : 0, photo: PH ? PH.state() : null, phLive }),
-    destroy() { pause(); clearTimeout(envT);
+    destroy() { pause(); clearTimeout(envT); guard(host, false); holdPage(false); if (vv) vv.removeEventListener('resize', relax);
       scene.traverse((o) => { if (o.isInstancedMesh) o.dispose();   // polohy a farby inštancií (stromy, stromčeky, kríky, tráva) majú vlastné zásobníky
         if (o.geometry) o.geometry.dispose(); (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).forEach((m) => { Object.keys(m).forEach((k) => { if (m[k] && m[k].isTexture) m[k].dispose(); }); m.dispose(); }); });
       if (window.Camp3D.view === view) window.Camp3D.view = null; if (scene.environment) { scene.environment.dispose(); scene.environment = null; } if (phEnv) phEnv.dispose(); room.destroy(); crowd.dispose(); if (PH) PH.dispose(); sky.dispose(); holo.dispose(); gear.dispose(); if (town) town.dispose(); if (grass) grass.dispose(); ro.disconnect(); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', kb); renderer.dispose(); host.innerHTML = ''; } };

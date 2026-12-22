@@ -261,10 +261,17 @@ export function createRoom(o) {
     else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(L('{n} odstránené.', { n: L(n) })); } }
     else if (pk) select(items.find((x) => x.uid === +pk.dataset.u));
   });
+  /* vec sa pri posúvaní a otáčaní zastaví na hranici parcely aj s tým, čo je na ňu pripojené; prečnievať môže len tá, ktorá je väčšia než parcela */
+  function keepIn(q) {
+    const it = q.host || q, hw = P.w / 2, hh = P.h / 2; let ax = Infinity, bx = -Infinity, az = Infinity, bz = -Infinity; seat(it);
+    items.forEach((c) => { if (c === it || c.host === it) poly(c).forEach((p) => { ax = Math.min(ax, p[0]); bx = Math.max(bx, p[0]); az = Math.min(az, p[1]); bz = Math.max(bz, p[1]); }); });
+    if (bx - ax <= P.w) it.x += Math.max(0, -hw - ax) - Math.max(0, bx - hw); if (bz - az <= P.h) it.z += Math.max(0, -hh - az) - Math.max(0, bz - hh);
+    seat(it); if (q !== it) seat(q);
+  }
   function act(a) {
     if (!sel) return;
-    if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; seat(sel); }
-    else if (a === 'flip') { sel.side = -sel.side; seat(sel); }
+    if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; keepIn(sel); }
+    else if (a === 'flip') { sel.side = -sel.side; keepIn(sel); }
     else if (a === 'bin') { const n = sel.e.n; removeItem(sel); say(L('{n} odstránené.', { n: L(n) })); }
     changed();
   }
@@ -274,13 +281,15 @@ export function createRoom(o) {
     if (!validate()) { const b = items.find((it) => it.bad); select(b); note(P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.')); return; }
     o.exit(true);
   });
+  /* gesto dvoma prstami, ktorého druhý prst leží na ovládači (main.js): rozrobené ťahanie veci alebo katalógu jedným prstom sa zruší */
+  const letGo = (ev) => { if (drag && drag.it) giveUp(ev); }, dropGrip = () => { if (pg) { pg = null; pAt = performance.now(); psettle(0); } };
   const onKey = (ev) => {
     if (!active || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName || '')) return;
     if (ev.code === 'Escape' && sel) { select(null); ev.preventDefault(); ev.stopPropagation(); return; }
     if (!sel) return;
     const step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[ev.code];
     // šípky posúvajú vec aj z tlačidiel vybranej veci (ovládanie len klávesnicou), z ostatných tlačidiel nie
-    if (step && (!/^BUTTON$/.test(ev.target.tagName || '') || (ev.target.closest && ev.target.closest('.c3r-tool')))) { if (sel.host) sel.slide += step[0] || -step[1]; else { sel.x += step[0]; sel.z += step[1]; } seat(sel); changed(); ev.preventDefault(); }
+    if (step && (!/^BUTTON$/.test(ev.target.tagName || '') || (ev.target.closest && ev.target.closest('.c3r-tool')))) { if (sel.host) sel.slide += step[0] || -step[1]; else { sel.x += step[0]; sel.z += step[1]; } keepIn(sel); changed(); ev.preventDefault(); }
     else if (ev.code === 'KeyR') { act(ev.shiftKey ? 'rotl' : 'rotr'); ev.preventDefault(); }
     else if (ev.code === 'Delete' || ev.code === 'Backspace') { act('bin'); ev.preventDefault(); }
   };
@@ -301,9 +310,9 @@ export function createRoom(o) {
   }
   /* druhý prst počas ťahania veci = priblíženie dvoma prstami, ktoré začalo na veci: vec sa vráti, kde bola, a prvý prst sa
      odovzdá ovládaniu pohľadu (jeho pointerdown zastavilo ťahanie, bez neho by pohľad videl len druhý prst ako ťah jedným prstom) */
+  const back = (d) => { const it = d.it; if (!d.moved) return; if (it.host) it.slide = d.s0; else { it.x = d.x0; it.z = d.z0; } seat(it); o.shadows(); refresh(); };
   function giveUp(ev) {
-    const d = drag, it = d.it; drag = null;
-    if (d.moved) { if (it.host) it.slide = d.s0; else { it.x = d.x0; it.z = d.z0; } seat(it); o.shadows(); refresh(); }
+    const d = drag; drag = null; back(d);
     try { stage.releasePointerCapture(d.id); } catch (e) { /* už uvoľnený */ }
     const r = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: d.id, pointerType: ev.pointerType, isPrimary: true, button: 0, buttons: 1, clientX: d.lx, clientY: d.ly });
     r.c3relay = true; renderer.domElement.dispatchEvent(r);
@@ -328,11 +337,13 @@ export function createRoom(o) {
     const it = drag.it, frame = it.host ? it.host.obj : G; frame.worldToLocal(p); drag.moved = true;
     if (it.host) { const he = it.host.e, cx = it.e.att === 'side' ? (he.Lb ? -(he.L - he.Lb) / 2 : -he.L * 0.1) : -he.L * 0.07; it.slide = (p.x + drag.dx - cx) * (it.e.att === 'side' ? it.side : 1); }
     else { it.x = Math.round((p.x + drag.dx) * 20) / 20; it.z = Math.round((p.z + drag.dz) * 20) / 20; }
-    seat(it); o.shadows(); refresh();
+    keepIn(it); o.shadows(); refresh();
   }, true);
   const up = (ev) => {
     if (!drag) return;
-    if (drag.it) { if (ev.pointerId !== drag.id) return; if (drag.moved) { dirty = true; save(); } }
+    if (drag.it) {                         // zrušený dotyk (gesto prevzal prehliadač alebo systém): vec sa vráti, nezostane tam, kam ju prst odtiahol
+      if (ev.pointerId !== drag.id) return; if (ev.type === 'pointercancel') back(drag); else if (drag.moved) { dirty = true; save(); }
+    }
     else if (drag.tap && ev.type === 'pointerup') select(null);
     drag = null;
   };
@@ -389,7 +400,7 @@ export function createRoom(o) {
   }
   function exit() { active = false; ui.hidden = true; deco.visible = false; sel = null; drag = null; camera.clearViewOffset(); items.forEach((it) => { it.line.material.opacity = 0; it.fill.visible = false; }); if (P) save(); }
   function clear() { items.slice().forEach((it) => { if (!it.host) removeItem(it); }); items = []; P = null; sel = null; }
-  return { enter, exit, clear, layout, dims, free, add, act, select: (i) => select(items[i]), get active() { return active; },
+  return { enter, exit, clear, layout, dims, free, add, act, letGo, dropGrip, select: (i) => select(items[i]), get active() { return active; },
     summary: () => items.map((it) => it.e.n), badCount: () => (P ? (validate(), items.filter((it) => it.bad).length) : 0),
     forget() { dirty = false; try { localStorage.removeItem(KEY); } catch (e) { /* bez úložiska nie je čo mazať */ } },   // nová rezervácia: zostava z predošlej sa neprenáša
     screenOf(i) { const it = items[i]; if (!it) return null; it.obj.updateWorldMatrix(true, false); const b = it.e.box, r = renderer.domElement.getBoundingClientRect();   // stred veci na obrazovke (skúšky)

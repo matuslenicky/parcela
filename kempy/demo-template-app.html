@@ -49,7 +49,7 @@
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; height: 100%; }
+html { -webkit-text-size-adjust: 100%; height: 100%; overscroll-behavior: none; }
 body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.45; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-optical-sizing: auto; }
 button, input, select, textarea { font: inherit; color: inherit; }
 img, svg { display: block; max-width: 100%; }
@@ -90,7 +90,8 @@ p { margin: 0; }
 
 /* ---------- plocha: 3D kemp vľavo, panel vpravo ---------- */
 .app { flex: 1 1 auto; min-height: 0; display: grid; grid-template: "panel stage" minmax(0, 1fr) / clamp(340px, 31vw, 460px) minmax(0, 1fr); gap: 0; padding: 0 12px 12px 0; }   /* 480 px na 1440: popisy kariet „S čím prídete“ sa zmestia na jeden riadok */
-.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--soft); isolation: isolate; }
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 24px; background: var(--soft); isolation: isolate; touch-action: none; overscroll-behavior: none; }
+.stage:has(.c3-zoomed) { touch-action: auto; }   /* stránku priblíženú z textov musí ísť vrátiť aj odtiaľto */
 #tourHost { position: absolute; inset: 0; }
 .hero-pic { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity .6s ease, visibility 0s linear .6s; }
 .hero-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -2092,6 +2093,10 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     sheetOpen(); var b = pane.querySelector('[data-act="shade"]'); if (b) b.focus({ preventScroll: true });
   });
   host3d.addEventListener('touchend', function (e) { if (e.target.tagName === 'CANVAS' && e.cancelable) e.preventDefault(); }, { passive: false });
+  /* dva prsty nad záberom patria záberu, aj keď ležia na prepínači alebo značke s cenou: Safari by inak priblížil celú stránku. Texty v paneli sa priblížiť dajú. */
+  ['gesturestart', 'gesturechange', 'gestureend', 'touchmove'].forEach(function (n) {
+    stageEl.addEventListener(n, function (e) { var v = window.visualViewport; if (e.cancelable && !(v && v.scale > 1.02) && (n !== 'touchmove' || e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+  });
   var lostT = 0, api3d = {
     card: false, lodge: true,
     photos: true,   // rezervácia z hotových záberov, ak ich kemp má (kempy/foto/publikuj.py); inak živé 3D
