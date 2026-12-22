@@ -407,8 +407,6 @@ export function createPhotos(o) {
     let u0 = 1, u1 = 0, v0 = 1, v1 = 0; const p = new THREE.Vector3();
     (o.crop || []).forEach((q) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); });
     if (u1 <= u0) return { u0: 0, u1: 1, v0: 0, v1: 1 };
-    /* spredu smie byť pri širokom okne vidieť o kúsok viac cesty, aby sa kemp zmestil od horného plota po recepciu */
-    const front = Math.max(0, 1 - Math.abs(wrap(st.a - angOf(st.P, 0))) / 25) * (1 - st.t); u1 += clamp(vw.cw / seen() * (v1 - v0) - (u1 - u0), 0, 0.04) * front;
     return { u0: clamp(u0, 0, 1), u1: clamp(u1, 0, 1), v0: clamp(v0, 0, 1), v1: clamp(v1, 0, 1) };
   }
   const seen = () => (vw.fr.under ? Math.min(vw.ch, vw.fr.y1 + 8) : vw.ch);   // výška plátna, ktorú nekryje list stránky
@@ -572,7 +570,7 @@ export function createPhotos(o) {
   function winTo(F, uc, vc, jump, dur, done) {   // posun a priblíženie toho istého pohľadu (kamera stojí, obraz je stále presný)
     if (jump || calm.matches) { st.tr = null; st.F = F; st.uc = uc; st.vc = vc; settle(); if (done) done(); return; }
     const cur = current(), keep = { F: st.F, uc: st.uc, vc: st.vc }; st.F = F; st.uc = uc; st.vc = vc; const b = poseNow(), end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, keep);
-    const c = capNow(); run({ dur, flat: true, a: cur.pose, b, ca: c, sa: have(c.name), done: () => { Object.assign(st, end); if (done) done(); } });
+    const c = capNow(); run({ dur, flat: true, goal: end, a: cur.pose, b, ca: c, sa: have(c.name), done: () => { Object.assign(st, end); if (done) done(); } });
   }
   function corners(P, list) {            // rohy miesta a výška vecí na ňom
     const pts = list || [[P.c.x - 5, P.c.z - 5], [P.c.x + 5, P.c.z - 5], [P.c.x + 5, P.c.z + 5], [P.c.x - 5, P.c.z + 5]];
@@ -710,6 +708,12 @@ export function createPhotos(o) {
       winTo(F, f.uc, f.vc, !!opt.jump, opt.dur || 700);
     },
     /* posun prehľadu tak, aby bod (x, z) bol v strede voľnej časti; priblíženie ostáva */
+    /* vybrané miesto c s rohmi pts: keď ho vo výreze (aj v tom, ku ktorému sa mapa práve hýbe) nie je celé vidieť s bublinou nad ním, mapa sa k nemu posunie; priblíženie ostáva */
+    reach(c, pts, jump) {
+      if (!st.on || !st.P.ov) return; measure(); const g = (st.tr && st.tr.goal) || st, v = viewNow(), w = windowOf(g.F, g.uc, g.vc, v), uv = (q) => uvOf(v, new THREE.Vector3(q[0], 0, q[1])), at = (q) => { const [u, z] = uv(q); return [u * g.F - w.x, (1 - z) * g.F - w.y]; };
+      if (at(c)[1] > 56 && pts.map(at).every(([x, y]) => x > 0 && x < vw.cw && y < vw.fr.y1 + 4)) return;
+      const [u, z] = uv(c); winTo(g.F, u, z, jump, 450);
+    },
     panOverview(x, z, jump) { if (!st.P.ov) return; measure(); const [u, v] = uvOf(viewNow(), new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
     /* miesto: prelet k jeho záberu. opt.corners = rohy miesta [[x, z], …], opt.k = konkrétny pohľad, opt.a = pohľad najbližšie k azimutu.
        Z otočeného prehľadu ostane smer (najbližší záber miesta), z pohľadu zhora sa ide na miesto tiež zhora. */
@@ -778,6 +782,13 @@ export function createPhotos(o) {
     },
     /* náklon tlačidlom: zhora (true) alebo šikmo (false) */
     tiltTo(top) { if (!st.on || st.tr || st.drag || st.tilt || !st.P.top) return Promise.resolve(false); if ((st.t >= 1) === !!top) return Promise.resolve(true); if (!st.P.ov) return swap(goalK(), top ? 1 : 0); return tiltGo(top ? 1 : 0); },
+    /* plus a mínus: priblíženie s bodom at = [x, z] v strede voľnej časti; ďalšie ťuknutie počas pohybu pokračuje od cieľa */
+    zoomTo(f, at) {
+      if (!st.on || !st.P.ov || (st.tr && !st.tr.goal)) return; measure(); const v = viewNow(), [lo, hi] = limits(v), g = st.tr ? st.tr.goal : st, [u, q] = at ? uvOf(v, new THREE.Vector3(at[0], 0, at[1])) : [g.uc, g.vc];
+      winTo(clamp(g.F * f, lo, hi), u, q, false, 280);
+    },
+    front: (id) => { const P = PL[id]; return get(P.caps[P.ring.includes(0) ? 0 : P.ring[0]].name); },   // záber miesta spredu, dopredu do pamäte
+    get busy() { return api.moving || !!dayT; }, get turning() { return !!st.wait || !!st.drag || !!st.tilt || (!!st.tr && !st.tr.goal); },
     zoom(f, cx, cy) {                    // priblíženie okolo bodu plátna (css px); bez bodu okolo stredu voľnej časti
       if (!st.on || st.tr) return; measure();
       const px = cx != null ? cx : fcx(), py = cy != null ? cy : fcy(), w = windowOf(st.F, st.uc, st.vc), v0 = viewNow();
@@ -849,7 +860,7 @@ export function createPhotos(o) {
       cut(() => { Object.assign(st, { tr: null, drag: null, tilt: null, wait: 0, t: 0, k: 0, a: angOf(OVR, 0) }); st.seq++; const v = viewNow(), f = fitPoints(v, pts, 14); st.F = f.F; st.uc = f.uc; st.vc = f.vc; settle(v); });
     },
     /* pre skúšky: prehľad = povolený výrez, miesto = či záber naozaj kryje celú viditeľnú časť plátna */
-    crop: () => { measure(); const v = viewNow(); if (!st.P.ov) { const w = windowOf(st.F, st.uc, st.vc), b = bare(); return { ok: w.x + b.x0 > -1 && w.x + b.x1 < st.F + 1 && w.y + b.y0 > -1 && w.y + b.y1 < st.F + 1, F: st.F, fit: st.fit }; } const c = cropOf(v); return { ...c, F: st.F, lo: limits(v)[0] }; },
+    crop: () => { measure(); const v = viewNow(); if (!st.P.ov) { const w = windowOf(st.F, st.uc, st.vc), b = bare(); return { ok: w.x + b.x0 > -1 && w.x + b.x1 < st.F + 1 && w.y + b.y0 > -1 && w.y + b.y1 < st.F + 1, F: st.F, fit: st.fit }; } const c = cropOf(v), w = windowOf(st.F, st.uc, st.vc, v); return { ...c, F: st.F, lo: limits(v)[0], u: [w.x / st.F, (w.x + vw.cw) / st.F], v: [1 - (w.y + seen()) / st.F, 1 - w.y / st.F] }; },
     state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
       moving: !!st.tr || !!st.drag || !!st.tilt || !!st.wait, tr: !!st.tr, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
     dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); tie.forEach((s) => { if (s.t) s.t.dispose(); }); tie.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, filA, filB].forEach((m) => m.material.dispose()); },

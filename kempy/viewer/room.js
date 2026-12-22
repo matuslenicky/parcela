@@ -14,7 +14,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICON = {
   back: '<path d="M15 5l-7 7 7 7"/>', rotl: '<path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 6 17.3"/>', rotr: '<path d="M20 5v5h-5"/><path d="M19.4 10A8 8 0 1 0 18 17.3"/>',
   flip: '<path d="M12 3v18M8 7 4 12l4 5M16 7l4 5-4 5"/>', paint: '<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.200 12 3 12 3z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5 10 17.5 19.5 7"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
 };
 const ico = (n) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>';
 
@@ -63,7 +63,7 @@ export function createRoom(o) {
   ui.innerHTML = EASY
     ? '<div class="c3r-panel"><h2 tabindex="-1"></h2><p class="c3r-tip">' + L(touch ? 'Ťuknite na vec, prstom ju potom posuniete.' : 'Kliknite na vec, myšou ju potom posuniete.') + '</p><div class="c3r-cards"></div>'
       + '<div class="c3r-ft"><button type="button" class="btn btn-go c3r-done">' + L('Hotovo') + '</button></div></div>'
-      + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><button type="button" data-a="rotr">' + ico('rotr') + '<span>' + L('Otočiť') + '</span></button><button type="button" data-a="bin">' + ico('bin') + '<span>' + L('Odobrať') + '</span></button></div>'
+      + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><button type="button" data-a="rotr">' + ico('rotr') + '<span></span></button><button type="button" data-a="bin">' + ico('bin') + '<span></span></button><button type="button" data-a="undo">' + ico('undo') + '<span>' + L('Vrátiť späť') + '</span></button></div>'
       + '<p class="c3r-hint" role="status"></p><p class="sr c3r-say" role="status"></p>'
     : '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>' + L('Späť do kempu') + '</span></button>'
     + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">' + L('Hotovo') + '</button></div>'
@@ -124,7 +124,7 @@ export function createRoom(o) {
     const b = e.box, h = Math.max(0.3, Math.min(e.H || 1, 3.2));                // kým sa model načíta, stojí na mieste priesvitný hranol
     it.ghost = new THREE.Mesh(new THREE.BoxGeometry(b[2] - b[0], h, b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0x0a5bab, transparent: true, opacity: 0.22, depthWrite: false }));
     it.ghost.position.set((b[0] + b[2]) / 2, h / 2, (b[1] + b[3]) / 2); it.obj.add(it.ghost);
-    it.line = new THREE.Mesh(stripGeo(corners(e), 0.06), new THREE.MeshBasicMaterial({ color: C_IDLE.clone(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
+    it.line = new THREE.Mesh(stripGeo(EASY ? corners({ box: [b[0] - 0.15, b[1] - 0.15, b[2] + 0.15, b[3] + 0.15] }) : corners(e), EASY ? 0.07 : 0.06), new THREE.MeshBasicMaterial({ color: C_IDLE.clone(), transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }));
     it.line.position.y = 0.03; it.line.renderOrder = 7; it.obj.add(it.line);
     it.fill = new THREE.Mesh(new THREE.PlaneGeometry(b[2] - b[0], b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0xd23b25, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
     it.fill.rotation.x = -Math.PI / 2; it.fill.position.set((b[0] + b[2]) / 2, 0.025, (b[1] + b[3]) / 2); it.fill.renderOrder = 6; it.fill.visible = false; it.obj.add(it.fill);   // červená plocha pod vecou, ktorá sa nezmestí
@@ -219,15 +219,17 @@ export function createRoom(o) {
     const card = (e) => '<button type="button" class="c3r-card" data-id="' + e.id + '" aria-pressed="false"><img src="' + BASE + 't/' + e.id + '.webp" alt="" loading="lazy" width="320" height="220"><b>' + esc(nameOf(e)) + '</b><span class="c3r-on">' + ico('check') + '</span></button>';
     $('.c3r-panel h2').textContent = P.zone ? L('Zariaďte si miesto') : L('Zariaďte si parcelu {p}', { p: P.id });
     cards.innerHTML = ids.map((id) => card(byCat[id])).join('') + '<h3>' + L('Ďalšie veci') + '</h3>' + rest.map(card).join('')
-      + '<p class="c3r-src">' + L('3D modely podľa skutočných vozidiel:') + ' ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, ' + L('upravené') + ')</p>';
+      + '<details class="c3r-src"><summary>' + L('Autori modelov') + '</summary><p>' + L('3D modely podľa skutočných vozidiel:') + ' ' + cr.map((x) => '<a href="https://sketchfab.com/3d-models/' + x.u + '" target="_blank" rel="noopener">' + esc(x.a) + '</a>').join(', ') + ' (CC BY 4.0, ' + L('upravené') + ')</p></details>';
     cards.scrollTop = 0;
   }
   function toggle(id) {
     const on = items.filter((it) => it.e.id === id).pop(), n = nameOf(byCat[id]);
-    if (on) { removeItem(on); changed(); say(L('{n} odstránené.', { n })); return; }
-    const was = pack(); $('.c3r-hint').classList.remove('warn'); const it = add(id);
-    if (it && !validate()) { items.slice().forEach((x) => { if (!x.host) removeItem(x); }); unpack(was); select(null); changed(); note(L('Toto sa sem už nezmestí.')); }
+    if (on) { undo = pack(); removeItem(on); select(null); changed(); say(L('{n} odstránené.', { n })); return; }
+    const was = pack(); undo = null; $('.c3r-hint').classList.remove('warn'); const it = add(id);
+    if (it && !validate()) { rebuild(was); select(null); changed(); note(L('Toto sa sem už nezmestí.')); }
   }
+  let undo = null;   // zostava pred poslednou odobratou vecou („Vrátiť späť“)
+  function rebuild(d) { items.slice().forEach((x) => { if (!x.host) removeItem(x); }); unpack(d); }
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.remove('quiet'); h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
   /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
      upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
@@ -239,9 +241,11 @@ export function createRoom(o) {
   function refresh() {
     if (!P) return;
     const ok = validate(), bad = items.filter((it) => it.bad).length, used = items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
-    items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : 0.55; it.fill.visible = !!it.bad; });
-    tool.hidden = !sel;
-    if (EASY) { cards.querySelectorAll('.c3r-card').forEach((c) => c.setAttribute('aria-pressed', String(items.some((it) => it.e.id === c.dataset.id)))); return; }
+    items.forEach((it) => { it.line.material.color.copy(it.bad ? C_BAD : it === sel ? C_OK : C_IDLE); it.line.material.opacity = it.bad || it === sel ? 1 : EASY ? 0 : 0.55; it.fill.visible = !!it.bad; });
+    tool.hidden = !sel && !undo;
+    if (EASY) {                          // tlačidlá hovoria, ktorej veci sa týkajú
+      tool.querySelectorAll('button').forEach((b) => { const a = b.dataset.a; b.hidden = a === 'undo' ? !!sel || !undo : !sel; if (sel && a !== 'undo') b.lastChild.textContent = L(a === 'bin' ? 'Odobrať {n}' : 'Otočiť {n}', { n: api.kind(sel.e.id) }); });
+      cards.querySelectorAll('.c3r-card').forEach((c) => c.setAttribute('aria-pressed', String(items.some((it) => it.e.id === c.dataset.id)))); return; }
     $('.c3r-title strong').textContent = L(P.word) + ' ' + P.id;
     /* rozmer, ktorý udáva kemp, dodá stránka (api.roomSize); rozmery z modelu sa vtedy neukazujú, aby hosť nevidel dve rôzne čísla */
     const size = typeof api.roomSize === 'function' ? api.roomSize(P.id) : null;
@@ -303,10 +307,11 @@ export function createRoom(o) {
     seat(it); if (q !== it) seat(q);
   }
   function act(a) {
+    if (a === 'undo') { if (undo) { rebuild(undo); undo = null; select(null); changed(); } return; }
     if (!sel) return; if (EASY && a === 'rotr' && sel.host) a = 'flip'; const q = { rot: sel.rot, side: sel.side, x: sel.x, z: sel.z, slide: sel.slide }, it = sel;
     if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; keepIn(sel); }
     else if (a === 'flip') { sel.side = -sel.side; keepIn(sel); }
-    else if (a === 'bin') { const e = sel.e; removeItem(sel); say(L('{n} odstránené.', { n: nameOf(e) })); }
+    else if (a === 'bin') { const e = sel.e; undo = EASY ? pack() : null; removeItem(sel); say(L('{n} odstránené.', { n: nameOf(e) })); }
     if (EASY && a !== 'bin' && !validate()) { Object.assign(it, q); seat(it); items.filter((c) => c.host === it).forEach(seat); note(L('Na otočenie tu nie je miesto.')); }
     changed();
   }
@@ -335,9 +340,20 @@ export function createRoom(o) {
     const r = renderer.domElement.getBoundingClientRect(); ndc.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera); ground.constant = -G.position.y; return ray.ray.intersectPlane(ground, v3) ? v3.clone() : null;
   }
+  /* malá vec (gril, bicykel) má na obraze pár milimetrov: chytí sa v okruhu 44 px od svojho stredu, aj keď je hneď vedľa nej stan alebo auto */
+  function smallAt(ev) {
+    const r = renderer.domElement.getBoundingClientRect(); let best = null, bd = 44;
+    items.forEach((it) => {
+      const b = it.e.box, h = Math.min(it.e.H || 1, 1.6), scr = (x, y, z) => { v3.set(x, y, z); it.obj.localToWorld(v3); v3.project(camera); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; };
+      it.obj.updateWorldMatrix(true, false); const q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].flatMap(([x, z]) => [scr(x, 0, z), scr(x, h, z)]), X = q.map((p) => p[0]), Y = q.map((p) => p[1]);
+      const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); if (Math.max(x1 - x0, y1 - y0) > 88) return;
+      const d = Math.hypot((x0 + x1) / 2 - ev.clientX, (y0 + y1) / 2 - ev.clientY); if (d < bd) { bd = d; best = it; }
+    });
+    return best && [best, bd];
+  }
   function itemAt(ev) {
-    groundAt(ev);
-    const hit = ray.intersectObjects(items.map((it) => it.model || it.ghost).filter(Boolean), true)[0];
+    const near = EASY && smallAt(ev); groundAt(ev);
+    const hit = ray.intersectObjects(items.map((it) => it.model || it.ghost).filter(Boolean), true)[0]; if (near && (!hit || near[1] < 26)) return near[0];
     if (hit) { for (let q = hit.object; q; q = q.parent) if (q.userData.item) return q.userData.item; }
     const p = groundAt(ev); if (!p) return null;
     G.worldToLocal(p); const inQ = (pl) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { if ((pl[i][1] > p.z) !== (pl[j][1] > p.z) && p.x < (pl[j][0] - pl[i][0]) * (p.z - pl[i][1]) / (pl[j][1] - pl[i][1]) + pl[i][0]) c = !c; } return c; };
@@ -429,7 +445,7 @@ export function createRoom(o) {
     trunks = trunksOf(CAMP, u.c, ang, P);
     active = true; ui.hidden = false; deco.visible = true; decorate();
     if (fresh) { sel = null; load(); }
-    if (EASY) { renderEasy(); refresh(); hint(); layout(); o.shadows(); return P; }
+    if (EASY) { undo = null; renderEasy(); refresh(); hint(); layout(); o.shadows(); return P; }
     const want = (!items.length && typeof api.roomTab === 'function' && api.roomTab()) || ['auto'];   // prázdna parcela: katalóg začne tým, s čím hosť príde
     tab = items.length ? 'kit' : want[0]; sub = want[1] || ''; renderTabs(); hint(); layout(); o.shadows();
     return P;

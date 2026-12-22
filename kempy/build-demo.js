@@ -73,7 +73,8 @@ function esc0(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const data = {};
 for (const k of keep) if (camp[k] !== undefined) data[k] = camp[k];
 if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), stránke stačia zmerané údaje o miestach
-  for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX']) delete data[k];
+  for (const k of ['extent', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'trees', 'conifers', 'hit', 'startV', 'focusX', 'place', 'dates', 'payNote', 'rule', 'links', 'notice', 'payStep']) delete data[k];
+  data.credit = camp.credit; data.site = SITE;
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
   // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), druhy = ako sa vec volá v karte miesta („karavan, stôl, gril“)
   const kf = path.join(__dirname, 'zostavy.json');
