@@ -1694,7 +1694,7 @@ function approve(r) {
   const lang = mailLang(r), sms = !r.email, note = (r.staffNote || '').trim(), t = tplText('schvalenie', lang), o = { note };
   const mail = Object.assign({ t: NOW, k: 'mail', name: TPL.schvalenie.name, subject: fillTpl(t.s, r, lang, o), body: fillTpl(t.b, r, lang, o) }, sms ? { sms: true } : {});
   if (needSk(lang)) mail.sk = skMail('schvalenie', r, { note: r.staffNoteSk || note });
-  change(r, sms ? r.name + ': schválené. Hosť nemá e-mail, dajte mu vedieť telefonicky.' : r.name + ': schválené, potvrdenie odchádza hosťovi' + ({ cs: ' v češtine', en: ' v angličtine', de: ' v nemčine', pl: ' v poľštine' }[lang] || '') + '.', x => { x.status = 'schvalene'; x.events.push({ t: NOW, k: 'schvalene' }, mail); if (note) x.noteSent = NOW; });
+  change(r, sms ? r.name + ': schválené. Hosť nemá e-mail, dajte mu vedieť telefonicky.' : r.name + ': schválené, potvrdenie odchádza hosťovi' + ({ cs: ' v\u00a0češtine', en: ' v\u00a0angličtine', de: ' v\u00a0nemčine', pl: ' v\u00a0poľštine' }[lang] || '') + '.', x => { x.status = 'schvalene'; x.events.push({ t: NOW, k: 'schvalene' }, mail); if (note) x.noteSent = NOW; });
   if (document.activeElement === document.body) { const n = $('.job [data-act]', view) || $('.d-actions .btn, #jobsH', view); if (n) n.focus({ preventScroll: true }); }
 }
 function jobHtml(r) {
