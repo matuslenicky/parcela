@@ -95,7 +95,7 @@ ${okolieBlok(t, c, naj)}</div></section>
 /** mapa okolia s prepínačmi a kartami; ostatné skupiny dokreslí okolie-mapa.js */
 function okolieBlok(t, c, karty, cely) {
   const T = t.okolie; return `<div class="okolie" data-okolie${cely ? '="cele"' : ''}${fs.existsSync(path.join(WEB, 'data/mesto.json')) ? ' data-mesto' : ''}><div class="cipy" role="group" aria-label="${h(T.nadpis)}">${[['naj', 'hviezda'], ['bicykel', 'bicykel'], ['pesi', 'pesi'], ['deti', 'balon'], ['voda', 'plavec'], ['dazd', 'dazdnik'], ['hrady', 'hrad'], ['jedlo', 'kava'], ['sluzby', 'kosik']].map(([k, z], i) => `<button type="button" class="cip" data-f="${k}" aria-pressed="${!i}">${zn(z)}${T.f[k]}</button>`).join('')}</div>
-<div class="ok2"><div class="om"><div class="om-o"><div class="om-let"><img src="${c}mapa/slovensko-tel.webp" alt="" width="1120" height="1400" loading="lazy" decoding="async"></div></div><p class="om-z">${T.zdroj}</p></div><div class="vy">${karty.map((q) => vylet(q, T, c)).join('')}</div></div></div>`;
+<div class="ok2"><div class="om"><div class="om-o"><div class="om-let"><img src="${c}mapa/slovensko-tel.webp" alt="" width="1120" height="1400" ${cely ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"></div></div><p class="om-z">${T.zdroj}</p></div><div class="vy">${karty.map((q) => vylet(q, T, c)).join('')}</div></div></div>`;
 }
 
 const hlava = (nadpis, text) => `<div class="ob ph"><h1>${nadpis}</h1>${text ? `<p>${text}</p>` : ''}</div>`;
