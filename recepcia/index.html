@@ -923,7 +923,7 @@ svg { display: block; flex: none; }
 
   <div class="main">
     <header class="bar" id="bar">
-      <div class="bar-title"><h1 id="title">Prehľad</h1><p id="subtitle"></p></div>
+      <div class="bar-title"><h1 id="title">Dnes</h1><p id="subtitle"></p></div>
       <label class="search"><span class="sr">Hľadať hosťa, miesto alebo e-mail</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.300-4.300"/></svg><input id="q" type="search" placeholder="Hľadať hosťa alebo miesto" autocomplete="off"></label>
       <div class="bar-x" id="barX"></div>
       <button class="btn" type="button" id="add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.500 12h13"/></svg><span>Nová rezervácia</span></button>
@@ -1362,12 +1362,19 @@ function occupancy() {   // interval = príchod a odchod; rátajú sa schválen�
   return o;
 }
 /* žiadosti odoslané z ukážky webu pre hostí (ten istý prehliadač): pribudnú ako nové dopyty */
+/* neskorý príchod, ktorý hosť ohlásil v žiadosti na webe (web mu sľubuje, že recepcia o tom bude vedieť); bežný príchod do 18:00 sa nevypisuje */
+const ARRIVE = { '18-20': '18:00' + NB + '–' + NB + '20:00', po20: 'po' + NB + '20:00' };
 function inboxKit(g) {   // rozloženie vecí z 3D izby parcely na webe pre hostí; berie sa len to, čo má tvar zostavy
   const l = g.layout; if (!l || l.parcel !== g.unit || !Array.isArray(l.items) || !l.items.length) return null;
   const num = v => Number.isFinite(+v) ? +v : 0;
   return { parcel: g.unit, items: l.items.slice(0, 24).map(i => { i = i || {}; return { id: String(i.id || '').slice(0, 40), x: num(i.x), z: num(i.z), rot: num(i.rot), host: Number.isInteger(i.host) ? i.host : -1, slide: num(i.slide), side: i.side === -1 ? -1 : 1, color: /^#[0-9a-f]{3,8}$/i.test(i.color || '') ? i.color : null }; }),
     names: Array.isArray(l.names) ? l.names.slice(0, 24).map(n => String(n).slice(0, 60)) : [] };
 }
+/* hosť vybral, s čím príde a aké je to dlhé, ale zostavu si v 3D neposkladal: na parcele stojí tá istá vzorová zostava, akú videl na webe (kempy/zostavy.json).
+   Názvy vecí sa nevypisujú, typ auta ani značku karavanu neuviedol. */
+const SETS = { 'stan-2': ['bizon3'], 'stan-4': ['vail4'], 'autostan-2': ['octaviacombi', 'bizon3'], 'autostan-4': ['octaviacombi', 'vail4'], 'karavan-6': ['troll530', 'octaviacombi'], 'karavan-7.5': ['hobby495', 'octaviacombi'], 'karavan-9.5': ['hobby720', 'octaviacombi'],
+  'obytne-6': ['sunlightt58'], 'obytne-7.5': ['caradoa464'], 'obytne-9.5': ['hymerbml890'] };
+const inboxSet = g => Array.isArray(SETS[g.kit]) ? Object.assign(kitMake(SETS[g.kit]), { names: [] }) : null;
 function pullInbox(quiet) {
   let list = [];
   try { list = JSON.parse(localStorage.getItem(INBOX)) || []; } catch (e) { return 0; }
@@ -1387,9 +1394,9 @@ function pullInbox(quiet) {
         DB.res.splice(DB.res.indexOf(o), 1);
       }
     }
-    const r = { id: 'R-' + (++DB.seq), status: 'caka', source: 'web', lang: ['sk', 'cs', 'en', 'de', 'pl'].indexOf(g.lang) > -1 ? g.lang : 'sk', name: String(g.name || 'Hosť z webu').slice(0, 80), country: '', email: String(g.email || '').slice(0, 120), phone: String(g.phone || '').slice(0, 40),
+    const r = { id: 'R-' + (++DB.seq), status: 'caka', source: 'web', arrive: ARRIVE[g.arrive] ? g.arrive : '', lang: ['sk', 'cs', 'en', 'de', 'pl'].indexOf(g.lang) > -1 ? g.lang : 'sk', name: String(g.name || 'Hosť z webu').slice(0, 80), country: '', email: String(g.email || '').slice(0, 120), phone: String(g.phone || '').slice(0, 40),
       created: NOW, from: g.from, to: g.to, unit: g.unit, adults: Math.max(1, Math.min(10, +g.adults || 2)), kids: Math.max(0, Math.min(10, +g.kids || 0)), pet: !!g.pet, elec: g.elec !== false, solo: !!g.solo,
-      vehicle: String(g.vehicle || '').slice(0, 120), pay: g.pay === 'faktura' ? 'faktura' : 'miesto', note: String(g.note || '').slice(0, 800), kit: inboxKit(g), paid: null, fresh: true, events: [{ t: NOW, k: 'prijate' }] };
+      vehicle: String(g.vehicle || '').slice(0, 120), pay: g.pay === 'faktura' ? 'faktura' : 'miesto', note: String(g.note || '').slice(0, 800), kit: inboxKit(g) || inboxSet(g), paid: null, fresh: true, events: [{ t: NOW, k: 'prijate' }] };
     if (isLodge(g.unit)) Object.assign(r, { kit: null, elec: false, pet: false, cars: Math.max(0, Math.min(TYPES[UNIT[g.unit].t].cars || 6, +g.cars || 0)) });   // chatka, ubytovňa: autá na parkovisku
     DB.res.push(r); n++;
   });
@@ -1610,6 +1617,7 @@ const VIEWS = [['prehlad', 'Dnes', 'home'], ['kalendar', 'Kalendár', 'cal'], ['
 const ui = { view: 'prehlad', sel: null, more: false, filter: 'vsetky', q: '', calStart: '2027-07-12', calType: 'all', calMode: 'tab', calDay: TODAY, c3Sel: null, c3Pref: null, tpl: 'schvalenie', tplLang: 'sk' };
 const view = $('#view'), nav = $('#nav'), note = $('#note'), bar = $('#bar');
 const PHONE = window.matchMedia('(max-width: 760px)'), RM = () => Spring.reduced();
+const TAP = window.matchMedia('(pointer: coarse)').matches;   // dotyk „ťuknite“, myš „kliknite“, rovnako ako nápoveda v 3D modeli
 document.addEventListener('touchstart', function () {}, { passive: true });   // iOS ukáže stlačenie (:active) až s týmto
 
 /* výška pásu ukážky → CSS (lepivé prvky pod ním), tieň lišty až pri posune */
@@ -1704,7 +1712,7 @@ function jobHtml(r) {
 }
 function dayRow(r, what) {   // príchod, odchod alebo nedoriešená platba
   const due = !r.paid, inv = needInv(r);
-  return '<li class="todo"><button class="todo-main" type="button" data-open="' + r.id + '"><b>' + esc(r.name) + '</b><span><span class="at">' + esc(unitTxt(r.unit)) + '</span> · ' + (what === 'late' ? 'v kempe od ' + fmtDay(r.from) : what === 'inv' ? 'zaplatené ' + fmtDay(r.paid.at) : crewTxt(r) + (what === 'in' && r.vehicle ? ' · ' + esc(r.vehicle) : '')) + '</span></button>' +
+  return '<li class="todo"><button class="todo-main" type="button" data-open="' + r.id + '"><b>' + esc(r.name) + '</b><span><span class="at">' + esc(unitTxt(r.unit)) + '</span> · ' + (what === 'late' ? 'v kempe od ' + fmtDay(r.from) : what === 'inv' ? 'zaplatené ' + fmtDay(r.paid.at) : crewTxt(r) + (what === 'in' && r.vehicle ? ' · ' + esc(r.vehicle) : '') + (what === 'in' && ARRIVE[r.arrive] ? ' · príchod ' + ARRIVE[r.arrive] : '')) + '</span></button>' +
     (inv ? '<button class="btn btn-soft btn-sm" type="button" data-act="faktura" data-id="' + r.id + '">Faktúra vystavená</button>' : due ? '<button class="btn btn-soft btn-sm" type="button" data-act="platba" data-id="' + r.id + '">Prijať ' + money(dueNow(r)) + '</button>' : '<span class="paid">' + ic('check', 's') + 'Zaplatené</span>') + '</li>';
 }
 function vPrehlad() {
@@ -1774,7 +1782,7 @@ function detail(r) {
   if (needInv(r)) h += '<p class="alert info">' + ic('doc') + '<span><b>Vystavte hosťovi faktúru.</b> Pobyt je zaplatený (' + METHODS[r.paid.m].toLowerCase() + ', ' + money(quote(r).total) + ').</span><button class="btn btn-sm" type="button" data-act="faktura" data-id="' + r.id + '">Faktúra je vystavená</button></p>';
   const diff = payDiff(r);
   if (diff) h += '<p class="alert info">' + ic('cash') + '<span><b>' + (diff > 0 ? 'Hosť má doplatiť ' + money(diff) : 'Hosťovi treba vrátiť ' + money(-diff)) + '.</b> Po úprave stojí pobyt ' + money(q.total) + ', zaplatené bolo ' + money(r.paid.sum) + '.</span><button class="btn btn-sm" type="button" data-act="vyrovnat" data-id="' + r.id + '">' + (diff > 0 ? 'Doplatené' : 'Vrátené') + '</button></p>';
-  h += '<dl class="facts"><div><dt>Termín</dt><dd>' + fmtRange(r.from, r.to, true) + '<small>' + nightsTxt(nightsOf(r)) + ', príchod ' + DOW[dow(r.from)] + '</small></dd></div>' +
+  h += '<dl class="facts"><div><dt>Termín</dt><dd>' + fmtRange(r.from, r.to, true) + '<small>' + nightsTxt(nightsOf(r)) + ', príchod ' + DOW[dow(r.from)] + (ARRIVE[r.arrive] ? ' ' + ARRIVE[r.arrive] : '') + '</small></dd></div>' +
     '<div><dt>Miesto</dt><dd><span class="d-unit">' + esc(unitTxt(r.unit)) + (!T.zone && r.status !== 'zamietnute' ? '<button class="link" type="button" data-c3="' + r.id + '">Pozrieť v 3D</button>' : '') + '</span><small>' + (T.lodge ? T.size : esc(T.name) + ' · ' + T.size) + '</small></dd></div>' +
     '<div><dt>Posádka</dt><dd>' + crewTxt(r) + (r.vehicle ? '<small>' + esc(r.vehicle) + '</small>' : '') + '</dd></div>' +
     '<div><dt>Kontakt</dt><dd>' + (r.email ? '<span style="overflow-wrap:anywhere">' + mailHtml(r.email) + '</span>' : esc(r.phone || 'neuvedený')) + (r.email && r.phone ? '<small>' + esc(r.phone) + '</small>' : '') + '</dd></div></dl>';
@@ -1836,7 +1844,7 @@ function vKalendar() {
     });
     h += '</div></div>';
   });
-  h += '</div></div><p class="legend" aria-hidden="true"><span><i></i>Schválené</span><span><i class="l-paid"></i>Zaplatené</span><span><i class="l-wait"></i>Čaká na odpoveď</span><span><i class="l-shut"></i>Zatvorené</span><span>Ťuknutím na voľný deň zapíšete rezerváciu.</span></p><p class="cal-more"><button class="btn btn-soft btn-sm" type="button" data-shutnew>Zatvoriť miesto</button></p>';
+  h += '</div></div><p class="legend" aria-hidden="true"><span><i></i>Schválené</span><span><i class="l-paid"></i>Zaplatené</span><span><i class="l-wait"></i>Čaká na odpoveď</span><span><i class="l-shut"></i>Zatvorené</span><span>' + (TAP ? 'Ťuknutím' : 'Kliknutím') + ' na voľný deň zapíšete rezerváciu.</span></p><p class="cal-more"><button class="btn btn-soft btn-sm" type="button" data-shutnew>Zatvoriť miesto</button></p>';
   return h;
 }
 
@@ -2106,6 +2114,13 @@ function c3Room() {
   if (!view3d.state().room.active) { c3Full(false); return; }
   const b = $('.c3r-back', c3host); if (b) b.focus({ preventScroll: true });
 }
+/* odkaz Pozrieť v 3D pri rezervácii: model sa ešte môže načítavať, pohľad preto priletí na parcelu, až keď je pripravený */
+function c3Fly(id, n) {
+  if (ui.view !== 'kalendar' || ui.calMode !== '3d' || ui.c3Sel !== id || c3full || c3load === 'fail') return;
+  if (!view3d || !view3d.state().ready) { if ((n || 0) < 150) setTimeout(() => c3Fly(id, (n || 0) + 1), 200); return; }
+  if (view3d.focusUnit) view3d.focusUnit(id);
+  if (PHONE.matches) c3Show();
+}
 function c3Mount() {
   const slot = $('#c3slot'); if (!slot) return;
   if (!c3host) { c3host = document.createElement('div'); c3host.className = 'k3-host'; }
@@ -2142,7 +2157,7 @@ function c3Side() {
   }).join('') + '</select></div>';
   if (!u) {
     const arr = DB.res.filter(r => r.status === 'schvalene' && r.from === day).length, dep = DB.res.filter(r => r.status === 'schvalene' && r.to === day).length, wt = DB.res.filter(r => r.status === 'caka' && r.from <= day && day < r.to).length;
-    return h + '<div class="k3-none"><dl class="k3-sum"><div><dt>Príchody</dt><dd>' + arr + '</dd></div><div><dt>Odchody</dt><dd>' + dep + '</dd></div><div><dt>Dopyty na tento deň</dt><dd>' + wt + '</dd></div></dl><p class="hint">Na každom mieste stojí to, s čím hosť príde. Ťuknite na parcelu a uvidíte, či sa na ňu zostava zmestí.</p>' + c3Check(day) + c3Zones(day) + '</div>';
+    return h + '<div class="k3-none"><dl class="k3-sum"><div><dt>Príchody</dt><dd>' + arr + '</dd></div><div><dt>Odchody</dt><dd>' + dep + '</dd></div><div><dt>Dopyty na tento deň</dt><dd>' + wt + '</dd></div></dl><p class="hint">Na každom mieste stojí to, s čím hosť príde. ' + (TAP ? 'Ťuknite' : 'Kliknite') + ' na parcelu a uvidíte, či sa na ňu zostava zmestí.</p>' + c3Check(day) + c3Zones(day) + '</div>';
   }
   const T = TYPES[u.t], o = c3Of(id, day), r = c3Pick(o), crews = o.stay.concat(o.wait), shut = shutDay(id, day);
   const chip = T.beds ? (crews.length ? ['appr', 'cal', pl(crews.length, 'rezervácia', 'rezervácie', 'rezervácií')] : ['', '', 'Voľná']) : T.zone ? (crews.length ? ['appr', 'cal', pl(crews.length, 'posádka', 'posádky', 'posádok')] : ['', '', 'Voľná']) : !r ? ['', '', shut ? 'Zatvorená' : 'Voľná'] : r.status === 'caka' ? ['wait', 'clock', 'Čaká na odpoveď'] : r.from === day ? ['appr', 'in', 'Príchod'] : ['appr', 'cal', 'Obsadená'];
@@ -2623,7 +2638,7 @@ view.addEventListener('click', e => {
   if (d.c3offer) { const r = c3Res(ui.c3Sel), a = r && advise(r), alt = a && a.alts.find(x => x.unit === d.c3offer); if (alt) { c3Suggest(r, altKind(alt), alt); c3Paint(); compose(r, 'lepsie', $('[data-c3offer="' + alt.unit + '"]') || b, alt.unit, { kind: altKind(alt), alt }); } return; }
   if (d.c3move) { const r = byId(d.c3move); if (r && r.offer) { const to = r.offer.unit, was = r.unit; ui.c3Sel = to; ui.c3Pref = r.id; change(r, 'Rezervácia je presunutá na ' + to + '.', x => { x.unit = to; delete x.offer; x.events.push({ t: NOW, k: 'presun', unit: to, from: was }); }); } return; }
   if (d.c3drop) { const r = byId(d.c3drop); if (r) change(r, 'Hosť ostáva na ' + r.unit + '.', x => { delete x.offer; x.events.push({ t: NOW, k: 'ostava' }); }); return; }
-  if (d.c3) { const r = byId(d.c3); ui.calDay = r.from <= TODAY && TODAY < r.to ? TODAY : r.from; ui.calType = 'all'; ui.c3Sel = r.unit; ui.c3Pref = r.id; go('kalendar', '3d'); return; }
+  if (d.c3) { const r = byId(d.c3); ui.calDay = r.from <= TODAY && TODAY < r.to ? TODAY : r.from; ui.calType = 'all'; ui.c3Sel = r.unit; ui.c3Pref = r.id; go('kalendar', '3d'); c3Fly(r.unit); return; }
   if (d.act) {
     const r = byId(d.id);
     if (d.act === 'ok') approve(r);
