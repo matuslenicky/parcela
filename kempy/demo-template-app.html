@@ -891,7 +891,7 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
     <label class="fld lang2"><span>Jazyk</span><select id="langSel2"></select></label>
     <ol class="steps">
       <li><span><b>Poviete, kedy a s čím prídete</b><span>Hneď uvidíte voľné miesta, na ktoré sa zmestíte, s cenou za celý pobyt.</span></span></li>
-      <li><span><b>Vyberiete si miesto</b><span>Prvé v zozname je najlepšie pre vás. Voľné miesta sú na mape zelené, ťuknutím si ktorékoľvek pozriete zblízka.</span></span></li>
+      <li><span><b>Vyberiete si miesto</b><span>Prvé v zozname je najlepšie pre vás. Voľné miesta sú na mape zelené a ktorékoľvek si môžete pozrieť zblízka.</span></span></li>
       <li><span><b>Pošlete žiadosť</b><span>Bez registrácie a bez platby vopred. <span>{{PAYSTEP}}</span></span></span></li>
     </ol>
     {{FACTS}}
@@ -1484,7 +1484,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   }
   function sunHtml(p) {   // tieň po hodinách: 15 políčok od 6:00 do 20:00, ťuknutím sa otvorí posúvač nad mapou
     var s = inf(p).sun, say = shadeSay(p); if (!s || !say) return '';
-    return '<button type="button" class="sunb" data-act="shade"' + (view3d && ready3d ? '' : ' disabled') + '><span class="sun-t"><b>' + esc(say) + '</b><small>' + L('Tieň v polovici júla, ťuknutím ho uvidíte na mape') + '</small></span><span class="sun-s" aria-hidden="true">' + s.map(function (v) { return '<i style="--s:' + v + '"></i>'; }).join('') + '</span><span class="sun-h" aria-hidden="true"><i>6:00</i><i>13:00</i><i>20:00</i></span></button>';
+    return '<button type="button" class="sunb" data-act="shade"' + (view3d && ready3d ? '' : ' disabled') + '><span class="sun-t"><b>' + esc(say) + '</b><small>' + L('Tieň v polovici júla, pozrite si ho na mape') + '</small></span><span class="sun-s" aria-hidden="true">' + s.map(function (v) { return '<i style="--s:' + v + '"></i>'; }).join('') + '</span><span class="sun-h" aria-hidden="true"><i>6:00</i><i>13:00</i><i>20:00</i></span></button>';
   }
   function gridItem(g) { return '<div>' + ico(g[0]) + '<dt>' + esc(g[1]) + '</dt><dd>' + esc(g[2]) + '</dd></div>'; }
   function hasHtml(l) { return '<ul class="why has" role="list">' + l.map(function (x) { return '<li>' + ico(x[0]) + '<span>' + esc(L(x[1])) + '</span></li>'; }).join('') + '</ul>'; }
