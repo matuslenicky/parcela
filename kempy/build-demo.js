@@ -14,7 +14,7 @@ const HAS3D = fs.existsSync(path.join(dir, 'camp3d.js'));
 // flow: 'app' = jedna obrazovka, 3D kemp a panel rezervácie vedľa neho (na telefóne spodný list), aj chatka a ubytovňa (camp.lodges)
 const FLOWAPP = camp.flow === 'app' && HAS3D, FLOW3D = (camp.flow === '3d' || FLOWAPP) && HAS3D;
 const tpl = fs.readFileSync(path.join(__dirname, FLOWAPP ? 'demo-template-app.html' : FLOW3D ? 'demo-template-3d.html' : 'demo-template.html'), 'utf8');
-const SITE = 'https://matuslenicky.github.io/ml-marketing/';   // od 8. 12. 2026 ponúka kempy Kempnote
+const SITE = 'https://kempnote.sk/';   // od 8. 12. 2026 ponúka kempy Kempnote
 
 // only what the page needs goes into the page
 const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
@@ -64,7 +64,7 @@ const brandVars = (c) => `--sign:${c[0]};--sign-deep:${c[1]};--link:${c[2] || c[
 const WEB = camp.web && fs.existsSync(path.join(dir, camp.web.logo)) ? camp.web : null;
 const LOGO = WEB && `<a class="brand logo" id="brand" href="${WEB.cesta}"><img src="${WEB.logo}" width="${WEB.w}" height="${WEB.h}" fetchpriority="low" alt="${esc0(camp.name)}, web kempu"><span class="brand-t"><small>Ukážka, nie oficiálna stránka kempu</small></span></a>`;
 // náhľad odkazu vo WhatsApp, Messengeri a e-maile: nahlad.jpg (1200 × 630) vedľa stránky, inak bez obrázka
-const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://matuslenicky.github.io/parcela/kempy/' + slug + '/' : '';
+const OG = fs.existsSync(path.join(dir, 'nahlad.jpg')) ? 'https://ukazka.kempnote.sk/kempy/' + slug + '/' : '';
 RAW.OG = OG ? ['og:type|website', 'og:url|' + OG, 'og:title|' + camp.name + ' – rezervácia miesta v 3D (ukážka)', 'og:description|Vyberte si parcelu priamo v 3D kempe a hneď uvidíte cenu. Ukážka návrhu, nie oficiálna stránka kempu.', 'og:image|' + OG + 'nahlad.jpg', 'og:image:width|1200', 'og:image:height|630']
   .map((x) => { const i = x.indexOf('|'); return '<meta property="' + x.slice(0, i) + '" content="' + esc0(x.slice(i + 1)) + '">'; }).concat('<meta name="twitter:card" content="summary_large_image">').join('\n') : '';
 RAW.BRAND_CSS = !B ? '' : FLOWAPP ? `:root{${brandVars(B.light)}}` : `:root{${brandVars(B.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${brandVars(B.dark)}}}:root[data-theme="dark"]{${brandVars(B.dark)}}`;

@@ -5,7 +5,7 @@ import { h, zn, datum, novinka, novinkaCela, vylet, cennik, hodiny, program, cen
 const TU = path.dirname(fileURLToPath(import.meta.url)), WEB = path.join(TU, '..'), cit = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const Z = cit(path.join(TU, 'znaky.json')), O = cit(path.join(WEB, 'data/obsah.json')), ROZ = cit(path.join(TU, 'fotky-rozmery.json')), OK = cit(path.join(WEB, 'data/okolie.json')), VER = Date.now().toString(36);
 const JAZYKY = { sk: 'Slovensky', cs: 'Česky', en: 'English', de: 'Deutsch', pl: 'Polski' }, HOTOVE = Object.keys(JAZYKY).filter((j) => fs.existsSync(path.join(TU, 'texty', j + '.json')));
-const ADRESA = 'https://matuslenicky.github.io/parcela/kempy/pullmann/web/', nbsp = (s) => String(s).replace(/(^|[\s(„])([aikosuvzAIKOSUVZ]|do|na|za|po|od|zo|vo|so|ku) (?=\S)/g, '$1$2\u{a0}').replace(/(\d) (?=(m²|m|km|h|min|kWh|€|hodín|minút)(\b|$|[\s,.)]))/g, '$1\u{a0}');
+const ADRESA = 'https://ukazka.kempnote.sk/kempy/pullmann/web/', nbsp = (s) => String(s).replace(/(^|[\s(„])([aikosuvzAIKOSUVZ]|do|na|za|po|od|zo|vo|so|ku) (?=\S)/g, '$1$2\u{a0}').replace(/(\d) (?=(m²|m|km|h|min|kWh|€|hodín|minút)(\b|$|[\s,.)]))/g, '$1\u{a0}');
 const ciel = (t) => (typeof t === 'string' ? nbsp(t) : Array.isArray(t) ? t.map(ciel) : t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).map(([k, v]) => [k, ciel(v)])) : t);
 
 /* miesta v kempe: poloha na pláne (podiel šírky a výšky obrázka plan-*.webp), znak a fotky */
@@ -38,7 +38,7 @@ ${uvodna ? `<link rel="preload" as="image" type="image/avif" media="(max-width: 
 </head>
 <body>
 <a class="skok" href="#obsah">${t.skok}</a>
-<div class="ukazka">${t.ukazka.replace('{k}', '<a href="https://matuslenicky.github.io/ml-marketing/">Kempnote</a>')}</div>
+<div class="ukazka">${t.ukazka.replace('{k}', '<a href="https://kempnote.sk/">Kempnote</a>')}</div>
 <header class="hlava"><div class="hlava-in ob">
 <a class="logo" href="${uvodna ? '#obsah' : l || './'}" aria-label="Camping Pullmann, ${h(t.menu.domov)}"><img src="${c}obr/logo-svetle.webp" alt="" width="560" height="254"><img src="${c}obr/logo-tmave.webp" alt="" width="560" height="254"></a>
 <nav id="menu" aria-label="${h(t.menu.menu)}">${['kemp', 'okolie', 'ubytovanie', 'restauracia', 'novinky', 'kontakt'].map((k) => `<a href="${d}#${k}">${t.menu[k]}</a>`).join('')}<a class="rez" href="${c}../?lang=${j}">${t.menu.rezervacia}</a></nav>

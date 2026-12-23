@@ -1,22 +1,17 @@
-# Parcela
+# Ukážky Kempnote
 
-Predajná stránka služby pre kempy, glampingy a chatové osady: mapa areálu s online rezerváciou parcely na webe kempu, bez provízie z rezervácií. Pracovný názov je „Parcela“.
+Kemp v 3D, rezervácia pre hostí, aplikácia Recepcia a nový web kempu. Adresa https://ukazka.kempnote.sk/ (GitHub Pages, súbor `CNAME`; staré odkazy matuslenicky.github.io/parcela/… presmerujú samy).
 
-Živý web: https://matuslenicky.github.io/parcela/
+- `kempy/pullmann/` – rezervácia pre hostí, `kempy/pullmann/web/` – nový web kempu, `recepcia/` – Recepcia. Web pre hostí a Recepcia musia byť na jednej adrese, žiadosti a obsadenosť si odovzdávajú cez `localStorage`.
+- Koreň stránky vedie na https://kempnote.sk/. Predajná stránka „Parcela“, ktorá tu bola predtým, je v histórii gitu (commit 40d1b3e).
 
-## Čo je na stránke
+## Recepcia (`recepcia/`)
 
-- interaktívna ukážka na **vymyslenom** kempe: výber vozidla, voľné, obsadené a nevyhovujúce parcely, plán parcely v mierke a výpočet ceny pobytu (rezervácia sa nikam neodosiela),
-- kalkulačka, koľko kemp platí portálom (Booking, Pitchup) a koľko ušetrí,
-- čo kemp dostane, priebeh spolupráce, cenník, časté otázky a kontaktný formulár (otvorí e-mail návštevníka s vyplnenou správou).
-
-Stránka je jeden súbor `index.html` bez buildu. Používa systémové písmo (San Francisco na Apple, Segoe UI na Windows, Roboto na Androide), všetko je v súbore. Kým nie sú doplnené skutočné kontakty, má stránka `noindex`.
-
-## Overenie
-
-```
-node ~/.claude/skills/web-audit/scripts/audit.js index.html <výstup>
-```
+- `recepcia/` – aplikácia pre recepciu na údajoch Camping Pullmann (cenník je skutočný, hostia a obsadenosť vymyslení). **Platí rozloženie z videa (commit 2204f1d), používateľ si ho 22. 12. 2026 vybral** po tom, čo skúsil druhú verziu (81a46f3) aj zjednodušenú (a80c567, 089f4a3). Rozdelenie a vzhľad nemeniť bez jeho pokynu. Prvá verzia je v `ukazky/recepcia/v1/`.
+  - Jeden súbor, stav v `localStorage` (kľúč `KEY` v kóde), „dnes“ je pevne 14. 7. 2027. Tri časti: Dnes, Kalendár (tabuľka a 3D), Rezervácie; dole v menu šablóny odpovedí, web pre hostí a obnovenie ukážky.
+  - 3D kalendár používa `../kempy/pullmann/camp3d.js` a katalóg vecí z `../kempy/katalog/`.
+  - Obsadenosť pre web hostí zapisuje Recepcia pri každom uložení do `localStorage` (`mlt-obsadenost-v1`). Kým nebola otvorená, web berie súbor, ktorý vyrobí `node recepcia/obsadenost.cjs` do `kempy/pullmann/obsadenost.json`; po zmene ukážkových rezervácií ho treba spustiť znova.
+  - Platba `faktura` = faktúra na recepcii, platí sa v hotovosti (pri karte sa číslo faktúry nedá uviesť). Žiadosti z webu pre hostí číta z `localStorage` kľúča `mlt-kemp-dopyty-v2` (rovnaká adresa).
 
 ## 3D mapy a ukážky pre kempy (`kempy/`)
 
