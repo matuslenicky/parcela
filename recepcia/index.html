@@ -1594,9 +1594,19 @@ const LODGE_WORDS = { en: [['Place: ', 'Accommodation: '], [/\bpitch\b/g, 'accom
   pl: [['Miejsce:', 'Zakwaterowanie:']] };
 /* ubytovací poriadok 2026: jedno kempové miesto sa dá bezplatne zrušiť najneskôr 3 dni pred príchodom (chatka a izby to v poriadku nemajú, tam veta vypadne) */
 const STORNO = { sk: 'Ak by sa Vám zmenili plány, rezerváciu môžete bezplatne zrušiť najneskôr {d}.', cs: 'Pokud by se Vám změnily plány, rezervaci můžete bezplatně zrušit nejpozději {d}.', en: 'If your plans change, you can cancel free of charge by {d}.', de: 'Falls sich Ihre Pläne ändern, können Sie bis {d} kostenlos stornieren.', pl: 'Jeśli zmienią się Państwa plany, rezerwację można bezpłatnie anulować najpóźniej {d}.' };
+/* neskorý príchod ohlásený už v žiadosti (poriadok kempu: rezervácia platí do 18:00, neskorší príchod treba ohlásiť vopred): veta o 18:00 by si s ním v potvrdení odporovala.
+   Prvý text je veta zo šablóny; keď si ju recepcia v Šablónach prepíše, ostane tak, ako ju napísala. */
+const LATE = {
+  sk: ['Rezervované miesto držíme v deň príchodu do 18:00.', 'O Vašom príchode po {h} vieme a miesto Vám podržíme.', 'Recepcia je vtedy už zatvorená, presný čas si s nami, prosím, dohodnite telefonicky na čísle {t}.'],
+  cs: ['Rezervované místo držíme v den příjezdu do 18:00.', 'O Vašem příjezdu po {h} víme a místo Vám podržíme.', 'Recepce už v tu dobu bude zavřená, přesný čas si s námi prosím domluvte telefonicky na čísle {t}.'],
+  en: ['On the day of arrival we hold your pitch until 18:00.', 'We know you will be arriving after {h}, and we will hold your pitch for you.', 'The reception will be closed by then, so please call us on {t} to agree on the exact time.'],
+  de: ['Am Anreisetag halten wir Ihren Stellplatz bis 18:00 Uhr frei.', 'Wir wissen, dass Sie nach {h} Uhr anreisen, und halten Ihren Stellplatz für Sie frei.', 'Die Rezeption ist dann bereits geschlossen, bitte vereinbaren Sie die genaue Uhrzeit mit uns telefonisch unter {t}.'],
+  pl: ['W dniu przyjazdu zarezerwowane miejsce czeka na Państwa do 18:00.', 'Wiemy, że przyjadą Państwo po {h}, i miejsce będzie na Państwa czekać.', 'Recepcja będzie już wtedy zamknięta, prosimy o telefoniczne uzgodnienie dokładnej godziny pod numerem {t}.'] };
+const CAMP_TEL = '+421 911 201 089'.split(' ').join(NB);   // kempy/pullmann/camp.json, desk.phone
+const lateTxt = (text, r, lang) => { const w = LATE[lang], po20 = r.arrive === 'po20'; return w && (po20 || r.arrive === '18-20') ? text.replace(w[0], () => w[1].replace('{h}', po20 ? '20:00' : '18:00') + (po20 ? ' ' + w[2].replace('{t}', CAMP_TEL) : '')) : text; };
 const MSG_WORDS = [['odpovědět na tento e-mail', 'odpovědět na tuto zprávu'], ['na tento e-mail', 'na túto správu'], ['to this e-mail', 'to this message'], ['auf diese E-Mail', 'auf diese Nachricht']];
 function fillTpl(text, r, lang, o) {
-  o = o || {};
+  o = o || {}; text = lateTxt(text, r, lang);
   if (isLodge(r.unit)) (LODGE_WORDS[lang] || []).forEach(w => { text = typeof w[0] === 'string' ? text.split(w[0]).join(w[1]) : text.replace(w[0], w[1]); });
   const L = L10N[lang], rr = o.unit ? Object.assign({}, r, { unit: o.unit }) : r, q = quote(rr);
   if (isLodge(rr.unit)) text = text.replace('13:00', '14:00').replace('12:00', '10:00');   // chatka a izby: príchod 14:00 – 20:00, odchod do 10:00 (ubytovací poriadok 2026)
@@ -2197,8 +2207,9 @@ function vKal3d() {
 }
 
 /* ---------- ŠABLÓNY ---------- */
+const tplSample = () => Object.assign({}, DB.res.find(r => r.status === 'caka') || DB.res[0], { arrive: '' });   // vzor pre náhľad je bez ohláseného neskorého príchodu, aby v ňom bola tá istá veta ako v poli šablóny
 function vSablony() {
-  const k = ui.tpl, l = ui.tplLang, t = tplText(k, l), sample = DB.res.find(r => r.status === 'caka') || DB.res[0], changed = !!(DB.tpl[k] && DB.tpl[k][l]);
+  const k = ui.tpl, l = ui.tplLang, t = tplText(k, l), sample = tplSample(), changed = !!(DB.tpl[k] && DB.tpl[k][l]);
   let h = '<p class="lead">Odpoveď hosťovi sa predvyplní zo šablóny podľa jeho jazyka. Stačí doplniť vlastnú poznámku a odoslať.</p><div class="tpl"><section class="card" aria-label="Zoznam šablón"><ul class="list">' +
     Object.keys(TPL).map(x => '<li><button class="row" type="button" data-tpl="' + x + '" aria-current="' + (x === k) + '"><span class="row-top"><b>' + TPL[x].name + '</b></span><span class="row-mid langs" data-langs="' + x + '">' + LANG_ORDER.map(y => LANGS[y] + (DB.tpl[x] && DB.tpl[x][y] ? ' (upravené)' : '')).join(' · ') + '</span></button></li>').join('') + '</ul></section>';
   h += '<form class="card tpl-edit" id="tplForm"><div class="tools" style="margin:0"><div class="scroll-x">' + seg('tpllang', LANG_ORDER.map(y => [y, LANGS[y]]), l, 'Jazyk šablóny') + '</div>' + '<button class="link" type="button" data-tplreset' + (changed ? '' : ' hidden') + '>Vrátiť pôvodný text</button>' + '</div>' +
@@ -2469,6 +2480,7 @@ function newForm(unit, day, from, r) {
     '<div class="field"><label for="nName">Meno hosťa</label><input id="nName" name="name" autocomplete="off"' + (r ? '' : ' data-focus') + ' required value="' + esc(r ? r.name : '') + '"><span class="err" id="eName" hidden>Doplňte meno hosťa.</span></div>' +
     '<div class="field"><label for="nReach">Telefón alebo e-mail</label><input id="nReach" name="reach" autocomplete="off" value="' + esc(r ? r.email || r.phone : '') + '"></div>' +
     '<div class="two"><div class="field"><label for="nFrom">Príchod</label><input id="nFrom" name="from" type="date" value="' + f + '" required></div><div class="field"><label for="nTo">Odchod</label><input id="nTo" name="to" type="date" value="' + t + '" required></div></div><span class="err" id="eDates" hidden>Odchod musí byť po príchode.</span><span class="hint" id="ePast" hidden>Príchod je v minulosti, skontrolujte dátum.</span>' +
+    (r && r.from >= TODAY ? '<div class="field"><label for="nArr">Čas príchodu</label><select id="nArr" name="arr">' + [['', 'Do' + NB + '18:00'], ['18-20', ARRIVE['18-20']], ['po20', cap(ARRIVE.po20)]].map(a => '<option value="' + a[0] + '"' + (a[0] === (r.arrive || '') ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select></div>' : '') +
     '<div class="field"><label for="nUnit">Miesto</label><select id="nUnit" name="unit" aria-describedby="nFree" data-want="' + esc(r ? r.unit : unit || '') + '"></select><span class="hint" id="nFree"></span>' + (r ? '' : '<button class="link" type="button" data-toshut style="justify-self:start">Miesto radšej zatvoriť (oprava, mimo sezóny)</button>') + '</div>' +
     '<div class="two">' + step('adults', 'Dospelí', 'lA', 'Menej dospelých', 'Viac dospelých') + step('kids', 'Deti 3 – 12 r.', 'lK', 'Menej detí', 'Viac detí') + '</div>' +
     '<label class="sw" id="nElecL">Elektrina<input type="checkbox" name="elec" role="switch"' + (!r || r.elec ? ' checked' : '') + '></label><label class="sw" id="nPetL">Pes<input type="checkbox" name="pet" role="switch"' + (r && r.pet ? ' checked' : '') + '></label><label class="sw" id="nSoloL" hidden>Jednomiestny stan, bicykel alebo motorka<input type="checkbox" name="solo" role="switch"' + (r && r.solo ? ' checked' : '') + '></label>' +
@@ -2532,6 +2544,7 @@ function saveNew(f) {
   const reach = el.reach.value.trim(), isMail = reach.indexOf('@') > -1, lodge = isLodge(unit), cars = lodge ? Math.min(TYPES[UNIT[unit].t].cars || 6, nw.cars) : 0;
   const v = { name, from, to, unit, adults: nw.adults, kids: nw.kids, pet: !lodge && el.pet.checked, elec: hasPower(unit) && el.elec.checked, solo: soloOk(unit, nw) && el.solo.checked, pay: nw.pay };
   if (el.note) v.note = el.note.value.trim();
+  if (el.arr) v.arrive = el.arr.value;   // hosť zavolá, že príde neskôr alebo skôr, ako napísal
   nw = null; closeSheet();
   if (!me) {
     const r = Object.assign({ id: 'R-' + (DB.seq + 1), status: 'schvalene', source: 'telefon', lang: 'sk', country: '', email: isMail ? reach : '', phone: isMail ? '' : reach, created: NOW, vehicle: '', paid: null, events: [{ t: NOW, k: 'rucne' }] }, v);
@@ -2541,6 +2554,7 @@ function saveNew(f) {
   }
   const what = [];   // do histórie ide len to, čo sa naozaj zmenilo
   if (from !== me.from || to !== me.to) what.push('termín ' + fmtRange(from, to));
+  if (v.arrive !== undefined && v.arrive !== (me.arrive || '')) what.push('príchod ' + (ARRIVE[v.arrive] || 'do' + NB + '18:00'));
   if (unit !== me.unit) what.push('miesto ' + unit);
   if (v.adults !== me.adults || v.kids !== me.kids || v.pet !== !!me.pet) what.push('posádka ' + crewTxt(v));
   if (v.elec !== !!me.elec && !lodge) what.push(v.elec ? 'elektrina áno' : 'bez elektriny');
@@ -2663,7 +2677,7 @@ view.addEventListener('input', e => {
   DB.tpl[k] = DB.tpl[k] || {};
   if (s === TPL[k][l].s && b === TPL[k][l].b) delete DB.tpl[k][l]; else DB.tpl[k][l] = { s, b };
   save();
-  const sample = DB.res.find(r => r.status === 'caka') || DB.res[0];
+  const sample = tplSample();
   $('#tPrev').textContent = fillTpl(b, sample, l, { note: 'Sem príde vaša poznámka.' });
   $('[data-tplreset]').hidden = !DB.tpl[k][l]; $('[data-langs="' + k + '"]').textContent = LANG_ORDER.map(y => LANGS[y] + (DB.tpl[k][y] ? ' (upravené)' : '')).join(' · ');
 });
