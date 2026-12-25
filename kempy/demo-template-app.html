@@ -2239,7 +2239,8 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     var su = byId(state.sel), on = state.dated; cal.then = then || null; cal.unit = unit || (su && (state.step === 'unit' || state.step === 'form') && su.unit !== 'zone' ? su : null); cal.cut = false;
     cal.a = on ? state.from : ''; cal.b = on ? state.to : ''; cal.end = ''; cal.phase = 'a'; cal.focus = on ? state.from : ''; var d = day(state.from); cal.m = new Date(d.getFullYear(), d.getMonth(), 1); drawCal(); openPop(dlgDate, src && src.nodeType ? src : dateChip); calFocus(true); }
   function pickDay(s, t) {   // t = čas samotného ťuknutia: na pomalom počítači príde spracovanie neskôr
-    if (cal.b && t - cal.t < 500) return;   // dvojklik na deň odchodu nezačne nový výber
+    if (cal.b && s === cal.last && t - cal.t < 500) return;   // dvojklik na deň odchodu nezačne nový výber
+    cal.last = s;
     if (cal.phase === 'a' || s <= cal.a || s > cal.end) { cal.cut = false; cal.a = s; cal.b = ''; cal.end = lastOut(s); cal.phase = 'b'; }
     else { cal.cut = Math.round((day(s) - day(cal.a)) / 864e5) > 60; cal.b = cal.cut ? addDays(cal.a, 60) : s; cal.phase = 'a'; cal.t = t; }
     cal.focus = s; drawCal(); calFocus(); if (cal.b) calOk.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' });   // nízke okno: tlačidlo na pokračovanie sa ukáže samo
