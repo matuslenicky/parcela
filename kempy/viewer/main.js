@@ -277,7 +277,7 @@ function mount(host, api) {
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
   let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
   function waterX() { const x = [...(CAMP.water || []), ...(CAMP.lakes || [])].flatMap((w) => w.pts.map((q) => (q[0] - CAMP.origin[0]) / S)); return x.length ? new THREE.Vector2(Math.min(...x) - 6, Math.max(...x) + 6) : null; }
-  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W), must: UNITS.filter((u) => !u.lodge).flatMap((u) => u.pts) }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
+  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W), must: UNITS.filter((u) => !u.lodge).flatMap((u) => u.pts), way: Array.isArray(api.way) ? api.way : null }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
   if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, PH.sunUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -705,7 +705,14 @@ function mount(host, api) {
   function enterRoom(id, got) {
     const u = byId[id], raw0 = CAMP.parcels.find((p) => p.id === id); if (!u || !raw0 || !ready || u.unit === 'cabin') return Promise.resolve(false);
     /* stránka pre hostí: do izby sa vojde, až keď je stiahnutý záber parcely; dovtedy ostane na obraze mapa, nikdy nie kus cudzieho miesta */
-    if (SIMPLE && !got && phOn() && PH.has(id)) { const my = ++asked; phBusy++; return PH.front(id).then(() => { phBusy--; return my === asked && mode === 'map' && enterRoom(id, true); }, () => { phBusy--; return false; }); }
+    if (SIMPLE && !got && phOn() && PH.has(id)) {
+      const my = ++asked, still2 = () => my === asked && mode === 'map'; let n = 0; phBusy++;
+      const go = () => PH.front(id).then(() => { phBusy--; if (!still2()) return false; return enterRoom(id, true); }, () => {   // výpadok signálu: stránka to povie a izba sa otvorí, keď sa záber stiahne
+        if (!still2()) { phBusy--; return false; }
+        shotSay(true); return new Promise((r) => setTimeout(r, Math.min(8000, 1200 * Math.pow(1.6, n++)))).then(() => { if (still2()) return go(); phBusy--; return false; });
+      });
+      return go();
+    }
     const raw = roomRaw(u, raw0);
     tmap.stop();                           // dobeh posunu mapy sa pri vstupe do izby zastaví
     if (mode === 'walk') setMode('map');
@@ -724,14 +731,14 @@ function mount(host, api) {
     const d = clamp(Math.max((along * cp + 3 * sp) * 1.12 * f.full / (2 * tan * Math.max(120, f.h)), across * 1.08 * f.full / (2 * tan * Math.max(120, f.w)) + along / 2 * sp), 8, 140); controls.maxDistance = d * 2.4;
     const from = { t: controls.target.clone(), p: camera.position.clone() }, t = new THREE.Vector3(u.c[0], 0, u.c[1]), p = new THREE.Vector3(t.x + ax[0] * d * sp, d * cp, t.z + ax[1] * d * sp);
     syncView(false);
-    if (PH && PH.on && PH.has(id)) { phLive = false; anim = null; controls.enabled = false; PH.toPlace(id, { corners: unitCorners(u), ...(SIMPLE ? { k: 0, jump: true } : {}) }).then(() => { if (phOn()) photoLight(); }); }
+    if (PH && PH.on && PH.has(id)) { phLive = false; anim = null; controls.enabled = false; placeShot(id, { corners: unitCorners(u), ...(SIMPLE ? { k: 0, jump: true } : {}) }); }
     else if (still) { controls.target.copy(t); camera.position.copy(p); } else anim = { t0: performance.now(), dur: 900, step(k) { controls.target.lerpVectors(from.t, t, k); camera.position.lerpVectors(from.p, p, k); } };
     fadeTrees(niceTrees, true); size(); update();
     const bk = host.querySelector('.c3r-back, .c3r-panel h2'); if (bk) bk.focus({ preventScroll: true });   // klávesnica a čítačka pokračujú v izbe, nie na začiatku stránky
     return Promise.resolve(true);
   }
   function leaveRoom(done) {
-    const id = roomId; if (mode !== 'room') return; holdPage(false);
+    const id = roomId; if (mode !== 'room') return; holdPage(false); phTry++; shotSay(false);
     if (api.kit) api.kit(room.summary(), room.badCount());
     room.exit(); fadeTrees(niceTrees, false); mode = 'map'; anim = null; host.classList.remove('rooming');
     if (phLive) { phLive = false; liveLight(); }   // z pohľadu zhora späť na zábery
@@ -749,11 +756,20 @@ function mount(host, api) {
     dress(); phLive = true; liveLight(); camera.clearViewOffset(); camera.fov = 45; camera.far = SPAN * 8; size();
     const u = byId[id]; if (u) { controls.target.set(u.c[0], 0, u.c[1]); controls.update(); }   // prelet začne zo záberu prehľadu s pohľadom na miesto
   }
+  /* záber miesta sa nestiahol (výpadok signálu): mapa zatiaľ ostáva na celom kempe, stránka to povie (api.photo) a pokus sa opakuje, kým hosť na mieste ostáva */
+  let phTry = 0, shotOut = false;
+  function shotSay(out) { if (out === shotOut) return; shotOut = out; if (api.photo) api.photo(!out); }
+  function placeShot(id, opt) {
+    const my = ++phTry; let n = 0;
+    const here = () => my === phTry && phOn() && (mode === 'room' ? roomId === id : solo === id);
+    const go = () => PH.toPlace(id, opt).then(() => { if (my === phTry) shotSay(false); if (phOn()) photoLight(); }, () => { if (!here()) return; shotSay(true); setTimeout(() => { if (here()) go(); }, Math.min(8000, 1200 * Math.pow(1.6, n++))); });
+    go();
+  }
   function unitCorners(u) {                // rohy miesta pre výrez záberu (plocha bez čísla: vzorové miesto 10 × 10 m v strede)
     return u.unit === 'zone' ? [[u.c[0] - 5, u.c[1] - 5], [u.c[0] + 5, u.c[1] - 5], [u.c[0] + 5, u.c[1] + 5], [u.c[0] - 5, u.c[1] + 5]] : u.pts;
   }
   function soloCam(jump) {
-    if (phOn() && solo && PH.has(solo)) { PH.toPlace(solo, { corners: unitCorners(byId[solo]), jump, k: soloK }).then(() => { if (phOn()) photoLight(); }); return; }
+    if (phOn() && solo && PH.has(solo)) { placeShot(solo, { corners: unitCorners(byId[solo]), jump, k: soloK }); return; }
     const u = byId[solo], raw = CAMP.parcels.find((p) => p.id === solo); if (!u || !raw || !ready) return;
     size();
     const w = Math.max(120, stage.clientWidth), h = Math.max(120, stage.clientHeight), a = (raw.ang || 0) * Math.PI / 180;
@@ -778,7 +794,7 @@ function mount(host, api) {
     return true;
   }
   function hideUnit(quiet) {            // quiet: bez návratu ku karte a prehľadu (nasleduje izba parcely alebo zatvorenie prehliadky)
-    asked++; if (PH) PH.drop();              // čo sa ešte sťahuje, sa už neukáže
+    asked++; phTry++; shotSay(false); if (PH) PH.drop();   // čo sa ešte sťahuje, sa už neukáže
     const id = solo; if (!id) return;
     solo = null; anim = null; host.classList.remove('c3-solo'); fadeTrees(niceTrees, false);
     if (phLive) { phLive = false; liveLight(); }   // žiadosť pri mieste bez záberov bola živá: späť na zábery
@@ -1032,7 +1048,7 @@ function mount(host, api) {
   const busyEl = document.createElement('p'); busyEl.className = 'c3-busy'; busyEl.setAttribute('role', 'status'); busyEl.hidden = true; host.appendChild(busyEl);
   let busyAt = 0;
   function syncBusy(now) {
-    if (!PH || !ready || !(PH.waiting || phBusy > 0)) { busyAt = 0; if (!busyEl.hidden) busyEl.hidden = true; return; }
+    if (!PH || !ready || shotOut || !(PH.waiting || phBusy > 0)) { busyAt = 0; if (!busyEl.hidden) busyEl.hidden = true; return; }
     if (!busyAt) busyAt = now; else if (busyEl.hidden && now - busyAt > 400) { busyEl.textContent = L('Načítavam záber…'); busyEl.hidden = false; }
   }
   function frame(now) {

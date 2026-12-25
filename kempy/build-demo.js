@@ -77,6 +77,7 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
   // budovy na mape (camp.json popisy: [názov, meno budovy, plochy alebo bazéna, alebo bod]): stránke stačí stred obrysu
   const outline = (n) => (Array.isArray(n) ? [n] : ([].concat(camp.buildings, camp.areas, camp.pools || [], camp.boxes || []).find((b) => b.name === n && b.pts) || {}).pts);
   if (camp.popisy) data.popisy = camp.popisy.map(([t, n]) => [t, outline(n)]).filter((x) => x[1]).map(([t, q]) => { const m = (i) => { const v = q.map((p) => p[i]); return Math.round((Math.min(...v) + Math.max(...v)) / 2); }; return [t, m(0), m(1)]; });
+  if (camp.prijazd) data.prijazd = camp.prijazd;   // cesta z hlavnej po recepciu, nakreslená na mape celého kempu
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
   // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), zostavy = pre ktoré miesta je hotový obrázok (fotky/z, kempy/foto/zostavy.cjs)
   const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');

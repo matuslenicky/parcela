@@ -405,24 +405,33 @@ export function createPhotos(o) {
   }
   /* najširší záber prehľadu je len kemp (22. 12. 2026: hosť nepotrebuje vidieť okolie): viditeľná časť plátna sa v každom natočení zmestí do obdĺžnika okolo
      bodov o.crop (hranica kempu, kus susednej budovy a cesta). Širšie sa oddialiť nedá a posun sa zastaví na jeho okraji. */
-  function cropOf(v) {
-    let u0 = 1, u1 = 0, v0 = 1, v1 = 0; const p = new THREE.Vector3();
-    (o.crop || []).forEach((q) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); });
+  function cropOf(v, camp) {            // camp = len kemp, bez príjazdovej cesty (o.way)
+    let u0 = 1, u1 = 0, v0 = 1, v1 = 0; const p = new THREE.Vector3(), add = (q, m) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); u0 = Math.min(u0, u - m); u1 = Math.max(u1, u + m); v0 = Math.min(v0, w - m); v1 = Math.max(v1, w + m); };
+    (o.crop || []).forEach((q) => add(q, 0)); if (WAY && !camp) WAY.forEach((q) => add(q, 0.012));
     if (u1 <= u0) return { u0: 0, u1: 1, v0: 0, v1: 1 };
     return { u0: clamp(u0, 0, 1), u1: clamp(u1, 0, 1), v0: clamp(v0, 0, 1), v1: clamp(v1, 0, 1) };
   }
   const seen = () => (vw.fr.under ? Math.min(vw.ch, vw.fr.y1 + 8) : vw.ch);   // výška plátna, ktorú nekryje list stránky
   /* celý kemp naraz (22. 12. 2026, snímka z iPhonu: M21 aj s cenou skončila pod listom): všetky miesta (o.must) sa zmestia do časti plátna, ktorú list nekryje,
      hore je pás na bublinu s cenou. Vráti stranu obrazu a bod obrazu, ktorý patrí do stredu voľnej časti. */
-  const TOPPAD = 34, SIDEPAD = 10, MUST = o.must && o.must.length ? o.must : null;
+  const TOPPAD = 34, SIDEPAD = 10, MUST = o.must && o.must.length ? o.must : null, WAY = MUST && o.way && o.way.length ? o.way : null, ROOM = 0.7;
+  function uvBox(v, list) { const b = { u0: 1e9, u1: -1e9, v0: 1e9, v1: -1e9 }, p = new THREE.Vector3(); list.forEach((q) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); b.u0 = Math.min(b.u0, u); b.u1 = Math.max(b.u1, u); b.v0 = Math.min(b.v0, w); b.v1 = Math.max(b.v1, w); }); return b; }
+  const winW = () => vw.cw - 2 * SIDEPAD, winH = () => Math.max(60, seen() - TOPPAD - 14), fitF = (b) => Math.min(winW() / Math.max(1e-4, b.u1 - b.u0), winH() / Math.max(1e-4, b.v1 - b.v0));
   function wholeWin(v, F0) {
-    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const p = new THREE.Vector3();
-    MUST.forEach((q) => { p.set(q[0], 0, q[1]); const [u, w] = uvOf(v, p); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); });
-    const h = seen(), F = F0 || Math.min((vw.cw - 2 * SIDEPAD) / Math.max(1e-4, u1 - u0), Math.max(60, h - TOPPAD - 14) / Math.max(1e-4, v1 - v0));
-    return { F, uc: (u0 + u1) / 2 + (fcx() - vw.cw / 2) / F, vc: (v0 + v1) / 2 - (fcy() - (TOPPAD + h - 14) / 2) / F };
+    const a = uvBox(v, MUST), h = seen(), F = F0 || fitF(a); let uc = (a.u0 + a.u1) / 2, vc = (a.v0 + a.v1) / 2;
+    if (WAY) {                          // stred medzi kempom a príjazdovou cestou; miesta pritom ostanú v obraze vždy celé
+      const b = uvBox(v, MUST.concat(WAY)), hu = winW() / F / 2, hv = winH() / F / 2;
+      uc = clamp((b.u0 + b.u1) / 2, Math.min(uc, a.u1 - hu), Math.max(uc, a.u0 + hu)); vc = clamp((b.v0 + b.v1) / 2, Math.min(vc, a.v1 - hv), Math.max(vc, a.v0 + hv));
+    }
+    return { F, uc: uc + (fcx() - vw.cw / 2) / F, vc: vc - (fcy() - (TOPPAD + h - 14) / 2) / F };
+  }
+  /* najmenší obraz celého kempu: všetky miesta, a ak ju stránka dáva (o.way), aj cesta z hlavnej po recepciu; kvôli nej sa kemp zmenší najviac na 80 % */
+  function wholeF(v) {
+    const c = cropOf(v, true), cover = Math.max(vw.cw / (c.u1 - c.u0), seen() / (c.v1 - c.v0)); if (!MUST) return cover;
+    let F = Math.max(vw.cw, seen(), Math.min(cover, fitF(uvBox(v, MUST)))); if (WAY) F = Math.max(vw.cw, seen(), Math.min(F, Math.max(fitF(uvBox(v, MUST.concat(WAY))), F * ROOM))); return F;
   }
   function limits(v) {                  // najmenšia a najväčšia strana obrazu na plátne
-    if (st.P.ov) { const c = cropOf(v), cover = Math.max(vw.cw / (c.u1 - c.u0), seen() / (c.v1 - c.v0)), lo = MUST ? Math.max(vw.cw, seen(), Math.min(cover, wholeWin(v).F)) : cover; return [lo, Math.max(lo * 1.4, (v.tres || OV.tres) * 1.6 / Math.min(2, dpr()))]; }
+    if (st.P.ov) { const lo = wholeF(v); return [lo, Math.max(lo * 1.4, (v.tres || OV.tres) * 1.6 / Math.min(2, dpr()))]; }
     /* miesto: záber vždy pokryje celú viditeľnú časť plátna, okraj sa nikdy nedopĺňa (22. 12. 2026: roztiahnuté pixely po stranách) */
     const f = st.fit || 1000, b = bare(), lo = Math.max(b.x1 - b.x0, b.y1 - b.y0);
     return [lo, Math.max(lo * 1.6, f * 1.25, Math.min(f * 2.6, 1440 * 2.4 / dpr()))];
@@ -467,9 +476,12 @@ export function createPhotos(o) {
   function anchor() {
     measure(); const v = viewNow(); settle(v);
     const G = st.P.ov ? groundAt(v, fcx(), fcy()) || st.P.c.clone() : st.P.c.clone();
-    return { G, ppm: st.F / (2 * v.tan * depthOf(v, G)) };
+    return { G, ppm: st.F / (2 * v.tan * depthOf(v, G)), whole: st.P.ov && !!MUST && st.whole };
   }
-  function follow(v, A) { const [u, q] = uvOf(v, A.G); st.F = A.ppm * 2 * v.tan * depthOf(v, A.G); st.uc = u; st.vc = q; settle(v); }
+  function follow(v, A) {
+    if (A.whole) { st.F = wholeF(v); const w = wholeWin(v, st.F); st.uc = w.uc; st.vc = w.vc; settle(v); return; }   // na obraze je celý kemp: v obraze ostane celý aj počas otáčania a náklonu
+    const [u, q] = uvOf(v, A.G); st.F = A.ppm * 2 * v.tan * depthOf(v, A.G); st.uc = u; st.vc = q; settle(v);
+  }
   function poseAt(a, t, A) {            // póza pri azimute a a náklone t s kotvou A (stav sa nemení)
     const keep = { a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc }; st.a = a; st.t = t;
     const v = viewNow(); follow(v, A); const p = poseNow(v); Object.assign(st, keep); return p;
