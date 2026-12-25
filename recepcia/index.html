@@ -2382,7 +2382,13 @@ function dataKey(a) {
   return f ? '[data-' + f + ']' : '';
 }
 const shown = s => $$(s).find(x => x.getClientRects().length) || $(s);   // Upraviť odpoveď je v detaile dvakrát (lišta a odkaz pri správe), fokus patrí viditeľnému
+/* kým je tlačidlo myši stlačené, obrazovka sa pod ním neprekreslí (prišla žiadosť z webu, zmena v druhej karte): prehliadač by kliknutie zahodil */
+let press = false, late = null, pressT = 0;
+const unpress = () => { clearTimeout(pressT); if (!press) return; press = false; if (late) { const m = late.moved; late = null; setTimeout(() => render(m), 0); } };
+document.addEventListener('pointerdown', e => { unpress(); if (e.pointerType !== 'mouse' || !view.contains(e.target) || !e.target.closest('button, a, summary, label') || e.target.closest('select')) return; press = true; pressT = setTimeout(unpress, 2000); }, true);
+['pointerup', 'pointercancel', 'dragend', 'blur'].forEach(n => window.addEventListener(n, unpress, true));
 function render(moved) {
+  if (press) { late = { moved: moved || !!(late && late.moved) }; return; }
   const c = counts(), changed = ui.view !== ui.shown; ui.shown = ui.view;
   $$('[data-badge]').forEach(b => { const n = c.wait; b.dataset.n = n; b.textContent = n; b.setAttribute('aria-label', ', na odpoveď čaká ' + n); });
   $$('button[data-view]', nav).forEach(b => { if (b.dataset.view === ui.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
