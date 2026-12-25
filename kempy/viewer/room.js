@@ -143,7 +143,7 @@ export function createRoom(o) {
       if (it.color && it.paintMat) it.paintMat.color.set(it.color);
       if (it.host) { it.line.position.y = -it.obj.position.y + 0.03; it.fill.position.y = -it.obj.position.y + 0.025; }
       seat(it); items.filter((c) => c.host === it).forEach(seat); o.shadows(); refresh();
-    }).catch(() => { say(L('Model sa nepodarilo načítať. Skontrolujte pripojenie.')); });
+    }).catch(() => { if (!items.includes(it)) return; const t = L('Model sa nepodarilo načítať. Skontrolujte pripojenie.'); say(t); note(t); });
     if (it.host) { it.line.position.y = -(it.host.e.H + 0.04) * (e.att === 'roof' ? 1 : 0) + 0.03; it.fill.position.y = it.line.position.y - 0.005; }
     items.push(it); return it;
   }
@@ -168,7 +168,7 @@ export function createRoom(o) {
     was.forEach(([it, q]) => Object.assign(it, q)); items.forEach(seat); validate(); return false;
   }
   function add(id) {
-    const e = byCat[id]; if (!e || !P) return null;
+    const e = byCat[id]; if (!e || !P) return null; $('.c3r-hint').classList.remove('warn');   // staré upozornenie sa novej veci už netýka
     /* vzorové vozidlo alebo stan, ktoré na miesto postavila stránka (layout def), hosť vymení za svoje: vec toho istého druhu ho nahradí aj s pripojenou markízou */
     const old = !e.att && /^(auto|obytne|stan)$/.test(e.tab) ? items.find((x) => x.def && !x.host && x.e.tab === e.tab) : null;
     if (old && old.e.id === id) { old.def = false; select(old); return old; }
@@ -186,12 +186,12 @@ export function createRoom(o) {
       it = make(e, { host: h });
       const free = (s) => { it.side = s; seat(it); items.forEach((b) => { b.poly = poly(b); }); return !it.poly.some((p) => Math.abs(p[0]) > P.w / 2 + 0.03 || Math.abs(p[1]) > P.h / 2 + 0.03) && !items.some((b) => clash(it, b)); };
       if (!free(1) && !free(-1)) { free(1); makeRoom(); }     // strana, na ktorej je miesto; inak pravá (dvere)
-    } else { it = make(e); const ok = autoPlace(it); if (!ok && !makeRoom()) note(L('Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
+    } else { it = make(e); const ok = autoPlace(it); if (!ok && !makeRoom()) note(L(!placeOne({ P, items: [], trunks }, Object.assign({}, it, { obj: null })) ? (P.zone ? 'Táto vec je na vzorové miesto priveľká. Väčšie miesto dohodnete s recepciou.' : 'Táto vec je na túto parcelu priveľká. Skúste väčšiu parcelu.') : 'Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
     select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: nameOf(e) }));
     if (!EASY && !it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }
-  function changed() { dirty = true; o.shadows(); refresh(); save(); if (!$('.c3r-hint').classList.contains('warn')) hint(); }
+  function changed() { dirty = true; o.shadows(); refresh(); save(); const h = $('.c3r-hint'); if (!EASY && validate()) h.classList.remove('warn'); if (!h.classList.contains('warn')) hint(); }   // keď je po zmene všetko v poriadku, upozornenie zmizne
 
   /* ---------------- uloženie zostavy (prenáša sa medzi parcelami) */
   const pack = () => ({ parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color, ...(it.def ? { def: 1 } : {}) })) });
@@ -329,7 +329,7 @@ export function createRoom(o) {
   /* gesto dvoma prstami, ktorého druhý prst leží na ovládači (main.js): rozrobené ťahanie veci alebo katalógu jedným prstom sa zruší */
   const letGo = (ev) => { if (drag && drag.it) giveUp(ev); }, dropGrip = () => { if (pg) { pg = null; pAt = performance.now(); psettle(0); } };
   const onKey = (ev) => {
-    if (!active || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName || '')) return;
+    if (!active || document.querySelector('dialog[open]') || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName || '')) return;
     if (ev.code === 'Escape' && sel) { select(null); ev.preventDefault(); ev.stopPropagation(); return; }
     if (!sel) return;
     const step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[ev.code];
@@ -357,7 +357,7 @@ export function createRoom(o) {
     return best && [best, bd];
   }
   function itemAt(ev) {
-    const near = EASY && smallAt(ev); groundAt(ev);
+    const near = (EASY || ev.pointerType === 'touch') && smallAt(ev); groundAt(ev);
     const hit = ray.intersectObjects(items.map((it) => it.model || it.ghost).filter(Boolean), true)[0]; if (near && (!hit || near[1] < 26)) return near[0];
     if (hit) { for (let q = hit.object; q; q = q.parent) if (q.userData.item) return q.userData.item; }
     const p = groundAt(ev); if (!p) return null;
@@ -430,14 +430,15 @@ export function createRoom(o) {
     if (ch || w !== sideW) { sideW = w; dimW.position.set(0, 0.04, w * (hh + off)); dimW.rotation.z = w > 0 ? 0 : Math.PI; }
     if (ch || h !== sideH) { sideH = h; dimH.position.set(h * (hw + off), 0.04, 0); dimH.rotation.z = h * Math.PI / 2; }
   }
+  const under = (h) => (EASY || h < 421 ? 0 : 76);   // pás pre kartu vybranej veci pod parcelou (počítač), aby vec na prednom okraji nebola pod ňou
   function layout() {                    // obraz sa posunie mimo panela, aby parcela ostala v strede voľnej plochy
     if (!active) return;
     const w = stage.clientWidth, h = stage.clientHeight, r = panel.getBoundingClientRect(), wide = r.height > h * 0.7;
-    camera.setViewOffset(w, h, wide ? -r.width / 2 : 0, wide ? 0 : r.height / 2, w, h);
+    camera.setViewOffset(w, h, wide ? -r.width / 2 : 0, wide ? under(h) / 2 : r.height / 2, w, h);
   }
   function free() {                      // voľná časť obrazu vedľa panela alebo nad ním (v css px) a výška celého obrazu
     const w = stage.clientWidth, h = stage.clientHeight, r = panel.getBoundingClientRect(), bar = EASY ? 0 : $('.c3r-bar').getBoundingClientRect().height, wide = r.height > h * 0.7;
-    return { w: wide ? w - r.width : w, h: (wide ? h : h - r.height) - bar, full: h };
+    return { w: wide ? w - r.width : w, h: (wide ? h - under(h) : h - r.height) - bar, full: h };
   }
   function enter(u, raw) {
     panel.classList.remove('shut'); grip.setAttribute('aria-expanded', 'true'); cancelAnimationFrame(pRaf); pput(0);   // katalóg začína rozbalený

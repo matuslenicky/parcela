@@ -80,7 +80,11 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
   data.origin = camp.origin; data.info = require('./miesta-udaje.js')(camp, dir) || {};
   // zostava hosťa: kity = s čím príde -> modely z katalógu (kempy/zostavy.json), zostavy = pre ktoré miesta je hotový obrázok (fotky/z, kempy/foto/zostavy.cjs)
   const kf = path.join(__dirname, 'zostavy.json'), zf = path.join(dir, 'fotky', 'z', 'zostavy.json');
-  if (fs.existsSync(kf)) { data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//']; }
+  if (fs.existsSync(kf)) {
+    data.kity = JSON.parse(fs.readFileSync(kf, 'utf8')); delete data.kity['//'];
+    // veci z katalógu (názov, záložka, druh, dĺžka): stránka z nich vie, s čím hosť podľa svojej zostavy príde, aj kým sa 3D nenačítalo
+    data.veci = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, 'viewer', 'catalog.json'), 'utf8')).map((e) => [e.id, [e.n, /^(pristresok|vybava)$/.test(e.tab) ? 'doplnky' : e.tab, e.cat, e.L]]));
+  }
   if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
   const vf = path.join(dir, 'fotky', 'z', 'vybava.json'); if (fs.existsSync(vf)) data.vybava = JSON.parse(fs.readFileSync(vf, 'utf8'));   // čo sa k vzorovej zostave na ktoré miesto už nezmestí (kempy/foto/vybava.cjs)
   if (WEB) data.web = { cesta: WEB.cesta, jazyky: ['en', 'de', 'pl', 'cs'].filter((l) => fs.existsSync(path.join(dir, WEB.cesta, l, 'index.html'))) };

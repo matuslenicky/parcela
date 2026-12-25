@@ -50,7 +50,8 @@ export function createCrowd(o) {
   /* miesto posádky na voľnej ploche: najmenší obdĺžnik, do ktorého sa zostava poukladá bez výhrad. Vo štvorci 7 × 7 m by sa veci
      rozložili do celej šírky a posádka by zabrala 50 m², aj keď má len obytné auto a stôl. */
   const SIZES = []; for (let w = 2.5; w <= CELL; w += 0.5) for (let h = 2.5; h <= CELL; h += 0.5) SIZES.push([w, h]);
-  SIZES.sort((a, b) => a[0] * a[1] - b[0] * b[1] || Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]));
+  const bySize = (a, b) => a[0] * a[1] - b[0] * b[1] || Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]); SIZES.sort(bySize);
+  { const LONG = []; for (let w = 2.5; w <= 5.5; w += 0.5) for (let h = CELL + 0.5; h <= 9; h += 0.5) LONG.push([w, h]); SIZES.push(...LONG.sort(bySize)); }   // karavan s autom je dlhší ako 7 m: skúsi sa ešte miesto 5,5 × 9 m, aké má plocha aj v izbe
   function cellOf(layout) {
     const key = sigOf(layout); if (cells.has(key)) return cells.get(key);
     let best = SQUARE;
@@ -67,12 +68,16 @@ export function createCrowd(o) {
     if (feet.size > 4000) feet.clear();
     feet.set(key, f); return f;
   }
+  const dp = (v, n) => +(+v || 0).toFixed(n);
+  function placeOf(items) { return items.map((it) => ({ id: it.e.id, x: dp(it.x, 2), z: dp(it.z, 2), rot: dp(it.rot, 4), host: it.host ? items.indexOf(it.host) : -1, slide: dp(it.slide, 2), side: it.side, color: it.color })); }
   function fit(unit, layout) {
     const P = plotOf(unit); if (!P || !layout || !Array.isArray(layout.items)) return null;
-    const auto = !(P.id && layout.parcel === P.id), key = (auto ? P.shape : P.key) + '=' + sigOf(layout);
+    const auto = !(P.id && layout.parcel === P.id), key = (P.zone ? unit : auto ? P.shape : P.key) + '=' + sigOf(layout);
     if (memo.has(key)) return memo.get(key);
-    const r = solve(P, layout), used = r.items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
-    const res = { ok: r.ok, auto: r.auto, count: r.items.length, used: Math.round(used * 10) / 10, area: Math.round(P.w * P.h * 10) / 10, w: P.w, h: P.h, trees: P.trunks.length, bad: r.items.filter((it) => it.bad).map((it) => ({ id: it.e.id, n: it.e.n, why: it.bad })) };
+    let r = solve(P, layout); if (!r.ok && P.zone) { const q = solve(cellOf(layout), layout); if (q.ok) r = q; }
+    const at = !auto ? null : P.zone ? solve(Object.assign(sample(unit), { id: null }), layout) : r;   // kde by veci na mieste stáli, keď si ich hosť priniesol z inej parcely
+    const used = r.items.filter((it) => !it.host && cls(it) !== 'cover').reduce((s, it) => s + (it.e.box[2] - it.e.box[0]) * (it.e.box[3] - it.e.box[1]), 0);
+    const res = { ok: r.ok, auto: r.auto, count: r.items.length, used: Math.round(used * 10) / 10, area: Math.round(P.w * P.h * 10) / 10, w: P.w, h: P.h, trees: P.trunks.length, bad: r.items.filter((it) => it.bad).map((it) => ({ id: it.e.id, n: it.e.n, why: it.bad })), place: at && at.ok ? placeOf(at.items) : null };
     if (P.zone) { const f = footOf(layout); res.foot = Math.round((f.bx - f.ax + 2 * PADS[0]) * (f.bz - f.az + 2 * PADS[0])); }   // koľko miesta posádka na ploche zaberie aj s odstupom
     if (memo.size > 4000) memo.clear();
     memo.set(key, res); return res;
@@ -152,7 +157,7 @@ export function createCrowd(o) {
   function hide(unit) {                  // v izbe parcely kreslí zostavu room.js (plné modely, dá sa upravovať)
     hidden = unit || null; live.forEach((en) => { en.G.visible = en.unit !== hidden; }); kick();
   }
-  return { sync, hide, fit, count: () => live.size, has: (unit) => { for (const en of live.values()) if (en.unit === unit) return true; return false; },
+  return { sync, hide, fit, nameOf: (id) => (byCat[id] || {}).n || '', count: () => live.size, has: (unit) => { for (const en of live.values()) if (en.unit === unit) return true; return false; },
     state: () => { let items = 0, loaded = 0; const bad = []; live.forEach((en, key) => { items += en.items.length; loaded += en.loaded; if (!en.ok) bad.push(key); }); return { kits: live.size, items, loaded, bad, out: out.slice() }; },
     dispose() { clearTimeout(kickT); live.forEach(drop); live.clear(); scene.remove(root); } };
 }

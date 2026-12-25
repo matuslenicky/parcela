@@ -289,10 +289,12 @@ export function createPhotos(o) {
       s.p.catch(() => { if (store.get(name) === s) store.delete(name); });
       store.set(name, s);
       const old = [...store.values()].filter((x) => x.ok && x.pool === s.pool).sort((a, b) => a.used - b.used);
-      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; [x.col, x.hgt].forEach((t) => { if (!t) return; t.dispose(); if (t.image && t.image.close) t.image.close(); }); store.delete(x.name); cpu.delete(x.name); }
+      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; [x.col, x.hgt].forEach((t) => { if (!t) return; forget(t); t.dispose(); if (t.image && t.image.close) t.image.close(); }); store.delete(x.name); cpu.delete(x.name); }
     }
     s.used = ++tick; return s.p;
   }
+  /* materiály si pamätajú posledné zábery aj vtedy, keď ich práve nekreslia: odkaz na uvoľnený záber sa zmaže, inak by ho karta chcela nahrať znova */
+  function forget(t) { [back, relA, relB, filA, filB].forEach((m) => { const u = m.material.uniforms; for (const n in u) if (u[n] && u[n].value === t) u[n].value = null; }); }
   const have = (name) => { const s = store.get(name); return s && s.ok ? s : null; };
 
   /* výšky záberov prehľadu aj v pamäti procesora: ťuk trafí to, čo je na obraze (strecha chatky, nie trávnik pod ňou).
@@ -390,7 +392,7 @@ export function createPhotos(o) {
   /* ---------- stav: stojan P, azimut a, náklon t, výrez (F = strana celého obrazu pohľadu v css px, (uc, vc) = bod obrazu v strede voľnej časti).
      drag = otáčanie ťahom, tilt = náklon ťahom, tr = prechod, ov = natočenie prehľadu pri odchode k miestu (návrat doň). */
   const cut = o.cut || ((f) => f());     // strih s prelínaním (main.js)
-  const st = { on: false, P: OVR, k: 0, a: angOf(OVR, 0), t: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, all: null, corners: null, tr: null, drag: null, tilt: null, last: null, back: null, size: '', ov: null, seq: 0, wait: 0, path: null, want: null };
+  const st = { on: false, P: OVR, k: 0, a: angOf(OVR, 0), t: 0, F: 1000, uc: 0.5, vc: 0.5, fit: 0, all: null, corners: null, tr: null, drag: null, tilt: null, last: null, back: null, size: '', ov: null, seq: 0, go: 0, wait: 0, path: null, want: null };
   const vw = { cw: 1, ch: 1, fr: { x0: 0, y0: 0, x1: 1, y1: 1 } };
   function measure() { vw.cw = canvas.clientWidth || 1; vw.ch = canvas.clientHeight || 1; vw.fr = (o.free && o.free()) || { x0: 0, y0: 0, x1: vw.cw, y1: vw.ch }; }
   const fcx = () => (vw.fr.x0 + vw.fr.x1) / 2, fcy = () => (vw.fr.y0 + vw.fr.y1) / 2;
@@ -720,7 +722,7 @@ export function createPhotos(o) {
     frame,
     /* prehľad: body [x, z, (výška)] sa zmestia do voľnej časti plátna; all = body celého kempu (dolná hranica oddialenia) */
     frameOverview(pts, opt = {}) {
-      measure(); st.all = opt.all || pts;
+      st.go++; measure(); st.all = opt.all || pts;
       if (!st.P.ov) { api.toOverview(pts, opt); return; }
       const whole = opt.wide && MUST, f = whole ? wholeWin(viewNow(), limits(viewNow())[0]) : fitPoints(viewNow(), pts, opt.pad != null ? opt.pad : 14);
       let F = opt.wide ? 0 : f.F * (opt.zoom || 1); if (opt.atLeast) F = Math.max(F, st.F);
@@ -728,17 +730,24 @@ export function createPhotos(o) {
     },
     /* posun prehľadu tak, aby bod (x, z) bol v strede voľnej časti; priblíženie ostáva */
     /* vybrané miesto c s rohmi pts: keď ho vo výreze (aj v tom, ku ktorému sa mapa práve hýbe) nie je celé vidieť s bublinou nad ním, mapa sa k nemu posunie; priblíženie ostáva */
-    reach(c, pts, jump) {
-      if (!st.on || !st.P.ov) return; measure(); const g = (st.tr && st.tr.goal) || st, v = viewNow(), w = windowOf(g.F, g.uc, g.vc, v), uv = (q) => uvOf(v, new THREE.Vector3(q[0], 0, q[1])), at = (q) => { const [u, z] = uv(q); return [u * g.F - w.x, (1 - z) * g.F - w.y]; };
-      if (at(c)[1] > (vw.fr.under ? 46 : 56) && pts.map(at).every(([x, y]) => x > 0 && x < vw.cw && y < vw.fr.y1 + 4)) return;
-      const [u, z] = uv(c); st.whole = false; winTo(g.F, u, z, jump, 450);
+    reach(c, pts, jump, no) {              // no = [x0, y0, x1, y1] prepínača stránky nad plátnom, pod ktorým miesto nesmie skončiť
+      if (!st.on || !st.P.ov) return; measure(); const g = (st.tr && st.tr.goal) || st, v = viewNow(), uv = (q) => uvOf(v, new THREE.Vector3(q[0], 0, q[1]));
+      const fine = (F, uc, vc) => {
+        const w = windowOf(F, uc, vc, v), at = (q) => { const [u, z] = uv(q); return [u * F - w.x, (1 - z) * F - w.y]; }, m = at(c), p = pts.map(at);
+        if (!(m[1] > (vw.fr.under ? 46 : 56) && p.every(([x, y]) => x > 0 && x < vw.cw && y < vw.fr.y1 + 4))) return false; if (!no) return true;
+        const lim = (i, r) => [Math.max(m[i] - r, Math.min(...p.map((q) => q[i]))), Math.min(m[i] + r, Math.max(...p.map((q) => q[i])))], X = lim(0, 44), Y = lim(1, 30);   // veľká plocha: stačí jej stred
+        return !(X[0] < no[2] && X[1] > no[0] && Y[0] < no[3] && Y[1] > no[1]);
+      };
+      if (fine(g.F, g.uc, g.vc)) return;
+      const [u, z] = uv(c), hi = limits(v)[1], F = [1, 1.25, 1.55, 1.9].map((q) => Math.min(hi, g.F * q)).find((q) => fine(q, u, z)) || g.F;   // na okraji kempu sa posunúť nedá, mapa sa preto trochu priblíži
+      st.whole = false; winTo(F, u, z, jump, 450);
     },
     panOverview(x, z, jump) { if (!st.P.ov) return; st.whole = false; measure(); const [u, v] = uvOf(viewNow(), new THREE.Vector3(x, 0, z)); winTo(st.F, u, v, jump, 450); },
     /* miesto: prelet k jeho záberu. opt.corners = rohy miesta [[x, z], …], opt.k = konkrétny pohľad, opt.a = pohľad najbližšie k azimutu.
        Z otočeného prehľadu ostane smer (najbližší záber miesta), z pohľadu zhora sa ide na miesto tiež zhora. */
     toPlace(id, opt = {}) {
       const P = PL[id]; if (!P || !st.on) return Promise.resolve(false);
-      measure();
+      const go = ++st.go; measure();          // platí len posledné želanie: hosť sa medzitým mohol vrátiť na celý kemp alebo otvoriť iné miesto
       if (st.back && st.back.P === P && performance.now() - st.back.t < 450) {   // návrat hneď po odchode (izba -> žiadosť): bez preletu tam a späť
         Object.assign(st, st.back.st); st.tr = null; st.back = null; return Promise.resolve(true);
       }
@@ -753,7 +762,7 @@ export function createPhotos(o) {
       if (k == null) { if (turned) { k = nearestK(P, st.a); if (st.t >= 1 && P.top) t1 = 1; } else k = bestK(P, st.corners); }
       const a1 = t1 ? st.a : angOf(P, k), tc = t1 ? P.top : P.caps[k];
       return get(tc.name).then((s) => {
-        if (!st.on) return false;
+        if (!st.on || go !== st.go) return false;
         measure(); const cur = current(), was = { P: st.P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc };
         if (fromOv) st.ov = { a: st.a, t: st.t };
         Object.assign(st, { P, k, a: a1, t: t1, size: '', uc: 0.5, vc: 0.5, drag: null, tilt: null, tr: null, back: null }); st.fit = placeFit(P, st.corners); st.F = st.fit;
@@ -769,9 +778,10 @@ export function createPhotos(o) {
         return true;
       });
     },
+    drop() { st.go++; },                   // hosť odišiel skôr, než sa záber miesta stiahol: na obraze ostane, čo tam je
     /* späť na prehľad (v natočení, z ktorého hosť k miestu prišiel): prelet nad miesto (presne v obraze prehľadu) a potom výrez s bodmi pts */
     toOverview(pts, opt = {}) {
-      measure(); st.all = opt.all || pts;
+      st.go++; measure(); st.all = opt.all || pts;
       if (st.P.ov) { api.frameOverview(pts, opt); return; }
       const cur = current(), P = st.P, o = st.ov || { a: angOf(OVR, 0), t: 0 };
       st.back = { P, t: performance.now(), st: { P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc, fit: st.fit, corners: st.corners } };
@@ -782,11 +792,12 @@ export function createPhotos(o) {
       st.F = opt.wide ? 0 : f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(v); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS); st.whole = !!(opt.wide && MUST); st.wsize = Math.round(vw.cw) + 'x' + Math.round(seen());
       if (opt.jump || calm.matches) { Object.assign(st, end); return; }
       const go = () => { cut(() => { st.tr = null; Object.assign(st, midS); }); winTo(end.F, end.uc, end.vc, false, 520); };
-      if (have(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); get(oc.name).then(go, go); }
+      if (have(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); const g = () => { if (st.P === OVR) go(); }; get(oc.name).then(g, g); }
     },
     /* otočenie o jeden záber (dir > 0: kamera ide doľava, ako „Otočiť pohľad doľava“); zhora pootočenie o 45° */
     rotate(dir) {
       const P = st.P; if (!st.on || st.drag || st.tilt || (st.t > 0 && st.t < 1)) return;   // náklon (aj čakajúci na záber zhora) sa nepreruší
+      if (!P.ov && st.t >= 1) { if (!st.tr && P.top) { const a1 = st.a + (dir > 0 ? 90 : -90); st.seq++; st.wait = 0; cut(() => { st.tr = null; st.a = a1; measure(); settle(); }); } return; }
       if (!P.ov) { const n = P.ring.length, i = P.ring.indexOf(goalK()); if (n > 1 && !st.tr) swap(P.ring[(i + (dir > 0 ? 1 : -1) + n) % n], 0); return; }
       const w = !st.tr && st.wait && st.want && st.want.my === st.wait && st.want.P === P ? st.want : null;   // čaká sa na sťahovanie záberov
       if (w && w.tilt) return;             // čakajúci náklon sa nepreruší
@@ -803,7 +814,7 @@ export function createPhotos(o) {
     tiltTo(top) { if (!st.on || st.tr || st.drag || st.tilt || !st.P.top) return Promise.resolve(false); if ((st.t >= 1) === !!top) return Promise.resolve(true); if (!st.P.ov) return swap(goalK(), top ? 1 : 0); return tiltGo(top ? 1 : 0); },
     /* plus a mínus: priblíženie s bodom at = [x, z] v strede voľnej časti; ďalšie ťuknutie počas pohybu pokračuje od cieľa */
     zoomTo(f, at) {
-      if (!st.on || !st.P.ov || (st.tr && !st.tr.goal)) return; measure(); const v = viewNow(), [lo, hi] = limits(v), g = st.tr ? st.tr.goal : st, [u, q] = at ? uvOf(v, new THREE.Vector3(at[0], 0, at[1])) : [g.uc, g.vc];
+      if (!st.on || (st.tr && !st.tr.goal)) return; measure(); const v = viewNow(), [lo, hi] = limits(v), g = st.tr ? st.tr.goal : st, [u, q] = at && st.P.ov ? uvOf(v, new THREE.Vector3(at[0], 0, at[1])) : [g.uc, g.vc];
       st.whole = false; winTo(clamp(g.F * f, lo, hi), u, q, false, 280);
     },
     front: (id) => { const P = PL[id]; return get(P.caps[P.ring.includes(0) ? 0 : P.ring[0]].name); },   // záber miesta spredu, dopredu do pamäte
@@ -871,6 +882,8 @@ export function createPhotos(o) {
     dragStart() { return api.rotStart(); }, dragMove(dx) { if (st.drag) api.rotMove(dx * 150 / Math.max(420, vw.cw)); }, dragEnd() { api.rotEnd(); },
     preloadPlace(id, list) { const P = PL[id]; if (P && st.on) { measure(); get(P.caps[bestK(P, list)].name); } },
     /* celý kemp spredu, nič nie je priblížené ani otočené: tlačidlo „Celý kemp“ vtedy netreba */
+    /* dá sa ešte priblížiť a oddialiť (podľa toho sú zapnuté tlačidlá plus a mínus) */
+    get range() { measure(); const [lo, hi] = limits(viewNow()), F = ((st.tr && st.tr.goal) || st).F; return [F < hi * 0.995, F > lo * 1.005]; },
     get home() { if (!st.P.ov || st.t > 0 || onCap(st.P, st.a) !== 0) return false; measure(); return st.F < limits(viewNow())[0] * 1.04; },
     /* „Celý kemp“: späť na najširší záber spredu */
     goHome(pts, opt = {}) {
