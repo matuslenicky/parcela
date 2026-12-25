@@ -48,7 +48,7 @@
   ],
   "bazen": [
    "Dva bazény",
-   "Jeden jedenáctimetrový a jeden dětský. V hlavní sezóně jsou otevřené od 9:00 do 19:00, jen pro hosty kempu.",
+   "Jeden jedenáctimetrový a jeden dětský, jen pro hosty kempu.[[bazeny| Otevřené jsou @.]]",
    "Bazény"
   ],
   "vecer": [
@@ -102,7 +102,7 @@
   "miesta": {
    "recepcia": [
     "Recepce",
-    "Denně 8:00 – 20:00. Tady se přihlásíte, půjčíte si kolo, hry i míče a dostanete mapu okolí."
+    "Tady se přihlásíte, půjčíte si kolo, hry i míče a dostanete mapu okolí.[[recepcia| Otevřená je @.]]"
    ],
    "sprchy": [
     "Sprchy a WC",
@@ -122,11 +122,11 @@
    ],
    "bazen": [
     "Bazény",
-    "Jeden jedenáctimetrový a jeden dětský. V hlavní sezóně 9:00 – 19:00, děti jdou do vody s dospělým."
+    "Jeden jedenáctimetrový a jeden dětský.[[bazeny| Otevřené jsou @.]] Děti jdou do vody s dospělým."
    ],
    "ihrisko": [
     "Dětské hřiště",
-    "Domeček se skluzavkou, houpačky a pískoviště. Otevřeno do 22:00."
+    "Domeček se skluzavkou, houpačky a pískoviště.[[ihriska| Otevřeno @.]]"
    ],
    "trampoliny": [
     "Trampolíny",
@@ -134,7 +134,7 @@
    ],
    "sport": [
     "Pétanque, stolní tenis, workout",
-    "Otevřeno do 22:00. Pálky, míče a koule půjčí recepce zdarma."
+    "[[ihriska|Otevřeno @. ]]Pálky, míče a koule půjčí recepce zdarma."
    ],
    "ohnisko": [
     "Ohniště",
@@ -224,14 +224,16 @@
   "vlete": "jen v létě",
   "tiesen": "Tísňové volání 112, záchranná služba 155",
   "autom_v": "autem",
-  "peso_v": "pěšky"
+  "peso_v": "pěšky",
+  "chyba": "Mapu se nepodařilo načíst. Zkontrolujte připojení k internetu.",
+  "znova": "Zkusit znovu"
  },
  "uby": {
   "nadpis": "Kde budete bydlet",
   "noc": "za noc",
   "lozko": "za lůžko a noc",
   "od": "od",
-  "pod": "Ceny jsou z ceníku 2026. K místu v kempu se připočítají osoby, elektřina a daň z ubytování.",
+  "pod": "Ceny jsou z ceníku {cenrok}. K místu v kempu se připočítají osoby, elektřina a daň z ubytování.",
   "cennik": "Celý ceník",
   "volne": "Zobrazit volná místa",
   "m": [
@@ -282,15 +284,15 @@
   "zoznam": [
    [
     "Od kdy můžu přijet a dokdy musím odjet?",
-    "Na parcelu přijedete od 13:00 do 20:00 a odjíždíte do 12:00. Do chatky a pokojů od 14:00 do 20:00, odjezd je do 10:00."
+    "[[prichod|Příjezd na parcelu: @]][[odchod|, odjezd: @]].[[izby| Pokoje a chatka: @.]]"
    ],
    [
     "Co když přijedu po 18:00?",
-    "Dejte nám to vědět předem, telefonicky nebo e-mailem. Bez ohlášení držíme rezervaci jen do 18:00. Recepce je otevřená do 20:00."
+    "Dejte nám to vědět předem, telefonicky nebo e-mailem. Bez ohlášení držíme rezervaci jen do 18:00.[[recepcia| Recepce je otevřená @.]]"
    ],
    [
     "Můžu si s sebou vzít psa?",
-    "Ano, za 3 € na noc. Pes musí být stále na vodítku nebo v ohrádce na parcele a nesmí do budov, tedy ani do pokojů a sprch."
+    "Ano, za {c:zviera} na noc. Pes musí být stále na vodítku nebo v ohrádce na parcele a nesmí do budov, tedy ani do pokojů a sprch."
    ],
    [
     "Je na parcele elektřina a voda?",

@@ -18,7 +18,7 @@ const SITE = 'https://kempnote.sk/';   // od 8. 12. 2026 ponúka kempy Kempnote
 
 // only what the page needs goes into the page
 const keep = ['name', 'place', 'pxPerM', 'extent', 'types', 'boundary', 'water', 'lakes', 'pools', 'roads', 'roundabouts', 'areas', 'buildings', 'parcels', 'trees', 'conifers', 'dates', 'taken', 'focusX', 'startV', 'person', 'elec', 'tax', 'hit',
-  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep', 'season', 'seasonYear', 'solo', 'hours', 'storno', 'desk'];
+  'from', 'to', 'child', 'childLabel', 'pet', 'high', 'personLow', 'childLow', 'longStay', 'minWeekend', 'payNote', 'admin', 'rule', 'zoneOcc', 'zoneFull', 'links', 'lodges', 'lodging', 'parking', 'notice', 'payStep', 'season', 'seasonYear', 'solo', 'hours', 'storno', 'desk'];
 // texty stránky: kemp s chatkami alebo bez parciel si ich nastaví v camp.json, inak platia tieto
 const TEXT = {
   H1: camp.headline || 'Vyberte si miesto, na ktorom budete stáť',

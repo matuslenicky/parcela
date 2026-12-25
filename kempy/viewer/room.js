@@ -197,7 +197,7 @@ export function createRoom(o) {
   const pack = () => ({ parcel: P.id, items: items.map((it) => ({ id: it.e.id, x: +it.x.toFixed(2), z: +it.z.toFixed(2), rot: +it.rot.toFixed(4), host: it.host ? items.indexOf(it.host) : -1, slide: +(it.slide || 0).toFixed(2), side: it.side, color: it.color, ...(it.def ? { def: 1 } : {}) })) });
   function save() {
     const d = pack();
-    if (EXT) { if (api.saveLayout) api.saveLayout(P.id, d); return; }
+    if (EXT) { if (api.saveLayout) api.saveLayout(P.id, d, dirty); return; }   // dirty = odkedy je izba otvorená, niečo sa na nej naozaj zmenilo (Recepcia samotné pozretie nezapisuje)
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* súkromný režim */ }
   }
   function load() {
@@ -459,7 +459,7 @@ export function createRoom(o) {
     // stromy, ktoré na parcele naozaj stoja (camp.json: trees a mladé stromčeky v shrubs): kmeň je prekážka
     trunks = trunksOf(CAMP, u.c, ang, P);
     active = true; ui.hidden = false; deco.visible = true; decorate();
-    if (fresh) { sel = null; load(); }
+    if (fresh) { sel = null; load(); } if (EXT) dirty = false;
     if (EASY) { undo = null; renderEasy(); refresh(); hint(); layout(); o.shadows(); return P; }
     const want = (!items.length && typeof api.roomTab === 'function' && api.roomTab()) || ['auto'];   // prázdna parcela: katalóg začne tým, s čím hosť príde
     tab = items.length ? 'kit' : want[0]; sub = want[1] || ''; renderTabs(); hint(); layout(); o.shadows();

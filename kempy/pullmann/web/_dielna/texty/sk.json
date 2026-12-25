@@ -48,7 +48,7 @@
   ],
   "bazen": [
    "Dva bazény",
-   "Jeden jedenásťmetrový a jeden detský. V hlavnej sezóne sú otvorené od 9:00 do 19:00, len pre hostí kempu.",
+   "Jeden jedenásťmetrový a jeden detský, len pre hostí kempu.[[bazeny| Otvorené sú @.]]",
    "Bazény"
   ],
   "vecer": [
@@ -102,7 +102,7 @@
   "miesta": {
    "recepcia": [
     "Recepcia",
-    "Denne 8:00 – 20:00. Tu sa prihlásite, požičiate si bicykel, hry aj lopty a dostanete mapu okolia."
+    "Tu sa prihlásite, požičiate si bicykel, hry aj lopty a dostanete mapu okolia.[[recepcia| Otvorená je @.]]"
    ],
    "sprchy": [
     "Sprchy a WC",
@@ -122,11 +122,11 @@
    ],
    "bazen": [
     "Bazény",
-    "Jeden jedenásťmetrový a jeden detský. V hlavnej sezóne 9:00 – 19:00, deti idú do vody s dospelým."
+    "Jeden jedenásťmetrový a jeden detský.[[bazeny| Otvorené sú @.]] Deti idú do vody s dospelým."
    ],
    "ihrisko": [
     "Detské ihrisko",
-    "Domček so šmykľavkou, hojdačky a pieskovisko. Otvorené do 22:00."
+    "Domček so šmykľavkou, hojdačky a pieskovisko.[[ihriska| Otvorené @.]]"
    ],
    "trampoliny": [
     "Trampolíny",
@@ -134,7 +134,7 @@
    ],
    "sport": [
     "Petang, stolný tenis, workout",
-    "Otvorené do 22:00. Rakety, lopty a gule požičia recepcia zadarmo."
+    "[[ihriska|Otvorené @. ]]Rakety, lopty a gule požičia recepcia zadarmo."
    ],
    "ohnisko": [
     "Ohnisko",
@@ -224,14 +224,16 @@
   "vlete": "len v lete",
   "tiesen": "Tiesňové volanie 112, záchranná služba 155",
   "autom_v": "autom",
-  "peso_v": "pešo"
+  "peso_v": "pešo",
+  "chyba": "Mapu sa nepodarilo načítať. Skontrolujte pripojenie k internetu.",
+  "znova": "Skúsiť znova"
  },
  "uby": {
   "nadpis": "Kde budete bývať",
   "noc": "za noc",
   "lozko": "za lôžko a noc",
   "od": "od",
-  "pod": "Ceny sú z cenníka 2026. K miestu v kempe sa pripočítajú osoby, elektrina a daň z ubytovania.",
+  "pod": "Ceny sú z cenníka {cenrok}. K miestu v kempe sa pripočítajú osoby, elektrina a daň z ubytovania.",
   "cennik": "Celý cenník",
   "volne": "Pozrieť voľné miesta",
   "m": [
@@ -282,15 +284,15 @@
   "zoznam": [
    [
     "Od kedy môžem prísť a dokedy musím odísť?",
-    "Na parcelu prídete od 13:00 do 20:00 a odchádzate do 12:00. Do chatky a izieb od 14:00 do 20:00, odchod je do 10:00."
+    "[[prichod|Príchod na parcelu: @]][[odchod|, odchod: @]].[[izby| Izby a chatka: @.]]"
    ],
    [
     "Čo ak prídem po 18:00?",
-    "Dajte nám to vedieť vopred, telefonicky alebo e-mailom. Bez ohlásenia držíme rezerváciu len do 18:00. Recepcia je otvorená do 20:00."
+    "Dajte nám to vedieť vopred, telefonicky alebo e-mailom. Bez ohlásenia držíme rezerváciu len do 18:00.[[recepcia| Recepcia je otvorená @.]]"
    ],
    [
     "Môžem si vziať psa?",
-    "Áno, za 3 € na noc. Pes musí byť stále na vôdzke alebo v ohrádke na parcele a nesmie do budov, teda ani do izieb a spŕch."
+    "Áno, za {c:zviera} na noc. Pes musí byť stále na vôdzke alebo v ohrádke na parcele a nesmie do budov, teda ani do izieb a spŕch."
    ],
    [
     "Je na parcele elektrina a voda?",

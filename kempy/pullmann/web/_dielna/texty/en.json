@@ -48,7 +48,7 @@
   ],
   "bazen": [
    "Two pools",
-   "One is eleven metres long, the other is for children. In high season they are open from 9:00 to 19:00, for campsite guests only.",
+   "One is eleven metres long, the other is for children. For campsite guests only.[[bazeny| Open @.]]",
    "Pools"
   ],
   "vecer": [
@@ -102,7 +102,7 @@
   "miesta": {
    "recepcia": [
     "Reception",
-    "Daily 8:00–20:00. This is where you check in, hire a bike, borrow games and balls and get a map of the area."
+    "This is where you check in, hire a bike, borrow games and balls and get a map of the area.[[recepcia| Open @.]]"
    ],
    "sprchy": [
     "Showers and WC",
@@ -122,11 +122,11 @@
    ],
    "bazen": [
     "Pools",
-    "One is eleven metres long, the other is for children. In high season 9:00–19:00, children go into the water with an adult."
+    "One is eleven metres long, the other is for children.[[bazeny| Open @.]] Children go into the water with an adult."
    ],
    "ihrisko": [
     "Playground",
-    "Playhouse with a slide, swings and a sandpit. Open until 22:00."
+    "Playhouse with a slide, swings and a sandpit.[[ihriska| Open @.]]"
    ],
    "trampoliny": [
     "Trampolines",
@@ -134,7 +134,7 @@
    ],
    "sport": [
     "Pétanque, table tennis, workout",
-    "Open until 22:00. Reception lends bats, balls and boules for free."
+    "[[ihriska|Open @. ]]Reception lends bats, balls and boules for free."
    ],
    "ohnisko": [
     "Fire pit",
@@ -225,14 +225,16 @@
   "tiesen": "Emergency number 112, ambulance 155",
   "autom_v": "by car",
   "peso_v": "on foot",
-  "bodka": true
+  "bodka": true,
+  "chyba": "The map did not load. Please check your internet connection.",
+  "znova": "Try again"
  },
  "uby": {
   "nadpis": "Where you will stay",
   "noc": "per night",
   "lozko": "per bed per night",
   "od": "from",
-  "pod": "Prices are from the 2026 price list. For a pitch, add the price per person, electricity and tourist tax.",
+  "pod": "Prices are from the {cenrok} price list. For a pitch, add the price per person, electricity and tourist tax.",
   "cennik": "Full price list",
   "volne": "Check availability",
   "m": [
@@ -283,15 +285,15 @@
   "zoznam": [
    [
     "When can I arrive and when do I have to leave?",
-    "You can move onto your pitch from 13:00 to 20:00 and leave by 12:00. For the cabin and rooms, arrive from 14:00 to 20:00 and leave by 10:00."
+    "[[prichod|Arrival at your pitch: @]][[odchod|, departure: @]].[[izby| Rooms and cabin: @.]]"
    ],
    [
     "What if I arrive after 18:00?",
-    "Let us know in advance by phone or e-mail. Without notice we hold the booking only until 18:00. Reception is open until 20:00."
+    "Let us know in advance by phone or e-mail. Without notice we hold the booking only until 18:00.[[recepcia| Reception is open @.]]"
    ],
    [
     "Can I bring a dog?",
-    "Yes, for 3 € per night. The dog has to stay on a lead or in a pen on your pitch at all times and may not enter any buildings, including the rooms and showers."
+    "Yes, for {c:zviera} per night. The dog has to stay on a lead or in a pen on your pitch at all times and may not enter any buildings, including the rooms and showers."
    ],
    [
     "Is there electricity and water on the pitch?",

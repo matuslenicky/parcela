@@ -57,7 +57,7 @@ function nahladNovinky(n) {
 
 function pisanie(el, povod, krok0) {
   const kl = povod?.id || 'nova', cesta = povod ? '#/novinka/' + encodeURIComponent(povod.id) : '#/nova', N = R.novinky[kl] || (povod ? { ...kopia(povod), fotky: kopia(povod.fotky || []) } : prazdna()); if (!povod && !N.rucne) N.datum = dnes();
-  let krok = PORADIE.includes(krok0) ? krok0 : povod ? 'nahlad' : N.krok || 'fotky', caka = 0, zapisujem = false, nah = null;
+  let krok = PORADIE.includes(krok0) ? krok0 : povod ? 'nahlad' : N.krok || 'fotky', caka = 0, zapisujem = false, zverejnene = false, nah = null;
   el.classList.add('ed'); el.classList.toggle('upr', !!povod);
   vloz(el, `<header class="vh"><a class="kr spat" href="${povod ? '#/novinky' : '#/'}" aria-label="Zavrieť, rozpísané ostane uložené">${zn('krizik')}</a><h1 tabindex="-1">${povod ? 'Upraviť novinku' : 'Nová novinka'}</h1><p class="ed-u"></p>${povod ? `<button type="button" class="kr" data-viac="${h(povod.id)}" aria-label="Ďalšie možnosti">${zn('viac')}</button>` : ''}</header>
 <nav class="kroky" aria-label="Kroky">${KROKY.map(([k, n]) => `<button type="button" data-kam="${k}">${n}</button>`).join('')}</nav>
@@ -78,7 +78,7 @@ function pisanie(el, povod, krok0) {
   }
   function vysadzPom() {
     const auto = !povod && !N.vlastny && N.nadpis; $('#n-nadpis-p', el).textContent = auto ? 'Je to vaša prvá veta, pokojne ju prepíšte.' : 'Stačí pár slov, napríklad Langošový víkend.';
-    const d = Math.round((new Date(N.datum + 'T12:00') - new Date(dnes() + 'T12:00')) / 864e5); $('#n-datum-p', el).textContent = d === 0 ? 'Dnes' : d === -1 ? 'Včera' : d > 0 ? 'Tento deň ešte len bude. Novinka sa aj tak ukáže hneď.' : datum(N.datum);
+    const d = Math.round((new Date(N.datum + 'T12:00') - new Date(dnes() + 'T12:00')) / 864e5); $('#n-datum-p', el).textContent = d === 0 ? 'Dnes' : d === -1 ? 'Včera' : d > 0 ? 'Tento deň ešte len bude. Novinka sa aj tak ukáže hneď.' : datum(N.datum) + (d < -366 ? ', to je viac ako rok dozadu' : '');
   }
   function zmena() { N.cas = Date.now(); if (povod ? zmenene() : N.text.trim() || N.fotky.length || N.vlastny) R.novinky[kl] = N; else delete R.novinky[kl]; odloz(); stav(); ukazNahlad(); }
   const ukazNahlad = () => { if (TEL.matches && krok !== 'nahlad') return; nah ||= nahlad($('.ram', el), { rast: true, styl: STYL_NAHLADU }); nah.kresli(nahladNovinky(N)); };
@@ -93,7 +93,7 @@ function pisanie(el, povod, krok0) {
 
   T.addEventListener('input', () => { N.text = T.value; if (!povod && !N.vlastny) { N.nadpis = navrhNadpisu(N.text); A.value = N.nadpis; } bezChyby(); vyrastu(); zmena(); });
   A.addEventListener('input', () => { if (/\n/.test(A.value)) A.value = A.value.replace(/\s*\n\s*/g, ' '); N.nadpis = A.value; N.vlastny = !!A.value.trim(); bezChyby(); vyrastu(); zmena(); }); A.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (TEL.matches) chodNa('nahlad'); });
-  P.addEventListener('change', () => { if (!P.value) P.value = dnes(); N.datum = P.value; N.rucne = P.value !== dnes(); zmena(); });
+  P.addEventListener('change', () => { if (!P.value) P.value = dnes(); N.datum = P.value; N.rucne = P.value !== dnes(); bezChyby(); P.removeAttribute('aria-invalid'); zmena(); });
 
   /* fotky */
   const box = $('[data-ft]', el), vyber = $('[data-vyber]', el), odfot = $('[data-odfot]', el);
@@ -116,9 +116,10 @@ function pisanie(el, povod, krok0) {
   pustanie(el, pridaj);
 
   async function zverejni() {
-    if (zapisujem) return; if (caka) { chyba('fotky', 'Fotky sa ešte pripravujú, chvíľku počkajte.'); return; } if (!N.text.trim() && !N.fotky.length) { chyba('text', 'Napíšte aspoň jednu vetu alebo pridajte fotku.'); return; } if (!N.nadpis.trim()) { chyba('nadpis', 'Chýba nadpis. Stačí pár slov, napríklad Langošový víkend.'); return; }
+    if (zapisujem || zverejnene) return; if (caka) { chyba('fotky', 'Fotky sa ešte pripravujú, chvíľku počkajte.'); return; } if (!N.text.trim() && !N.fotky.length) { chyba('text', 'Napíšte aspoň jednu vetu alebo pridajte fotku.'); return; } if (!N.nadpis.trim()) { chyba('nadpis', 'Chýba nadpis. Stačí pár slov, napríklad Langošový víkend.'); return; }
+    const rk = +N.datum.slice(0, 4); if (rk < 2000 || rk > new Date().getFullYear() + 1) { chyba('nadpis', `Skontrolujte dátum, rok ${rk} vyzerá ako preklep.`); A.removeAttribute('aria-invalid'); P.setAttribute('aria-invalid', 'true'); P.focus(); return; }
     zapisujem = true; const z = { ...(povod || {}), id: povod?.id || noveId(N.nadpis), ...cisto(N), text: textNaWeb(N) };
-    const ok = povod ? await zapis('novinky', S.novinky.map((q) => (q.id === z.id ? z : q)), z.skryta ? 'Zmeny sú uložené, novinka ostáva skrytá.' : 'Zmeny sú na webe.') : await zapis('novinky', [z, ...S.novinky]); zapisujem = false; if (!ok) return;
+    const ok = povod ? await zapis('novinky', S.novinky.map((q) => (q.id === z.id ? z : q)), z.skryta ? 'Zmeny sú uložené, novinka ostáva skrytá.' : 'Zmeny sú na webe.') : await zapis('novinky', [z, ...S.novinky]); zapisujem = false; if (!ok) return; zverejnene = true;
     delete R.novinky[kl]; odloz(true); obrazovka.chod(povod ? '#/novinky' : '#/hotovo/' + encodeURIComponent(z.id), !povod);
   }
   el.addEventListener('click', (e) => {

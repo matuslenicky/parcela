@@ -88,11 +88,14 @@ export async function vratUkazku() {
 }
 
 /* ---- krátka správa dole ---- */
-let casH = 0, ostava = 0, odkedy = 0, poHlaske = null;
-const zavriHlasku = () => { clearTimeout(casH); const el = $('.hlaska'); el.classList.remove('je'); setTimeout(() => { if (!el.classList.contains('je')) { $('p', el).textContent = ''; $('button', el).hidden = true; } }, 240); const f = poHlaske; poHlaske = null; f?.(); };
+let casH = 0, ostava = 0, odkedy = 0, poHlaske = null, lenTuH = false;
+const zavriHlasku = () => { clearTimeout(casH); lenTuH = false; const el = $('.hlaska'); el.classList.remove('je'); setTimeout(() => { if (!el.classList.contains('je')) { $('p', el).textContent = ''; $('button', el).hidden = true; } }, 240); const f = poHlaske; poHlaske = null; f?.(); };
 const meraj = (ms) => { clearTimeout(casH); ostava = ms; odkedy = Date.now(); casH = setTimeout(zavriHlasku, ms); };
-export function hlas(text, { spat, poCase, chyba } = {}) {
-  const el = $('.hlaska'), p = $('p', el), b = $('button', el); zavriHlasku(); poHlaske = poCase || null; p.textContent = ''; el.classList.toggle('zla', !!chyba); b.hidden = !spat;
+/** hláška, ktorá patrí len k tejto obrazovke, s ňou aj zmizne */
+export const zavriTu = () => { if (lenTuH) zavriHlasku(); };
+export function hlas(text, { spat, poCase, chyba, lenTu } = {}) {
+  const el = $('.hlaska'), p = $('p', el), b = $('button', el); zavriHlasku(); lenTuH = !!lenTu; p.onclick = zavriHlasku;   // ťuknutím na vetu sa hláška zavrie hneď
+  poHlaske = poCase || null; p.textContent = ''; el.classList.toggle('zla', !!chyba); b.hidden = !spat;
   b.onclick = () => { poHlaske = null; zavriHlasku(); spat(); }; el.onpointerenter = el.onfocusin = () => { clearTimeout(casH); ostava = Math.max(2500, ostava - (Date.now() - odkedy)); }; el.onpointerleave = el.onfocusout = () => { if (el.classList.contains('je')) meraj(ostava); };
   setTimeout(() => { p.textContent = nb(text); el.classList.add('je'); }, 30); meraj(spat ? 10000 : chyba ? 9000 : 4500);
 }
@@ -100,11 +103,20 @@ export function hlas(text, { spat, poCase, chyba } = {}) {
 export const povedz = (t) => { const e = $('#ticho'); e.textContent = ''; setTimeout(() => { e.textContent = t; }, 60); };
 
 /* ---- okno nad stránkou; na telefóne vyjde zdola ---- */
+/* kým je okno otvorené, má v histórii vlastný krok: Späť v telefóne zavrie okno a obrazovka pod ním ostane */
+let zavriOkno = null, poSpat = null; if (history.state?.okno) { const z = { ...history.state }; delete z.okno; history.replaceState(z, ''); }   // obnovená stránka: okno už otvorené nie je
+addEventListener('popstate', () => { if (history.state?.okno) return; const f = poSpat || zavriOkno; poSpat = zavriOkno = null; f?.(); });
 export function okno({ nadpis, telo, dole = '', trieda = '' }) {
-  const d = D.createElement('dialog'), navrat = D.activeElement; d.className = 'ok ' + trieda; d.setAttribute('aria-labelledby', 'ok-n');
+  const d = D.createElement('dialog'), navrat = D.activeElement; let stlacene = null; d.className = 'ok ' + trieda; d.setAttribute('aria-labelledby', 'ok-n');
   vloz(d, `<form method="dialog" novalidate><div class="ok-h"><h2 id="ok-n" tabindex="-1" autofocus>${nadpis}</h2><button type="button" class="kr" data-zavri aria-label="Zavrieť">${zn('krizik')}</button></div><div class="ok-t">${telo}</div>${dole ? `<div class="ok-d">${dole}</div>` : ''}</form>`);
-  const zavri = () => new Promise((ok) => { if (d.classList.contains('von')) return; d.classList.add('von'); setTimeout(() => { d.close(); d.remove(); if (navrat?.isConnected) navrat.focus({ preventScroll: true }); ok(); }, KLUD.matches ? 0 : 170); });
-  d.addEventListener('cancel', (e) => { e.preventDefault(); zavri(); }); d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-zavri]')) zavri(); }); D.body.append(d); d.showModal();
+  const hodnoty = () => JSON.stringify($$('input, textarea', d).map((e) => e.value)), prve = hodnoty();
+  const otvor = () => { d.classList.remove('von'); D.body.append(d); d.showModal(); history.pushState({ ...history.state, okno: 1 }, ''); zavriOkno = odidi; };
+  const zavri = () => new Promise((ok) => { if (d.classList.contains('von')) return; d.classList.add('von'); setTimeout(() => {
+    d.close(); d.remove(); if (navrat?.isConnected) navrat.focus({ preventScroll: true }); if (!history.state?.okno) { zavriOkno = null; ok(); return; } poSpat = ok; history.back(); setTimeout(() => { if (poSpat === ok) { poSpat = zavriOkno = null; ok(); } }, 500);
+  }, KLUD.matches ? 0 : 170); });
+  /* zavreté krížikom, ťuknutím vedľa, klávesom Esc alebo tlačidlom Späť: čo bolo vyplnené, sa dá ešte vrátiť */
+  async function odidi() { const vyplnene = hodnoty() !== prve; await zavri(); if (vyplnene) hlas('Okno sa zavrelo, nič sa neuložilo.', { spat: otvor, lenTu: true }); }
+  d.addEventListener('cancel', (e) => { e.preventDefault(); odidi(); }); d.addEventListener('pointerdown', (e) => { stlacene = e.target; }); d.addEventListener('click', (e) => { if ((e.target === d && stlacene === d) || e.target.closest('[data-zavri]')) odidi(); }); otvor();
   return { d, zavri };
 }
 /** ponuka pri tlačidle s tromi bodkami; položky [{ znak, text, urob, zmaz }] alebo [{ znak, text, kam }] pre odkaz; hned = schránka v telefóne funguje len priamo z ťuknutia */

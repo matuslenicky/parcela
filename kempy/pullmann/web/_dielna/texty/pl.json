@@ -48,7 +48,7 @@
   ],
   "bazen": [
    "Dwa baseny",
-   "Jeden ma jedenaście metrów, drugi jest dla dzieci. W głównym sezonie są czynne od 9:00 do 19:00, tylko dla gości kempingu.",
+   "Jeden ma jedenaście metrów, drugi jest dla dzieci. Tylko dla gości kempingu.[[bazeny| Czynne @.]]",
    "Baseny"
   ],
   "vecer": [
@@ -102,7 +102,7 @@
   "miesta": {
    "recepcia": [
     "Recepcja",
-    "Codziennie 8:00 – 20:00. Tu odbywa się meldunek, można wypożyczyć rower, gry i piłki oraz dostać mapę okolicy."
+    "Tu odbywa się meldunek, można wypożyczyć rower, gry i piłki oraz dostać mapę okolicy.[[recepcia| Czynna @.]]"
    ],
    "sprchy": [
     "Prysznice i WC",
@@ -122,11 +122,11 @@
    ],
    "bazen": [
     "Baseny",
-    "Jeden ma jedenaście metrów, drugi jest dla dzieci. W głównym sezonie 9:00 – 19:00, dzieci wchodzą do wody z osobą dorosłą."
+    "Jeden ma jedenaście metrów, drugi jest dla dzieci.[[bazeny| Czynne @.]] Dzieci wchodzą do wody z osobą dorosłą."
    ],
    "ihrisko": [
     "Plac zabaw",
-    "Domek ze zjeżdżalnią, huśtawki i piaskownica. Czynny do 22:00."
+    "Domek ze zjeżdżalnią, huśtawki i piaskownica.[[ihriska| Czynny @.]]"
    ],
    "trampoliny": [
     "Trampoliny",
@@ -134,7 +134,7 @@
    ],
    "sport": [
     "Pétanque, tenis stołowy, workout",
-    "Czynne do 22:00. Rakietki, piłki i bule recepcja wypożycza bezpłatnie."
+    "[[ihriska|Czynne @. ]]Rakietki, piłki i bule recepcja wypożycza bezpłatnie."
    ],
    "ohnisko": [
     "Miejsce na ognisko",
@@ -224,14 +224,16 @@
   "vlete": "tylko latem",
   "tiesen": "Numer alarmowy 112, pogotowie ratunkowe 155",
   "autom_v": "autem",
-  "peso_v": "pieszo"
+  "peso_v": "pieszo",
+  "chyba": "Nie udało się wczytać mapy. Proszę sprawdzić połączenie z internetem.",
+  "znova": "Spróbuj ponownie"
  },
  "uby": {
   "nadpis": "Gdzie się zatrzymać",
   "noc": "za noc",
   "lozko": "za łóżko za noc",
   "od": "od",
-  "pod": "Ceny pochodzą z cennika 2026. Do ceny miejsca na kempingu dolicza się osoby, prąd i opłatę miejscową.",
+  "pod": "Ceny pochodzą z cennika {cenrok}. Do ceny miejsca na kempingu dolicza się osoby, prąd i opłatę miejscową.",
   "cennik": "Cały cennik",
   "volne": "Zobacz wolne miejsca",
   "m": [
@@ -282,15 +284,15 @@
   "zoznam": [
    [
     "Od której mogę przyjechać i do której muszę wyjechać?",
-    "Na parcelę można wjechać od 13:00 do 20:00, wyjazd jest do 12:00. Do domku i pokoi od 14:00 do 20:00, wyjazd do 10:00."
+    "[[prichod|Przyjazd na parcelę: @]][[odchod|, wyjazd: @]].[[izby| Pokoje i domek: @.]]"
    ],
    [
     "Co, jeśli przyjadę po 18:00?",
-    "Prosimy dać nam znać wcześniej, telefonicznie lub e-mailem. Bez zgłoszenia trzymamy rezerwację tylko do 18:00. Recepcja jest czynna do 20:00."
+    "Prosimy dać nam znać wcześniej, telefonicznie lub e-mailem. Bez zgłoszenia trzymamy rezerwację tylko do 18:00.[[recepcia| Recepcja jest czynna @.]]"
    ],
    [
     "Czy mogę przyjechać z psem?",
-    "Tak, opłata to 3 € za noc. Pies musi być cały czas na smyczy lub w kojcu na parceli i nie może wchodzić do budynków, czyli także do pokoi i pryszniców."
+    "Tak, opłata to {c:zviera} za noc. Pies musi być cały czas na smyczy lub w kojcu na parceli i nie może wchodzić do budynków, czyli także do pokoi i pryszniców."
    ],
    [
     "Czy na parceli jest prąd i woda?",

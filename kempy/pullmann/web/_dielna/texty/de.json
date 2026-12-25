@@ -48,7 +48,7 @@
   ],
   "bazen": [
    "Zwei Pools",
-   "Einer ist elf Meter lang, der andere ist für Kinder. In der Hauptsaison sind sie von 9:00 bis 19:00 Uhr geöffnet, nur für Gäste des Platzes.",
+   "Einer ist elf Meter lang, der andere ist für Kinder. Nur für Gäste des Platzes.[[bazeny| Geöffnet @.]]",
    "Pools"
   ],
   "vecer": [
@@ -102,7 +102,7 @@
   "miesta": {
    "recepcia": [
     "Rezeption",
-    "Täglich 8:00 – 20:00 Uhr. Hier melden Sie sich an, leihen Fahrrad, Spiele und Bälle aus und bekommen eine Karte der Umgebung."
+    "Hier melden Sie sich an, leihen Fahrrad, Spiele und Bälle aus und bekommen eine Karte der Umgebung.[[recepcia| Geöffnet @.]]"
    ],
    "sprchy": [
     "Duschen und WC",
@@ -122,11 +122,11 @@
    ],
    "bazen": [
     "Pools",
-    "Einer ist elf Meter lang, der andere ist für Kinder. In der Hauptsaison 9:00 – 19:00 Uhr, Kinder gehen mit einem Erwachsenen ins Wasser."
+    "Einer ist elf Meter lang, der andere ist für Kinder.[[bazeny| Geöffnet @.]] Kinder gehen mit einem Erwachsenen ins Wasser."
    ],
    "ihrisko": [
     "Spielplatz",
-    "Spielhaus mit Rutsche, Schaukeln und Sandkasten. Geöffnet bis 22:00 Uhr."
+    "Spielhaus mit Rutsche, Schaukeln und Sandkasten.[[ihriska| Geöffnet @.]]"
    ],
    "trampoliny": [
     "Trampoline",
@@ -134,7 +134,7 @@
    ],
    "sport": [
     "Pétanque, Tischtennis, Outdoor-Fitness",
-    "Geöffnet bis 22:00 Uhr. Schläger, Bälle und Kugeln verleiht die Rezeption kostenlos."
+    "[[ihriska|Geöffnet @. ]]Schläger, Bälle und Kugeln verleiht die Rezeption kostenlos."
    ],
    "ohnisko": [
     "Feuerstelle",
@@ -224,14 +224,16 @@
   "vlete": "nur im Sommer",
   "tiesen": "Notruf 112, Rettungsdienst 155",
   "autom_v": "mit dem Auto",
-  "peso_v": "zu Fuß"
+  "peso_v": "zu Fuß",
+  "chyba": "Die Karte wurde nicht geladen. Bitte prüfen Sie die Internetverbindung.",
+  "znova": "Erneut versuchen"
  },
  "uby": {
   "nadpis": "Wo Sie übernachten",
   "noc": "pro Nacht",
   "lozko": "pro Bett und Nacht",
   "od": "ab",
-  "pod": "Die Preise stammen aus der Preisliste 2026. Zum Stellplatz kommen Personen, Strom und Kurtaxe hinzu.",
+  "pod": "Die Preise stammen aus der Preisliste {cenrok}. Zum Stellplatz kommen Personen, Strom und Kurtaxe hinzu.",
   "cennik": "Ganze Preisliste",
   "volne": "Freie Plätze ansehen",
   "m": [
@@ -282,15 +284,15 @@
   "zoznam": [
    [
     "Ab wann kann ich anreisen und bis wann muss ich abreisen?",
-    "Auf den Stellplatz kommen Sie von 13:00 bis 20:00 Uhr, Abreise ist bis 12:00 Uhr. In Hütte und Zimmer von 14:00 bis 20:00 Uhr, Abreise bis 10:00 Uhr."
+    "[[prichod|Anreise auf den Stellplatz: @]][[odchod|, Abreise: @]].[[izby| Zimmer und Hütte: @.]]"
    ],
    [
     "Was ist, wenn ich nach 18:00 Uhr ankomme?",
-    "Sagen Sie uns vorher telefonisch oder per E-Mail Bescheid. Ohne Nachricht halten wir die Buchung nur bis 18:00 Uhr. Die Rezeption ist bis 20:00 Uhr geöffnet."
+    "Sagen Sie uns vorher telefonisch oder per E-Mail Bescheid. Ohne Nachricht halten wir die Buchung nur bis 18:00 Uhr.[[recepcia| Die Rezeption ist @ geöffnet.]]"
    ],
    [
     "Darf ich einen Hund mitbringen?",
-    "Ja, für 3 € pro Nacht. Der Hund muss immer an der Leine oder in einem Gehege auf dem Stellplatz sein und darf nicht in die Gebäude, also auch nicht in Zimmer und Duschen."
+    "Ja, für {c:zviera} pro Nacht. Der Hund muss immer an der Leine oder in einem Gehege auf dem Stellplatz sein und darf nicht in die Gebäude, also auch nicht in Zimmer und Duschen."
    ],
    [
     "Gibt es am Stellplatz Strom und Wasser?",

@@ -1,6 +1,6 @@
 // Správa webu kempu: prechádzanie medzi obrazovkami. Každá obrazovka je funkcia (miesto, časti adresy za názvom) a kreslí sa do <main>.
 import { KLUC } from '../obsah.js';
-import { $, $$, nacitajObsah, obrazovka, vloz, vratUkazku } from './zaklad.js';
+import { $, $$, nacitajObsah, obrazovka, vloz, vratUkazku, zavriTu } from './zaklad.js';
 import { uvod } from './uvod.js';
 import { zoznam, novaNovinka, upravNovinku, hotovo } from './novinky.js';
 import { oznam, fotky, hodiny, cennik, vikendy } from './casti.js';
@@ -12,7 +12,7 @@ const adresa = () => { let z = []; try { z = location.hash.replace(/^#\/?/, '').
 
 function nakresli(znova) {
   const [kam, casti] = adresa(); if (!znova && teraz?.kam === kam && teraz.zmen?.(casti)) return false;
-  teraz?.koniec?.(); const el = document.createElement('div'); el.className = 'vw' + (znova || prve ? '' : ' vstup'); main.replaceChildren(el); teraz = { kam }; const v = OBRAZOVKY[kam][0](el, casti); if (v === false) return false; Object.assign(teraz, v || {});
+  teraz?.koniec?.(); zavriTu(); const el = document.createElement('div'); el.className = 'vw' + (znova || prve ? '' : ' vstup'); main.replaceChildren(el); teraz = { kam }; const v = OBRAZOVKY[kam][0](el, casti); if (v === false) return false; Object.assign(teraz, v || {});
   $$('.bok nav a').forEach((a) => { if (a.dataset.cast === OBRAZOVKY[kam][1]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = ($('h1', el)?.textContent || 'Úvod') + ', Správa webu Pullmann'; return true;
 }

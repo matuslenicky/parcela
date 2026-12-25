@@ -100,7 +100,7 @@ const blysk = (e) => { if (!e) return; e.scrollIntoView({ block: 'center' }); e.
 
 /* ---- hodiny ---- */
 export function hodiny(el) {
-  el.classList.add('dv'); vloz(el, `${hlavicka('Hodiny')}<div class="telo ed-2"><div><p class="chyba" hidden></p><ul class="po-z"></ul><button type="button" class="tl" data-pridaj>${zn('plus')}Pridať riadok</button></div>${hosta('Hodiny')}</div>${ulozit}`);
+  el.classList.add('dv'); vloz(el, `${hlavicka('Hodiny')}<div class="telo ed-2"><div><p class="uvodnik">Nový čas sa ukáže všade na webe. Rezervácia a odpovede recepcie majú v tejto ukážke pôvodné hodiny.</p><p class="chyba" hidden></p><ul class="po-z"></ul><button type="button" class="tl" data-pridaj>${zn('plus')}Pridať riadok</button></div>${hosta('Hodiny')}</div>${ulozit}`);
   const { N, zmena, uloz } = rozpis(el, 'hodiny'), z = $('.po-z', el), chyba = $('.chyba', el); let nah = null;
   const ukaz = () => { if (TEL.matches) return; nah ||= nahlad($('.ram', el), { rast: true }); nah.kresli(`<div class="ob" style="padding-block:24px 30px"><h3>Hodiny</h3>${zoznamHodin(N)}</div>`); };
   const kresli = () => { vloz(z, N.map((q, i) => `<li class="po" data-i="${i}"><label class="po-n" for="hd-${i}">${h(q.n)}</label><textarea id="hd-${i}" class="rastie" rows="1">${h(q.h)}</textarea><button type="button" class="kr" data-uprav aria-label="Upraviť riadok ${h(q.n)}">${zn('ceruzka')}</button></li>`).join('')); $$('textarea', z).forEach(vyrastie); ukaz(); }, po = (i) => { zmena(); kresli(); blysk(z.children[i]); };
@@ -121,42 +121,54 @@ const SUMA = '\\d{1,4}(?: \\d{3})?(?:,\\d{2})?', DOBRA = new RegExp(`^(?:(?:od|d
 const NA_KARTE = { m: 'Parcela M', l: 'Parcely L a XL', v: 'Voľné státie a stany', ch: 'Chatka pod lipami', u: 'Izby v ubytovni' };
 /** samotné číslo doplní na sumu: 14 → 14,00 €; inak vráti null */
 export const naSumu = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,4})(?:[.,](\d{1,2}))?\s*(?:€|eur|euro|eura|e)?$/i); return m ? `${+m[1]},${(m[2] || '').padEnd(2, '0')} €` : null; };
+/* slová, ktoré môžu stáť namiesto sumy */
+const SLOVA = /^(?:zdarma|zadarmo|bezplatne|v cene|v cene pobytu|dohodou|podľa dohody|na vyžiadanie|podľa cien za osobu)$/i;
 const prvaSuma = (s) => { const m = String(s || '').match(/\d+(?:,\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : 0; };
-/** čo sa na cene nezdá: { text, navrh } alebo null, keď je v poriadku; slová bez čísla (zdarma) sú v poriadku */
+/** čo sa na cene nezdá: { text, navrh } alebo null, keď je v poriadku; zdarma a podobné slová sú v poriadku */
 export function pozriCenu(v, predtym) {
-  const s = String(v ?? '').trim().replace(/\s+/g, ' '); if (!s) return { text: 'Chýba cena.' }; if (!/\d/.test(s) || PERCENTA.test(s)) return null;
+  const s = String(v ?? '').trim().replace(/\s+/g, ' '); if (!s) return { text: 'Chýba cena.' }; if (PERCENTA.test(s) || SLOVA.test(s) || s === String(predtym ?? '').trim()) return null; if (!/\d/.test(s)) return { text: 'Toto nevyzerá ako cena. Napíšte sumu, napríklad 13,50 €, alebo slovo zdarma.' };
   if (!DOBRA.test(s)) { const n = s.replace(/([\d.,])o/gi, (_, q) => q + '0').replace(/\s*(?:€|\beur[oa]?\b)/gi, ' €').replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d,\d)(?!\d)/g, (q) => q + '0').replace(/\s*[-–]\s*/g, ' – ').replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ').trim(); const navrh = [naSumu(n) || '', n, n + ' €'].find((o) => DOBRA.test(o)) || ''; return { text: 'Cena nevyzerá ako suma.' + (navrh ? '' : ' Napíšte ju napríklad takto: 13,50 €.'), navrh }; }
   const a = prvaSuma(s), b = prvaSuma(predtym); return a && b && (a > b * 3 || a < b / 3) ? { text: `Doteraz tu bolo ${predtym}. Je nová cena správna?` } : null;
 }
 export function cennik(el) {
   let sk = 0, nah = null; el.classList.add('dv', 'cn');
-  vloz(el, `${hlavicka('Cenník', `<button type="button" class="tl nh" data-nahlad>${zn('oko')}Náhľad</button>`)}<div class="telo ed-2"><div><div class="zal" role="group" aria-label="Časť cenníka"></div><div data-cast></div></div>${hosta('Cenník')}</div>${ulozit}`);
-  const { N, zmena, uloz } = rozpis(el, 'cennik'), c = $('[data-cast]', el), teraz = (id) => S.cennik.skupiny.flatMap((s) => s.polozky).find((p) => p.id === id), upozornenie = (p) => pozriCenu(p.c, teraz(p.id)?.c) || (p.l ? pozriCenu(p.l, teraz(p.id)?.l) : null);
+  vloz(el, `${hlavicka('Cenník', `<button type="button" class="tl nh" data-nahlad>${zn('oko')}Náhľad</button>`)}<div class="telo ed-2"><div><p class="uvodnik">Toto sú ceny na webe. Rezervácia v tejto ukážke počíta ďalej s pôvodnými.</p><div class="zal" role="group" aria-label="Časť cenníka"></div><div data-cast></div></div>${hosta('Cenník')}</div>${ulozit}`);
+  const { N, zmena, uloz } = rozpis(el, 'cennik'), c = $('[data-cast]', el), teraz = (id) => S.cennik.skupiny.flatMap((s) => s.polozky).find((p) => p.id === id), bezLeta = new Set(),
+    /* letná cena, ktorú niekto len vymazal, chýba; keď ju zruší v okne pri ceruzke, platí jedna cena celý rok */
+    maLeto = (p) => !!p.l || (!!teraz(p.id)?.l && !bezLeta.has(p.id)), pozriLeto = (p) => (p.l ? pozriCenu(p.l, teraz(p.id)?.l) : maLeto(p) ? { text: `Chýba cena v lete, doteraz to bolo ${teraz(p.id).l}. Bez nej bude aj v lete platiť ${p.c}.` } : null), upozornenie = (p) => pozriCenu(p.c, teraz(p.id)?.c) || pozriLeto(p);
   const html = () => `<div class="ob" style="padding-block:20px 34px">${tabulky(N, { polozka: 'Položka', cena: 'Cena', mimo: 'Mimo leta' })}</div>`;
   const ukaz = (kam) => { if (TEL.matches) return; nah ||= nahlad($('.ram', el), { rast: true }); nah.kresli(html()); if (kam !== undefined) setTimeout(() => { const t = nah.dokument()?.querySelectorAll('.cen')[kam]; if (t) nah.dokument().documentElement.scrollTop = t.offsetTop - 16; }, 80); };
   const okienkoCeny = (kde, menovka, hodnota) => `<label class="cn-c"><span>${menovka}</span><input data-cena="${kde}" value="${h(hodnota)}" autocomplete="off"${naSumu(hodnota) ? ' inputmode="decimal"' : ''}></label>`;
-  const riadok = (p, i) => `<li class="po" data-i="${i}"><p class="po-n">${h(p.n)}${NA_KARTE[p.id] ? '<small>Ukazuje sa aj na úvode pri ubytovaní</small>' : ''}</p><div class="cn-d${p.l && Math.max(p.c.length, p.l.length) < 11 ? ' dve' : ''}">${p.l ? okienkoCeny('c', 'Mimo leta', p.c) + okienkoCeny('l', 'V lete', p.l) : okienkoCeny('c', 'Celý rok', p.c)}</div><button type="button" class="kr" data-uprav aria-label="Upraviť položku ${h(p.n)}">${zn('ceruzka')}</button><div class="upoz" hidden></div></li>`;
+  const riadok = (p, i) => `<li class="po" data-i="${i}"><p class="po-n">${h(p.n)}${NA_KARTE[p.id] ? '<small>Ukazuje sa aj na úvode pri ubytovaní</small>' : ''}</p><div class="cn-d${maLeto(p) && Math.max(p.c.length, (p.l || '').length) < 11 ? ' dve' : ''}">${maLeto(p) ? okienkoCeny('c', 'Mimo leta', p.c) + okienkoCeny('l', 'V lete', p.l || '') : okienkoCeny('c', 'Celý rok', p.c)}</div><button type="button" class="kr" data-uprav aria-label="Upraviť položku ${h(p.n)}">${zn('ceruzka')}</button><div class="upoz" hidden></div></li>`;
   function pozri(q, ticho) {
-    const p = N.skupiny[sk].polozky[q.dataset.i], u = $('.upoz', q), T = $$('input', q), zla = T.map((t) => [t, pozriCenu(t.value, teraz(p.id)?.[t.dataset.cena])]).find(([, o]) => o); T.forEach((t) => t.removeAttribute('aria-invalid')); u.hidden = !zla; if (!zla) return;
+    const p = N.skupiny[sk].polozky[q.dataset.i], u = $('.upoz', q), T = $$('input', q), zla = T.map((t) => [t, t.dataset.cena === 'l' ? pozriLeto(p) : pozriCenu(t.value, teraz(p.id)?.c)]).find(([, o]) => o); T.forEach((t) => t.removeAttribute('aria-invalid')); u.hidden = !zla; if (!zla) return;
     const [t, o] = zla; vloz(u, `${zn('pozor')}<span>${h(o.text)}</span>${o.navrh ? `<button type="button" data-oprav="${h(o.navrh)}" data-kde="${t.dataset.cena}">Opraviť na ${h(o.navrh)}</button>` : ''}`); t.setAttribute('aria-invalid', 'true'); if (!ticho) povedz(o.text);
   }
   function kresli() {
     vloz($('.zal', el), [...N.skupiny.map((s) => s.nazov), 'Platnosť'].map((n, i) => `<button type="button" data-sk="${i}" aria-pressed="${i === sk}">${h(n)}</button>`).join('')); const s = N.skupiny[sk]; if (!s) { platnost(); return; }
     vloz(c, `<ul class="po-z">${s.polozky.map(riadok).join('')}</ul><button type="button" class="tl" data-pridaj>${zn('plus')}Pridať položku</button><section class="cn-p"><h2>Poznámky pod tabuľkou</h2><ul>${(s.pozn || []).map((t, i) => `<li data-pz="${i}"><p>${h(t)}</p><button type="button" class="kr" data-uprav-pz aria-label="Upraviť poznámku">${zn('ceruzka')}</button></li>`).join('')}</ul><button type="button" class="tl" data-pridaj-pz>${zn('plus')}Pridať poznámku</button></section>`);
-    for (const q of $$('.po', c)) { const p = s.polozky[q.dataset.i]; $$('input', q).forEach((t) => t.setAttribute('aria-label', `${p.n}, ${t.dataset.cena === 'l' ? 'cena v lete' : p.l ? 'cena mimo leta' : 'cena'}`)); pozri(q, true); }
+    for (const q of $$('.po', c)) { const p = s.polozky[q.dataset.i]; $$('input', q).forEach((t) => t.setAttribute('aria-label', `${p.n}, ${t.dataset.cena === 'l' ? 'cena v lete' : maLeto(p) ? 'cena mimo leta' : 'cena'}`)); pozri(q, true); }
   }
   function platnost() {
     const z = rozober(N.leto), iso = (q) => (q ? `${N.platny.slice(0, 4)}-${dva(q[1])}-${dva(q[0])}` : '');
-    vloz(c, `<div class="pt"><div class="pl"><label for="pt-o">Cenník platí od</label><input type="date" id="pt-o" value="${h(N.platny)}"></div><fieldset><legend>Letné ceny platia</legend><div class="pl2"><div class="pl"><label for="pt-a">Od</label><input type="date" id="pt-a" value="${iso(z?.[0])}"></div><div class="pl"><label for="pt-b">Do</label><input type="date" id="pt-b" value="${iso(z?.[1])}"></div></div><p class="pom" data-leto></p></fieldset></div>`); $('[data-leto]', c).textContent = `Nad letnými cenami bude napísané „${N.leto}“.`;
+    vloz(c, `<div class="pt"><div class="pl"><label for="pt-o">Cenník platí od</label><input type="date" id="pt-o" value="${h(N.platny)}"></div><fieldset><legend>Letné ceny platia</legend><div class="pl2"><div class="pl"><label for="pt-a">Od</label><input type="date" id="pt-a" value="${iso(z?.[0])}"></div><div class="pl"><label for="pt-b">Do</label><input type="date" id="pt-b" value="${iso(z?.[1])}"></div></div><p class="pom" data-leto></p></fieldset><p class="chyba" role="alert" hidden></p></div>`); $('[data-leto]', c).textContent = `Nad letnými cenami bude napísané „${N.leto}“.`;
   }
+  /** čo je zle na dátumoch v časti Platnosť: [pole, veta] alebo null */
+  function zlaPlatnost() {
+    const [o, a, b] = ['#pt-o', '#pt-a', '#pt-b'].map((q) => $(q, c)); if (!o) return null; const r = +o.value.slice(0, 4);
+    if (!o.value || r < 2020 || r > new Date().getFullYear() + 3) return [o, 'Skontrolujte, od ktorého dňa cenník platí.']; if (!a.value) return [a, 'Vyberte, kedy sa leto začína.']; if (!b.value) return [b, 'Vyberte, kedy sa leto končí.'];
+    return b.value.slice(5) < a.value.slice(5) ? [b, 'Koniec leta je skôr ako začiatok, opravte dátum.'] : null;
+  }
+  function ukazPlatnost(z) { const u = $('.pt .chyba', c); $$('.pt input', c).forEach((q) => q.removeAttribute('aria-invalid')); u.hidden = !z; u.textContent = z ? z[1] : ''; z?.[0].setAttribute('aria-invalid', 'true'); }
   c.addEventListener('change', (e) => {
-    const t = e.target; if (t.id === 'pt-o') { if (t.value) N.platny = t.value; else t.value = N.platny; } else if (/^pt-[ab]$/.test(t.id)) { const [a, b] = ['#pt-a', '#pt-b'].map((q) => $(q, c).value), d = (q) => [+q.slice(8), +q.slice(5, 7)]; if (a && b) N.leto = zloz(d(a), d(b)); $('[data-leto]', c).textContent = a && b && b < a ? 'Koniec leta je skôr ako začiatok, opravte dátum.' : `Nad letnými cenami bude napísané „${N.leto}“.`; } else return; zmena(); ukaz();
+    if (!/^pt-[oab]$/.test(e.target.id)) return; const z = zlaPlatnost(), v = (q) => $(q, c).value, d = (q) => [+q.slice(8), +q.slice(5, 7)]; ukazPlatnost(z); if (z) return;
+    N.platny = v('#pt-o'); N.leto = zloz(d(v('#pt-a')), d(v('#pt-b'))); $('[data-leto]', c).textContent = `Nad letnými cenami bude napísané „${N.leto}“.`; zmena(); ukaz();
   });
   const po = (i) => { zmena(); kresli(); ukaz(sk); blysk($$('.po', c)[i]); };
   function okienko(i) {
     const Z = N.skupiny[sk].polozky, p = Z[i] || { n: '', c: '', l: '' };
     oknoRiadku({ Z, i, nadpis: i < 0 ? 'Nová položka' : 'Upraviť položku', po, pozor: NA_KARTE[p.id] ? `Táto cena je aj na úvode webu pri ubytovaní (${NA_KARTE[p.id]}). Keby ste ju odstránili, ostane tam prázdne miesto.` : '', polia: poleDlhe('c-n', 'Názov', p.n) + `<div class="pl2">${pole('c-c', 'Cena', p.c, '', 'placeholder="13,50 €"')}${pole('c-l', 'Cena v lete', p.l)}</div><p class="pom">Letnú cenu nechajte prázdnu, ak je cena rovnaká celý rok.</p>`,
-      citaj: (d, ch) => { const n = $('#c-n', d).value.trim().replace(/\s*\n\s*/g, ' '), a = $('#c-c', d).value.trim(), b = $('#c-l', d).value.trim(); if (!n) return ch('Chýba názov položky.', '#c-n'); if (!a) return ch('Chýba cena, napríklad 13,50 €.', '#c-c'); return { id: p.id || idZ(n, N.skupiny.flatMap((s) => s.polozky.map((q) => q.id))), n, c: naSumu(a) || a, l: b && (naSumu(b) || b) }; } });
+      citaj: (d, ch) => { const n = $('#c-n', d).value.trim().replace(/\s*\n\s*/g, ' '), a = $('#c-c', d).value.trim(), b = $('#c-l', d).value.trim(); if (!n) return ch('Chýba názov položky.', '#c-n'); if (!a) return ch('Chýba cena, napríklad 13,50 €.', '#c-c'); if (b) bezLeta.delete(p.id); else bezLeta.add(p.id); return { id: p.id || idZ(n, N.skupiny.flatMap((s) => s.polozky.map((q) => q.id))), n, c: naSumu(a) || a, l: b && (naSumu(b) || b) }; } });
   }
   function okienkoPozn(i) { const s = N.skupiny[sk]; s.pozn ||= []; oknoRiadku({ Z: s.pozn, i, nadpis: i < 0 ? 'Nová poznámka' : 'Upraviť poznámku', po: () => { zmena(); kresli(); ukaz(sk); }, polia: poleDlhe('p-t', 'Text poznámky', s.pozn[i] || ''), citaj: (d, ch) => $('#p-t', d).value.trim().replace(/\s*\n\s*/g, ' ') || ch('Napíšte text poznámky.', '#p-t') }); }
   c.addEventListener('focusin', (e) => { if (e.target.dataset.cena) setTimeout(() => e.target.select(), 0); });
@@ -170,6 +182,7 @@ export function cennik(el) {
     else if ('nahlad' in b.dataset) { const { d } = okno({ nadpis: 'Takto to uvidia hostia', trieda: 'ok-n', telo: '<iframe class="ram" title="Cenník na webe"></iframe>' }); nahlad($('.ram', d), { rast: true }).kresli(html()); } else if ('uloz' in b.dataset) ulozCennik();
   });
   async function ulozCennik() {
+    const zp = zlaPlatnost(); if (zp) { ukazPlatnost(zp); zp[0].focus(); return; }
     const zle = N.skupiny.flatMap((s, i) => s.polozky.map((p, j) => ({ i, j, p, u: upozornenie(p) }))).filter((q) => q.u), hotovo = () => uloz('Cenník je uložený, nové ceny sú na webe.'); if (!zle.length) { await hotovo(); return; }
     const { d, zavri } = okno({ nadpis: 'Pozrite sa na ceny', telo: `<ul class="zl">${zle.map((q) => `<li><b>${h(q.p.n)}</b><span>${h([q.p.c, q.p.l].filter(Boolean).join(', v lete ') || 'bez ceny')}</span><small>${h(q.u.text)}</small></li>`).join('')}</ul>`, dole: '<button type="button" class="tl" data-aj>Uložiť aj tak</button><button type="button" class="tl tl-p" data-naspat>Opraviť</button>' });
     d.addEventListener('click', async (e) => { if (e.target.closest('[data-aj]')) { await zavri(); hotovo(); } if (e.target.closest('[data-naspat]')) { await zavri(); sk = zle[0].i; kresli(); const r = $$('.po', c)[zle[0].j]; r.scrollIntoView({ block: 'center' }); $('[aria-invalid=true]', r)?.focus({ preventScroll: true }); } });
@@ -196,7 +209,8 @@ ${minule.length ? `<section class="vi-m" aria-labelledby="vi-mn"><h2 id="vi-mn">
     const A = $('#v-a', d), B = $('#v-b', d), M = $('#v-n', d), chyba = (t, q) => { const c = $('.chyba', d); c.textContent = t; c.hidden = false; q.focus(); }, dni = () => { $('[data-dni]', d).textContent = A.value ? (B.value && B.value !== A.value ? `${DEN(A.value)} až ${DEN(B.value)}` : DEN(A.value)) : 'Keď vyberiete piatok, nedeľa sa doplní sama.'; }; dni(); if (i < 0 && !TEL.matches) A.focus();
     A.addEventListener('change', () => { if (A.value && (!B.value || B.value < A.value)) { const q = new Date(A.value + 'T12:00'); q.setDate(q.getDate() + ({ 5: 2, 6: 1 }[q.getDay()] || 0)); B.value = `${q.getFullYear()}-${dva(q.getMonth() + 1)}-${dva(q.getDate())}`; } dni(); }); B.addEventListener('change', dni);
     $('form', d).addEventListener('submit', async (e) => {
-      e.preventDefault(); const n = M.value.trim().replace(/\s*\n\s*/g, ' '), q = (t) => [+t.slice(8), +t.slice(5, 7)]; if (!A.value) return chyba('Vyberte, kedy sa víkend začína.', A); if (B.value && B.value < A.value) return chyba('Koniec je skôr ako začiatok, opravte dátum.', B); if (!n) return chyba('Chýba názov, napríklad Tatarákový víkend.', M);
+      e.preventDefault(); const n = M.value.trim().replace(/\s*\n\s*/g, ' '), q = (t) => [+t.slice(8), +t.slice(5, 7)]; if (!A.value) return chyba('Vyberte, kedy sa víkend začína.', A); const rA = +A.value.slice(0, 4), rB = +B.value.slice(0, 4);
+      if (rA !== rok || (B.value && rB !== rok && !(rB === rok + 1 && A.value.slice(5, 7) === '12'))) return chyba(rA === rok + 1 ? `Toto je program na rok ${rok}. Víkendy na rok ${rok + 1} pridáte, keď dole pod zoznamom začnete rok ${rok + 1}.` : `Toto je program na rok ${rok}, opravte rok v dátume.`, rA !== rok ? A : B); if (B.value && B.value < A.value) return chyba('Koniec je skôr ako začiatok, opravte dátum.', B); if (!n) return chyba('Chýba názov, napríklad Tatarákový víkend.', M);
       const v = [zloz(q(A.value), q(B.value || A.value)), n], Z = P.akcie.slice(); if (i < 0) Z.push(v); else Z[i] = v; await zavri(); return uloz({ akcie: zoradit(Z) }, i < 0 ? 'Víkend je pridaný na web.' : 'Víkend je upravený aj na webe.', i < 0 ? '[data-pridaj]' : `[data-i="${i}"]`);
     });
     $('[data-prec]', d)?.addEventListener('click', async () => { await zavri(); uloz({ akcie: P.akcie.filter((_, j) => j !== i) }, 'Víkend je odstránený z webu.'); });

@@ -8,7 +8,7 @@
    Nepovinné pre stránku s vlastným panelom miesta (kalendár v aplikácii Recepcia):
      api.card === false          karta miesta sa v prehliadke neukazuje
      units(): color, alpha, ring vlastná farba výplne a obrysu miesta (ring === false = bez obrysu)
-     api.layout(id) / api.saveLayout(id, d)   zostavu vecí na parcele drží stránka (pri rezervácii), nie úložisko prehliadača
+     api.layout(id) / api.saveLayout(id, d, zmenene)   zostavu vecí na parcele drží stránka (pri rezervácii), nie úložisko prehliadača; zmenene = v tejto izbe sa už niečo zmenilo
      api.catalogBase, api.roomText            cesta ku katalógu vecí a texty izby parcely; api.labels === false = bez čísel parciel (obrázky na web)
      api.legend = [[text, farba, svetlá?]]    vlastná legenda stavov namiesto „Voľná, Obsadená, Váš výber“
      api.lodge === true          aj CAMP.lodges (chatka, ubytovňa: obrys budovy) sú jednotky, vyberú sa ťuknutím na budovu; bez neho ich prehliadka vynechá (Recepcia)
@@ -277,7 +277,7 @@ function mount(host, api) {
   catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.visible = false; catcher.raycast = () => {}; scene.add(catcher);
   let dayH = null;                         // zvolená hodina v zábere (null = záber, ako bol vyrenderovaný)
   function waterX() { const x = [...(CAMP.water || []), ...(CAMP.lakes || [])].flatMap((w) => w.pts.map((q) => (q[0] - CAMP.origin[0]) / S)); return x.length ? new THREE.Vector2(Math.min(...x) - 6, Math.max(...x) + 6) : null; }
-  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W), must: UNITS.filter((u) => !u.lodge).flatMap((u) => u.pts), way: Array.isArray(api.way) ? api.way : null }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
+  if (PHM) { try { PH = createPhotos({ renderer, camera, man: PHM, free: photoFree, water: waterX(), cut, crop: (CAMP.vyrez || CAMP.boundary).map(W), must: UNITS.filter((u) => !u.lodge).flatMap((u) => u.pts), way: Array.isArray(api.way) ? api.way : null, topPad: api.clearCtl ? 10 : 34 }); scene.add(PH.mesh); const fly0 = PH.toPlace; PH.toPlace = (...a) => { phBusy++; return fly0(...a).finally(() => { phBusy--; }); }; } catch (e) { console.error(e); PH = null; } }
   if (PH && PH.hours.length) catcher.material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, PH.sunUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDayP;').replace('#include <project_vertex>', '#include <project_vertex>\nvDayP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -1190,7 +1190,10 @@ function mount(host, api) {
       const cov = NOCARD && typeof api.cover === 'function' ? api.cover() : null; if (cov && cov.width > w * 0.6 && cov.top - sr.top < y1) { y1 = cov.top - sr.top; under = true; }
       if (!solo && hint.offsetParent) { const q = rel(hint); if (q.t > (y0 + y1) / 2) y1 = Math.min(y1, q.t); }
     }
-    return { x0: x0 + 8, y0: y0 + 8, x1: Math.max(x0 + 80, x1 - 8), y1: Math.max(y0 + 80, y1 - 8), under };   // under: spodok plátna kryje list stránky
+    /* api.clearCtl (Recepcia): celý kemp sa zmestí vedľa stĺpca tlačidiel, nie pod neho; pri obrázku miesta sa plocha nemení */
+    let clear = null;
+    if (api.clearCtl && mode !== 'room') { let l = w; host.querySelectorAll('.c3-ctl .c3-stack').forEach((el) => { if (!el.offsetParent) return; const q = rel(el); if (q.t < h) l = Math.min(l, q.l); });   /* na telefóne sú tlačidlá v pásiku pod plátnom */ if (l < w && l > w * 0.5) clear = { x0, y0, x1: l, y1 }; }
+    return { x0: x0 + 8, y0: y0 + 8, x1: Math.max(x0 + 80, x1 - 8), y1: Math.max(y0 + 80, y1 - 8), under, clear };   // under: spodok plátna kryje list stránky
   }
   function pause() { running = false; cancelAnimationFrame(raf); walk.keys = {}; }
   setHint();

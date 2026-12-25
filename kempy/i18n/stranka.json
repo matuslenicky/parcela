@@ -6,7 +6,7 @@
   "Cena platí pre jednu osobu s jednomiestnym stanom, aj s bicyklom alebo motorkou.": ["The price is for one person with a one-person tent, also with a bicycle or motorbike.", "Der Preis gilt für eine Person mit Einpersonenzelt, auch mit Fahrrad oder Motorrad.", "Cena dotyczy jednej osoby z namiotem jednoosobowym, także z rowerem lub motocyklem.", "Cena platí pro jednu osobu s jednomístným stanem, i s kolem nebo motorkou."],
   "Príchod a odchod": ["Arrival and departure", "An- und Abreise", "Przyjazd i wyjazd", "Příjezd a odjezd"],
   "príchod {a} – {b}, odchod do {c}": ["check-in {a} – {b}, check-out by {c}", "Anreise {a} – {b} Uhr, Abreise bis {c} Uhr", "przyjazd {a} – {b}, wyjazd do {c}", "příjezd {a} – {b}, odjezd do {c}"],
-  "Mimo sezóny je kemp zatvorený. V roku {r} bol otvorený od {a} do {b}, termíny ďalšej sezóny kemp ešte potvrdí.": ["The campsite is closed out of season. In {r} it was open from {a} to {b}; it has yet to confirm the dates for next season.", "Außerhalb der Saison ist der Platz geschlossen. {r} war er vom {a} bis {b} geöffnet, die Termine der nächsten Saison muss der Platz noch bestätigen.", "Poza sezonem kemping jest nieczynny. W {r} roku był otwarty od {a} do {b}, terminy następnego sezonu kemping dopiero potwierdzi.", "Mimo sezónu je kemp zavřený. V roce {r} byl otevřený od {a} do {b}, termíny další sezóny kemp teprve potvrdí."],
+  "Mimo sezóny je kemp zatvorený. V roku {r} bol otvorený od {a} do {b}, termíny ďalšej sezóny kemp ešte potvrdí.": ["The campsite is closed out of season. In {r} it was open from {a} to {b}; it has yet to confirm the dates for next season.", "Außerhalb der Saison ist der Campingplatz geschlossen. {r} war er vom {a} bis {b} geöffnet, die Termine der nächsten Saison muss er noch bestätigen.", "Poza sezonem kemping jest nieczynny. W {r} roku był otwarty od {a} do {b}, terminy następnego sezonu kemping dopiero potwierdzi.", "Mimo sezónu je kemp zavřený. V roce {r} byl otevřený od {a} do {b}, termíny další sezóny kemp teprve potvrdí."],
   "Dobré vedieť": ["Good to know", "Gut zu wissen", "Warto wiedzieć", "Dobré vědět"],
   "Bezplatné storno": ["Free cancellation", "Kostenlose Stornierung", "Bezpłatne anulowanie", "Bezplatné storno"],
   "najneskôr {d}": ["by {d}", "bis {d}", "najpóźniej {d}", "nejpozději {d}"],
@@ -22,7 +22,7 @@
   "Každá žiadosť príde do aplikácie Recepcia": ["Every request lands in the reception app", "Jede Anfrage landet in der Rezeptions‑App", "Każda prośba trafia do aplikacji recepcji", "Každá žádost přijde do aplikace Recepce"],
   "Dopyty zoradené a označené, kalendár obsadenosti, platby a odpoveď hosťovi zo šablóny na dve ťuknutia.": ["Enquiries sorted and labelled, an occupancy calendar, payments and a templated reply to the guest in two taps.", "Anfragen sortiert und markiert, Belegungskalender, Zahlungen und eine Antwort an den Gast aus der Vorlage mit zwei Tipps.", "Zapytania posortowane i oznaczone, kalendarz obłożenia, płatności i odpowiedź dla gościa z szablonu w dwóch dotknięciach.", "Poptávky seřazené a označené, kalendář obsazenosti, platby a odpověď hostovi ze šablony na dvě klepnutí."],
   "Otvoriť Recepciu": ["Open the reception app", "Rezeptions‑App öffnen", "Otwórz aplikację recepcji", "Otevřít Recepci"],
-  "Takto môže vyzerať rezervácia vo vašom kempe": ["This is what booking at your campsite could look like", "So könnte die Buchung auf Ihrem Platz aussehen", "Tak może wyglądać rezerwacja w Twoim kempingu", "Takto může vypadat rezervace ve vašem kempu"],
+  "Takto môže vyzerať rezervácia vo vašom kempe": ["This is what booking at your campsite could look like", "So könnte die Buchung auf Ihrem Campingplatz aussehen", "Tak może wyglądać rezerwacja w Twoim kempingu", "Takto může vypadat rezervace ve vašem kempu"],
   "3D model areálu, výber miesta a žiadosti, ktoré vám chodia zoradené a označené.": ["A 3D model of the site, choosing a place and requests that arrive sorted and labelled.", "3D-Modell des Geländes, Platzwahl und Anfragen, die sortiert und markiert ankommen.", "Model 3D terenu, wybór miejsca i prośby, które przychodzą posortowane i oznaczone.", "3D model areálu, výběr místa a žádosti, které vám chodí seřazené a označené."],
   "Pozrieť ponuku": ["See the offer", "Angebot ansehen", "Zobacz ofertę", "Prohlédnout nabídku"],
 
@@ -30,8 +30,8 @@
   "Pre majiteľa": ["For the owner", "Für den Betreiber", "Dla właściciela", "Pro majitele"],
   "Ako to funguje": ["How it works", "So funktioniert’s", "Jak to działa", "Jak to funguje"],
   "Jazyk": ["Language", "Sprache", "Język", "Jazyk"],
-  "3D plán kempu": ["3D campsite plan", "3D-Plan des Platzes", "Plan 3D kempingu", "3D plán kempu"],
-  "Načítavam 3D kemp…": ["Loading the 3D campsite…", "3D-Platz wird geladen…", "Ładuję kemping 3D…", "Načítám 3D kemp…"],
+  "3D plán kempu": ["3D campsite plan", "3D-Plan des Campingplatzes", "Plan 3D kempingu", "3D plán kempu"],
+  "Načítavam 3D kemp…": ["Loading the 3D campsite…", "3D-Ansicht wird geladen…", "Ładuję kemping 3D…", "Načítám 3D kemp…"],
   "Rezervácia": ["Booking", "Buchung", "Rezerwacja", "Rezervace"],
   "Panel rezervácie: zbaliť alebo rozbaliť": ["Booking panel: collapse or expand", "Buchungsfeld: ein- oder ausklappen", "Panel rezerwacji: zwiń lub rozwiń", "Panel rezervace: sbalit nebo rozbalit"],
   "Zavrieť": ["Close", "Schließen", "Zamknij", "Zavřít"],
@@ -105,7 +105,7 @@
   "Plochy bez čísla": ["Unnumbered areas", "Flächen ohne Nummer", "Pola bez numeru", "Plochy bez čísla"],
   "asi {n} m²": ["approx. {n} m²", "ca. {n} m²", "ok. {n} m²", "asi {n} m²"],
   "elektrina": ["electricity", "Strom", "prąd", "elektřina"],
-  "Potvrdí kemp": ["Campsite confirms", "Bestätigt der Platz", "Potwierdzi kemping", "Potvrdí kemp"],
+  "Potvrdí kemp": ["Campsite confirms", "Auf Anfrage", "Potwierdzi kemping", "Potvrdí kemp"],
   "{a} z {b}": ["{a} of {b}", "{a} von {b}", "{a} z {b}", "{a} z {b}"],
   "osoby": ["people", "Personen", "osoby", "osoby"],
 
@@ -130,7 +130,7 @@
   "Parcela {o} je vo vašom termíne voľná.": ["Pitch {o} is free on your dates.", "Stellplatz {o} ist zu Ihrem Termin frei.", "Parcela {o} jest w Twoim terminie wolna.", "Parcela {o} je ve vašem termínu volná."],
   "Pre {co} je táto veľkosť malá, vyberte si väčšiu parcelu": ["This size is too small for {co}, please choose a bigger pitch", "Für {co} ist diese Größe zu klein, wählen Sie einen größeren Stellplatz", "Dla {co} ta wielkość jest za mała, wybierz większą parcelę", "Pro {co} je tato velikost malá, vyberte si větší parcelu"],
   "Zmestí sa, len manipulácia je tu ťažšia.": ["It fits, but manoeuvring here is harder.", "Passt, nur das Rangieren ist hier schwieriger.", "Zmieścisz się, ale manewrowanie jest tu trudniejsze.", "Vejde se, jen manévrování je tu náročnější."],
-  "Pre {co} sa hodí, stačila by však aj menšia parcela {k}.": ["Suits {co}, though a smaller {k} pitch would do too.", "Passt für {co}, es würde aber auch ein kleinerer Stellplatz {k} reichen.", "Pasuje dla {co}, ale wystarczy też mniejsza parcela {k}.", "Pro {co} se hodí, stačila by však i menší parcela {k}."],
+  "Pre {co} sa hodí, stačila by však aj menšia parcela {k}.": ["Suits {co}, though a smaller {k} pitch would do too.", "Passt für {co}, es würde aber auch ein kleinerer Stellplatz {k} reichen.", "Nadaje się dla {co}, ale wystarczy też mniejsza parcela {k}.", "Pro {co} se hodí, stačila by však i menší parcela {k}."],
   "Odporúčaná pre {co}.": ["Recommended for {co}.", "Empfohlen für {co}.", "Polecana dla {co}.", "Doporučená pro {co}."],
 
   "Chatka": ["Cabin", "Hütte", "Domek", "Chatka"],
@@ -161,7 +161,7 @@
   "Izby: {r}.": ["Rooms: {r}.", "Zimmer: {r}.", "Pokoje: {r}.", "Pokoje: {r}."],
   "Lôžko na 1 noc {a}, od 2 nocí {b} za noc.": ["A bed for 1 night {a}, from 2 nights {b} per night.", "Bett für 1 Nacht {a}, ab 2 Nächten {b} pro Nacht.", "Łóżko na 1 noc {a}, od 2 nocy {b} za noc.", "Lůžko na 1 noc {a}, od 2 nocí {b} za noc."],
   "Táto plocha je len pre {co}. Vyberte si inú plochu alebo parcelu.": ["This area is only for {co}. Choose another area or a pitch.", "Diese Fläche ist nur für {co}. Wählen Sie eine andere Fläche oder einen Stellplatz.", "To pole jest tylko dla {co}. Wybierz inne pole lub parcelę.", "Tato plocha je jen pro {co}. Vyberte si jinou plochu nebo parcelu."],
-  "Dostupnosť potvrdí kemp": ["The campsite will confirm availability", "Die Verfügbarkeit bestätigt der Platz", "Dostępność potwierdzi kemping", "Dostupnost potvrdí kemp"],
+  "Dostupnosť potvrdí kemp": ["The campsite will confirm availability", "Die Verfügbarkeit bestätigt der Campingplatz", "Dostępność potwierdzi kemping", "Dostupnost potvrdí kemp"],
   "Miesta na ploche nie sú očíslované. Kde budete stáť, vám ukáže recepcia pri príchode.": ["Places in this area aren’t numbered. Reception will show you where to stay when you arrive.", "Die Plätze auf der Fläche sind nicht nummeriert. Wo Sie stehen, zeigt Ihnen die Rezeption bei der Ankunft.", "Miejsca na polu nie są numerowane. Gdzie staniesz, pokaże recepcja po przyjeździe.", "Místa na ploše nejsou očíslovaná. Kde budete stát, vám ukáže recepce při příjezdu."],
 
   "S čím prídete (z 3D)": ["What you’re bringing (from 3D)", "Womit Sie kommen (aus 3D)", "Z czym przyjeżdżasz (z 3D)", "S čím přijedete (ze 3D)"],
@@ -170,7 +170,7 @@
   "Zariadiť parcelu v 3D": ["Set up the pitch in 3D", "Stellplatz in 3D einrichten", "Urządź parcelę w 3D", "Zařídit parcelu ve 3D"],
   "Nová rezervácia": ["New booking", "Neue Buchung", "Nowa rezerwacja", "Nová rezervace"],
   "Vybrať iné miesto": ["Choose another place", "Anderen Platz wählen", "Wybierz inne miejsce", "Vybrat jiné místo"],
-  "Opýtať sa kempu": ["Ask the campsite", "Beim Platz anfragen", "Zapytaj kemping", "Zeptat se kempu"],
+  "Opýtať sa kempu": ["Ask the campsite", "Verfügbarkeit anfragen", "Zapytaj kemping", "Zeptat se kempu"],
   "Rezervovať": ["Book", "Buchen", "Zarezerwuj", "Rezervovat"],
 
   "Otázka na voľné miesto": ["Ask about a free place", "Anfrage nach freiem Platz", "Zapytanie o wolne miejsce", "Dotaz na volné místo"],
@@ -188,8 +188,8 @@
   "Zaplatím pri príchode": ["I’ll pay on arrival", "Ich zahle bei Ankunft", "Zapłacę przy przyjeździe", "Zaplatím při příjezdu"],
   "Potrebujem faktúru": ["I need an invoice", "Ich brauche eine Rechnung", "Potrzebuję faktury", "Potřebuji fakturu"],
   "Napríklad na príspevok na rekreáciu. Faktúra sa platí v hotovosti na recepcii.": ["For example for your employer. The invoice is paid in cash at reception.", "Zum Beispiel für Ihren Arbeitgeber. Die Rechnung wird bar an der Rezeption bezahlt.", "Na przykład dla pracodawcy. Fakturę opłaca się gotówką w recepcji.", "Například pro příspěvek na rekreaci od zaměstnavatele. Faktura se platí v hotovosti na recepci."],
-  "Poznámka pre kemp": ["Note for the campsite", "Nachricht an den Platz", "Uwagi dla kempingu", "Poznámka pro kemp"],
-  "Teraz nič neplatíte. Kemp žiadosť potvrdí e-mailom.": ["You don’t pay anything now. The campsite will confirm your request by email.", "Sie zahlen jetzt nichts. Der Platz bestätigt Ihre Anfrage per E-Mail.", "Teraz nic nie płacisz. Kemping potwierdzi prośbę e-mailem.", "Teď nic neplatíte. Kemp žádost potvrdí e-mailem."],
+  "Poznámka pre kemp": ["Note for the campsite", "Nachricht an den Campingplatz", "Uwagi dla kempingu", "Poznámka pro kemp"],
+  "Teraz nič neplatíte. Kemp žiadosť potvrdí e-mailom.": ["You don’t pay anything now. The campsite will confirm your request by email.", "Sie zahlen jetzt nichts. Der Campingplatz bestätigt Ihre Anfrage per E-Mail.", "Teraz nic nie płacisz. Kemping potwierdzi prośbę e-mailem.", "Teď nic neplatíte. Kemp žádost potvrdí e-mailem."],
   "Odoslať otázku": ["Send question", "Frage senden", "Wyślij pytanie", "Odeslat dotaz"],
   "Odoslať žiadosť": ["Send request", "Anfrage senden", "Wyślij prośbę", "Odeslat žádost"],
   "Napíšte meno a priezvisko.": ["Please enter your full name.", "Bitte geben Sie Vor- und Nachnamen ein.", "Wpisz imię i nazwisko.", "Napište jméno a příjmení."],
@@ -198,9 +198,9 @@
 
   "Otázka je odoslaná": ["Your question has been sent", "Ihre Frage ist gesendet", "Pytanie zostało wysłane", "Dotaz je odeslán"],
   "Žiadosť je odoslaná": ["Your request has been sent", "Ihre Anfrage ist gesendet", "Prośba została wysłana", "Žádost je odeslána"],
-  "V ostrej verzii by vám kemp odpísal na adresu {m}, či sa na plochu zmestíte.": ["In the live version the campsite would reply to {m} whether you fit in the area.", "In der echten Version würde Ihnen der Platz an {m} antworten, ob Sie auf die Fläche passen.", "W wersji docelowej kemping odpisałby na adres {m}, czy zmieścisz się na polu.", "V ostré verzi by vám kemp odpověděl na adresu {m}, zda se na plochu vejdete."],
-  "V ostrej verzii by kemp žiadosť potvrdil e-mailom na adresu {m}.": ["In the live version the campsite would confirm the request by email to {m}.", "In der echten Version würde der Platz die Anfrage per E-Mail an {m} bestätigen.", "W wersji docelowej kemping potwierdziłby prośbę e-mailem na adres {m}.", "V ostré verzi by kemp žádost potvrdil e-mailem na adresu {m}."],
-  "Toto je ukážka: kempu sa nič neposlalo, žiadosť ostala len vo vašom prehliadači.": ["This is a demo: nothing was sent to the campsite, the request stayed only in your browser.", "Dies ist eine Demo: An den Platz wurde nichts gesendet, die Anfrage blieb nur in Ihrem Browser.", "To jest demo: do kempingu nic nie wysłano, prośba została tylko w Twojej przeglądarce.", "Toto je ukázka: kempu se nic neodeslalo, žádost zůstala jen ve vašem prohlížeči."],
+  "V ostrej verzii by vám kemp odpísal na adresu {m}, či sa na plochu zmestíte.": ["In the live version the campsite would reply to {m} whether you fit in the area.", "In der echten Version würde Ihnen der Campingplatz an {m} antworten, ob Sie auf die Fläche passen.", "W wersji docelowej kemping odpisałby na adres {m}, czy zmieścisz się na polu.", "V ostré verzi by vám kemp odpověděl na adresu {m}, zda se na plochu vejdete."],
+  "V ostrej verzii by kemp žiadosť potvrdil e-mailom na adresu {m}.": ["In the live version the campsite would confirm the request by email to {m}.", "In der echten Version würde der Campingplatz die Anfrage per E-Mail an {m} bestätigen.", "W wersji docelowej kemping potwierdziłby prośbę e-mailem na adres {m}.", "V ostré verzi by kemp žádost potvrdil e-mailem na adresu {m}."],
+  "Toto je ukážka: kempu sa nič neposlalo, žiadosť ostala len vo vašom prehliadači.": ["This is a demo: nothing was sent to the campsite, the request stayed only in your browser.", "Dies ist eine Demo: An den Campingplatz wurde nichts gesendet, die Anfrage blieb nur in Ihrem Browser.", "To jest demo: do kempingu nic nie wysłano, prośba została tylko w Twojej przeglądarce.", "Toto je ukázka: kempu se nic neodeslalo, žádost zůstala jen ve vašem prohlížeči."],
   "Pozrieť ju v aplikácii Recepcia": ["See it in the reception app", "In der Rezeptions‑App ansehen", "Zobacz ją w aplikacji recepcji", "Zobrazit ji v aplikaci Recepce"],
 
   "Termín {t}, {n}. Zmeniť termín": ["Dates {t}, {n}. Change dates", "Termin {t}, {n}. Termin ändern", "Termin {t}, {n}. Zmień termin", "Termín {t}, {n}. Změnit termín"],
@@ -212,6 +212,6 @@
   "3D plán sa v tomto prehliadači nedá zobraziť. Miesto si vyberte v paneli.": ["The 3D plan can’t be shown in this browser. Choose your place in the panel.", "Der 3D-Plan kann in diesem Browser nicht angezeigt werden. Wählen Sie Ihren Platz im Panel.", "Plan 3D nie wyświetla się w tej przeglądarce. Wybierz miejsce w panelu.", "3D plán nelze v tomto prohlížeči zobrazit. Místo si vyberte v panelu."],
   "Bez registrácie": ["No sign-up", "Ohne Registrierung", "Bez rejestracji", "Bez registrace"],
   "Miesto§súhrn": ["Place", "Platz", "Miejsce", "Místo"],
-  "Ukážka návrhu pre {name} od Kempnote. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.": ["Design demo for {name} by Kempnote. This is not the campsite’s official website: occupancy is made up and requests are not sent to the campsite.", "Entwurfsdemo für {name} von Kempnote. Dies ist nicht die offizielle Website des Platzes: Die Belegung ist erfunden und Anfragen werden nicht an den Platz gesendet.", "Demo projektu dla {name} od Kempnote. To nie jest oficjalna strona kempingu: obłożenie jest zmyślone, a prośba nie trafia do kempingu.", "Ukázka návrhu pro {name} od Kempnote. Nejde o oficiální web kempu: obsazenost je smyšlená a žádost se kempu neodesílá."],
+  "Ukážka návrhu pre {name} od Kempnote. Nie je to oficiálna stránka kempu: obsadenosť je vymyslená a žiadosť sa kempu neodosiela.": ["Design demo for {name} by Kempnote. This is not the campsite’s official website: occupancy is made up and requests are not sent to the campsite.", "Entwurfsdemo für {name} von Kempnote. Dies ist nicht die offizielle Website des Campingplatzes: Die Belegung ist erfunden und Anfragen werden nicht an ihn gesendet.", "Demo projektu dla {name} od Kempnote. To nie jest oficjalna strona kempingu: obłożenie jest zmyślone, a prośba nie trafia do kempingu.", "Ukázka návrhu pro {name} od Kempnote. Nejde o oficiální web kempu: obsazenost je smyšlená a žádost se kempu neodesílá."],
   "3D model areálu {name}: farebné parcely podľa veľkosti, cesty, budovy a stromy": ["3D model of {name}: pitches coloured by size, roads, buildings and trees", "3D-Modell von {name}: Stellplätze farbig nach Größe, Wege, Gebäude und Bäume", "Model 3D terenu {name}: parcele w kolorach według wielkości, drogi, budynki i drzewa", "3D model areálu {name}: barevné parcely podle velikosti, cesty, budovy a stromy"]
 }
