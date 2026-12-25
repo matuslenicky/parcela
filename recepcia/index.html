@@ -1682,11 +1682,11 @@ function go(v, id, replace) {
 }
 /* počítač: adresa drží práve ukázaný dopyt (po schválení sa ukáže ďalší), aby obnovenie stránky neotvorilo iného hosťa */
 function syncHash() {
-  if (ui.view !== 'dopyty' || PHONE.matches || (history.state && history.state.sheet)) return;
+  if (ui.view !== 'dopyty' || PHONE.matches || inSheet()) return;
   const h = '#dopyty' + (ui.sel ? '/' + ui.sel : ''); if (h !== location.hash) history.replaceState(history.state, '', h);
   ui.hash = location.hash;
 }
-window.addEventListener('popstate', () => { backing = false; if (c3full && view3d && !(history.state && history.state.room)) view3d.leaveRoom(false); if (sheet.open && !(history.state && history.state.sheet)) { closeSheet(true); syncHash(); if (location.hash === ui.hash) return; }   // zavrel sa len panel: obsah pod ním ostáva, ako bol
+window.addEventListener('popstate', () => { backing = false; if (c3full && view3d && !(history.state && history.state.room)) view3d.leaveRoom(false); if (sheet.open && !inSheet()) { closeSheet(true); syncHash(); if (location.hash === ui.hash) return; }   // zavrel sa len panel: obsah pod ním ostáva, ako bol
   parseHash(); render(true); });
 
 /* segmentový prepínač s palcom */
@@ -1758,14 +1758,17 @@ const groupOf = r => r.status === 'caka' ? 'caka' : r.status === 'zamietnute' ? 
 const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const telKey = s => String(s || '').replace(/\D/g, '').replace(/^00/, '').replace(/^42[01]|^0/, '');
 function listOf() {
-  const q = fold(ui.q.trim()), num = /^[+\d\s/()-]{3,}$/.test(q) ? telKey(q) : '', week = addDays(TODAY, 7);
+  const q = fold(ui.q).replace(/\s+/g, ' ').trim().replace(/\b(xl|l|m) (\d{1,2})\b/, '$1$2'), words = q.split(' '), one = /\d/.test(q) && UNIT[q.toUpperCase()] ? q.toUpperCase() : '', md = q.match(/^(\d{1,2})\. ?(\d{1,2})\.?$/), num = /^[+\d\s/()-]{3,}$/.test(q) ? telKey(q) : '', week = addDays(TODAY, 7);
   return DB.res.filter(r => {
     if (ui.filter === 'caka' && r.status !== 'caka') return false;
     if (ui.filter === 'nezaplatene' && !(r.status === 'schvalene' && !r.paid && r.from < week)) return false;
     if (ui.filter === 'faktura' && !cashInvoice(r) && !needInv(r)) return false;
     if (ui.filter === 'zamietnute' ? r.status !== 'zamietnute' : ui.filter !== 'vsetky' && r.status === 'zamietnute') return false;
     if (ui.filter === 'vsetky' && !q && (r.status === 'zamietnute' || (r.status === 'schvalene' && r.to <= TODAY))) return false;   // zrušené a odídení hostia nezavadzajú, hľadanie ich nájde
-    return !q || fold(r.name + ' ' + unitTxt(r.unit) + ' ' + r.email + ' ' + r.id).indexOf(q) > -1 || (!!num && telKey(r.phone).indexOf(num) > -1);
+    if (one) return r.unit === one;   // „M1“ je jedna parcela, nie aj M10 až M19
+    if (md) return +r.from.slice(5, 7) === +md[2] && +r.from.slice(8) === +md[1];   // „16. 7.“ sú príchody v ten deň
+    const hay = fold(r.name + ' ' + unitTxt(r.unit) + ' ' + r.email + ' ' + r.id);
+    return !q || words.every(w => hay.indexOf(w) > -1) || (!!num && telKey(r.phone).indexOf(num) > -1);
   }).sort((a, b) => G_ORD.indexOf(groupOf(a)) - G_ORD.indexOf(groupOf(b)) || (a.status === 'caka' ? byWait(a, b) : groupOf(a) === 'odisli' || a.status === 'zamietnute' ? (a.from > b.from ? -1 : 1) : a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
 }
 function vDopyty() {
@@ -2339,10 +2342,14 @@ sS.onUpdate = x => {
   sheet.style.transform = RM() ? '' : PHONE.matches ? 'translateY(' + (v * 100).toFixed(2) + '%)' : 'translateX(' + (v * 100).toFixed(2) + '%)';
   sheet.style.opacity = RM() ? String(Math.max(0, 1 - x)) : '';
 };
+let sheetId = 0;
+function inSheet() { return !!history.state && !!history.state.sheet && history.state.sheet === sheetId; }   // krok v histórii patrí práve otvorenému panelu, nie panelu spred obnovenia stránky
 function openSheet(html, from) {
+  sheetIn.style.pointerEvents = '';
   opener = from || document.activeElement; openKey = dataKey(opener);
   sheetIn.innerHTML = html; nbs(sheetIn); sheetIn.scrollTop = 0;
-  if (!sheet.open) { sheet.showModal(); history.pushState({ sheet: true }, ''); if (!sS.moving()) sS.set(1); }
+  if (!sheet.open) { sheet.showModal(); if (!sS.moving()) sS.set(1); }
+  if (!inSheet()) { sheetId = Date.now(); history.pushState({ sheet: sheetId }, ''); }   // aj panel otvorený počas zatvárania predošlého má vlastný krok
   sS.to(0, { response: 0.34, damping: 1 });
   dressSegs(sheetIn);
   const f = $('[data-focus]', sheetIn) || $('h2', sheetIn); if (f) f.focus({ preventScroll: true });
@@ -2350,7 +2357,8 @@ function openSheet(html, from) {
 function closeSheet(fromPop, v) {
   if (!sheet.open) return;
   shutF = null;
-  if (!fromPop && history.state && history.state.sheet) { if (!backing) { backing = true; history.back(); } return; }   // zatvorí sa v popstate, Späť aj krížik idú jednou cestou
+  sheetIn.style.pointerEvents = 'none';   // druhý klik do zatvárajúceho sa panela už nič neurobí
+  if (!fromPop && inSheet()) { if (!backing) { backing = true; history.back(); } return; }   // zatvorí sa v popstate, Späť aj krížik idú jednou cestou
   sS.to(1, { velocity: v || 0, response: 0.3, damping: 1, onRest: () => { sheet.close(); sheetIn.innerHTML = ''; focusBack(); } });
 }
 /* po zavretí panela sa fokus vráti na tlačidlo, z ktorého sa otvoril; keď po uložení zmizlo, na meno hosťa alebo prvý riadok */
@@ -2403,7 +2411,7 @@ function compose(r, kind, from, unit, adv) {   // unit a adv: ponuka z posudku m
   h += '<div class="field"' + (sms ? ' hidden' : '') + '><label for="cSub">Predmet</label><input id="cSub"><span class="sk-sub" id="cSubSk" lang="sk" hidden></span></div><div class="field"><label for="cBody">' + (sms ? 'Text pre hosťa (SMS alebo telefón)' : 'Text e-mailu') + '</label><textarea id="cBody" rows="13"></textarea><span class="hint" id="cHint"></span>' + (sms ? '<button class="btn btn-soft btn-sm" type="button" id="cCopy" style="justify-self:start">Kopírovať text</button>' : '') + '</div>';
   h += '<div class="sk-tr" id="cSk" hidden><p class="sk-lab" id="cSkLab"></p><pre class="sk-text" id="cSkText" lang="sk"></pre></div>';
   h += '<p class="hint">' + (sms ? 'Text sa uloží k rezervácii, hosťovi ho pošlete sami.' : 'V ukážke sa nič neodosiela. V ostrej verzii odíde e-mail z adresy kempu a uloží sa k rezervácii.') + '</p></div>';
-  h += '<footer class="sh-foot"><button class="btn btn-soft" type="button" data-close>Zrušiť</button><button class="btn' + (kind === 'zamietnutie' || kind === 'storno' ? ' btn-bad' : '') + '" type="submit"' + (offer && !alts.length ? ' disabled' : '') + '>' + (sms ? '' : ic('send')) + send + '</button></footer></form>';
+  h += '<footer class="sh-foot"><button class="btn btn-soft" type="button" data-close>' + (kind === 'storno' ? 'Nechať tak' : 'Zrušiť') + '</button><button class="btn' + (kind === 'zamietnutie' || kind === 'storno' ? ' btn-bad' : '') + '" type="submit"' + (offer && !alts.length ? ' disabled' : '') + '>' + (sms ? '' : ic('send')) + send + '</button></footer></form>';
   openSheet(h, from); fillCompose();
 }
 /* poznámka z posudku miesta sa prepíše, keď recepcia v odpovedi zmení jazyk alebo ponúkané miesto */
@@ -2552,6 +2560,7 @@ sheetIn.addEventListener('click', e => {
   if (open) { const c = (DB.closed || []).find(x => x.id === open.dataset.reopen); closeSheet(); if (c) changeShut(DB.closed.filter(x => x !== c), unitTxt(c.unit) + ' je znova otvorená.'); }
 });
 function saveNew(f) {
+  if (!nw) return;
   const el = f.elements, me = nw.id ? byId(nw.id) : null, name = el.name.value.trim(), from = el.from.value, to = el.to.value, okD = from && to && to > from, unit = el.unit.value;
   el.name.setAttribute('aria-invalid', String(!name)); $('#eName').hidden = !!name; $('#eDates').hidden = !!okD;
   if (!name) { el.name.focus(); return; }
@@ -2726,6 +2735,7 @@ PHONE.addEventListener('change', () => render());
 load();
 try { if (localStorage.getItem(KEY)) occT = setTimeout(writeOcc, 600); else save(); } catch (e) { /* prehliadač s vypnutým úložiskom: ukážka beží, len sa nič neuloží */ }
 nbs($('#note'));
+if (history.state && (history.state.sheet || history.state.room)) history.back();   // stránka obnovená s otvoreným panelom: jeho krok v histórii už nič nezatvára
 parseHash();
 render(true);
 placeThumb(false);
