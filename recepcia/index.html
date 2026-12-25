@@ -231,7 +231,8 @@ svg { display: block; flex: none; }
 .row[data-tpl] { grid-template-columns: minmax(0, 1fr); gap: 5px; }   /* šablóna nemá ikonu: jazyky idú pod názov, v stĺpci vedľa neho sa štyri jazyky lámali po slove */
 @media (hover: hover) { .row:not([aria-current="true"]):hover { background: var(--fill); } }
 .row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.row-top b { color: var(--ink); font-weight: 700; font-size: var(--fs-name); line-height: 1.3; letter-spacing: -.016em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-top b { color: var(--ink); font-weight: 700; font-size: var(--fs-name); line-height: 1.3; letter-spacing: -.016em; min-width: 0; }
+.row-top > b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }   /* dlhé meno sa zalomí, neodreže */
 .row-top time, .row-top span { flex: none; font-size: var(--fs-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 .row-top .at { font-size: var(--fs-key); font-weight: 700; color: var(--ink); }
 .row-mid { font-size: var(--fs-text); font-weight: 550; color: var(--ink); }

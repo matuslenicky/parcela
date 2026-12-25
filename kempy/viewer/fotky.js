@@ -37,39 +37,101 @@ function uvOf(c, p) {                  // bod v priestore -> [u, v, hĺbka] v z�
    Voda, stromy, steny a strechy dostanú len celkový tón, kríky na brehu (výška 0, zelenšie než tráva v tieni) tiež.
    Mapa je v rovine 16 cm nad trávnikom, preto sa bod posunie k slnku (uOff = vodorovný posun na meter výšky). */
 const SUN_GL = `
-uniform sampler2D uS0, uSky, uSA, uSB;
+uniform sampler2D uS0, uSky, uSA, uSB, uCol, uHgt;
+uniform vec3 uE, uR, uU, uF;
+uniform float uTan, uVmax;
 uniform float uSun, uSMix;
 uniform vec2 uWat;
 uniform vec3 uSC, uSkyT, uSunT, uAll;
 uniform vec2 uOff0, uOffA, uOffB;
+float zemH(float h) { return 1.0 - smoothstep(0.2, 0.34, h); }
+vec2 uvZeme(vec3 P) { vec3 q = P - uE; return vec2(dot(q, uR), dot(q, uU)) / (max(dot(q, uF), 0.001) * uTan) * 0.5 + 0.5; }      // kde na zábere leží bod zeme
 vec2 sunUv(vec3 p, vec2 off) { vec2 q = p.xz + off * (0.172 - clamp(p.y, 0.0, 0.17)); return vec2(q.x - uSC.x, uSC.y - q.y) / uSC.z + 0.5; }
 float sunNow(vec3 p) { return mix(textureLod(uSA, sunUv(p, uOffA), 0.0).r, textureLod(uSB, sunUv(p, uOffB), 0.0).r, uSMix); }
-vec3 daylight(vec3 col, vec3 lo, vec3 p) {
+float biele(vec3 c, vec3 lo) { return smoothstep(0.86, 0.96, c.b / max(c.g, 0.004)) * smoothstep(0.9, 0.98, c.r / max(c.g, 0.004)) * smoothstep(1.05, 1.3, c.g / max(lo.g, 0.004)); }
+vec3 daylight(vec3 col, vec3 lo, vec3 p, float gr) {          // gr = podiel zeme (0 = koruna, stena, strecha)
   if (uSun < 0.002) return col;
   vec3 x = pow(max(col, vec3(0.0)), vec3(1.32)), k = uAll;
   vec2 s = sunUv(p, vec2(0.0));
   if (p.y < 0.34 && max(abs(s.x - 0.5), abs(s.y - 0.5)) < 0.499) {
-    float nb = smoothstep(0.86, 0.96, col.b / max(col.g, 0.004)) * smoothstep(0.9, 0.98, col.r / max(col.g, 0.004)) * smoothstep(1.05, 1.3, col.g / max(lo.g, 0.004));   // biela čiara alebo dlažba v tráve: povrch podľa ostrej farby, inak by dostala prepočet trávy a sfialovela
+    vec3 cn = mix(col, textureLod(uCol, uvZeme(p), 1.6).rgb, 0.5);   // aj z okolia pár bodov, inak bol okraj dlažby zrnitý
+    float cz = 1.0 - smoothstep(1.02, 1.1, lo.g / max(lo.b, 0.004));   // asfalt aj v širšom okolí (cesta, parkovisko), nie cestička v tráve
+    float nb = biele(cn, lo);   // biela čiara alebo dlažba v tráve: povrch podľa ostrej farby, inak by dostala prepočet trávy a sfialovela
     vec3 lc = mix(lo, col, nb), xl = pow(max(lc, vec3(0.0)), vec3(1.32)), w = vec3((1.0 - smoothstep(0.87, 0.95, lc.r / max(lc.g, 0.004))) * (1.0 - smoothstep(1.0, 1.1, lc.b / max(lc.g, 0.004))), 0.0, 1.0 - smoothstep(1.08, 1.3, lc.g / max(lc.b, 0.004)));
     w.z *= 1.0 - w.x; w.y = 1.0 - w.x - w.z;                      // tráva, piesok, cesta (asfalt v tieni je modrší než zelený, nie tráva)
     float v = textureLod(uSky, s, 0.0).r, low = (1.0 - smoothstep(0.003, 0.01, p.y)) * step(uWat.x, p.x) * step(p.x, uWat.y);   // výška 0 = voda len v páse potoka: asfalt pri hoteli má miestami tiež 0 a ostával neprepočítaný
-    float g = (1.0 - smoothstep(0.2, 0.34, p.y)) * smoothstep(0.1, 0.26, v) * (1.0 - low * (1.0 - smoothstep(1.35, 1.65, col.g / max(col.b, 0.004)))) * (1.0 - low * (1.0 - smoothstep(0.62, 0.74, xl.r / max(xl.g, 0.004))));
-    vec3 S = max(v, 0.35) * (w.x * vec3(0.345, 0.430, 0.385) + w.y * vec3(0.550, 0.570, 0.585) + w.z * vec3(0.600, 0.640, 0.720));
+    float g = gr * smoothstep(0.1, 0.26, v) * (1.0 - low * (1.0 - smoothstep(1.35, 1.65, col.g / max(col.b, 0.004)))) * (1.0 - low * (1.0 - smoothstep(0.62, 0.74, xl.r / max(xl.g, 0.004))));
+    vec3 S1 = w.x * vec3(0.345, 0.430, 0.385) + w.y * vec3(0.550, 0.570, 0.585) + w.z * vec3(0.600, 0.640, 0.720), K = 1.0 - S1, S3 = max(v, 0.35) * S1, S = S3;   // S1 = podiel oblohy na otvorenom mieste, K = podiel slnka
     vec2 R = w.x * vec2(0.415, 0.503) + w.y * vec2(0.585, 0.585) + w.z * vec2(0.655, 0.640);
     float L = dot(x.rg / R, vec2(0.5)), sa = 0.5 * (S.r + S.g);
     vec2 u0 = sunUv(p, uOff0); float mb = textureLod(uS0, u0, 3.0).r;
-    float m0 = mix(textureLod(uS0, u0, 0.0).r, smoothstep(0.0, 1.0, (L - sa) / (1.0 - sa)), clamp(6.4 * mb * (1.0 - mb), 0.0, 1.0));
-    S *= mix(1.0, clamp(dot(xl.rg / R, vec2(0.5)) / max(sa, 0.01), 0.5, 1.25), 1.0 - smoothstep(0.02, 0.25, max(mb, m0)));
-    vec3 now = S * uSkyT + (1.0 - S) * uSunT * sunNow(p), q = now / max(S + (1.0 - S) * m0, vec3(0.06));
+    float m0 = mix(textureLod(uS0, u0, 0.0).r, smoothstep(0.0, 1.0, (L - sa) / (0.5 * (K.r + K.g))), clamp(6.4 * mb * (1.0 - mb), 0.0, 1.0));
+    S *= mix(1.0, clamp(dot(xl.rg / R, vec2(0.5)) / max(sa, 0.01), 0.3, 1.25), 1.0 - smoothstep(0.02, 0.25, max(mb, m0)));
+    vec3 now = S3 * uSkyT + K * uSunT * sunNow(p), q = now / max(S + K * m0, vec3(0.06));
     float top = max(1.0, 0.5 * (now.r + now.g) / max(L, 0.02));
     vec3 kk = q * min(1.0, top / max(0.5 * (q.r + q.g), 0.001));
     /* asfalt v hlbokom tieni osvetľuje len modrá obloha a po osvetlení by vyšiel bledomodrý: na slnku má svoju neutrálnu sivú (zmerané na zábere 0,65 / 0,66 / 0,65) */
     kk = mix(kk, dot((x * kk).rg, vec2(0.5)) * vec3(0.99, 1.0, 0.985) * uSunT / max(x, vec3(0.004)), w.z * (1.0 - m0) * sunNow(p));
+    /* starý tieň a pás okolo jeho hrany: bod v polotieni sa nedá prepočítať presne (mapa a záber sa kryjú na pár centimetrov), po hrane ostával žltkastý lem a vo vnútri tmavší fľak (25. 12. 2026).
+       Farba sa preto vezme z okolia (0,7 až 3,4 m), kde je jasné, či bola zem na slnku alebo v tieni; pri hrane aj drobná kresba trávy, hlbšie v tieni ostáva vlastná. Kde čisté okolie nie je
+       (škvrnitý tieň koruny), poslúži rozmazaný záber s jasom typickým pre trávu. Cestička a čiary v tráve sa nenahrádzajú. Na asfalte ostanú z bodu záberu škáry, praskliny a čiary: to, čo je tmavšie než asfalt v tieni alebo svetlejšie než asfalt na slnku. */
+    float bd = (1.0 - smoothstep(0.92, 0.985, mb)) * mix((1.0 - max(nb, biele(textureLod(uCol, uvZeme(p), 3.0).rgb, lo))) * (1.0 - w.z), 1.0, cz);
+    if (bd > 0.01) {
+      vec3 cl = xl / max(S + K * textureLod(uS0, u0, 2.4).r, vec3(0.06)), c0 = mix(cl, dot(cl, vec3(0.333)) * vec3(0.99, 1.0, 0.985), w.z), acc = c0 / max(dot(c0.rg / R, vec2(0.5)), 0.02) * now * 0.05, Y = vec3(0.3, 0.6, 0.1);
+      float aw = 0.05, best = 0.0, hf = 1.0, tr = smoothstep(0.86, 0.95, lc.r / max(lc.g, 0.004)), blizko = 1.0 - step(60.0, uE.y), hrana = smoothstep(0.015, 0.09, mb); vec2 b0 = uvZeme(p), bq = b0;
+      for (int i = 0; i < 12; i++) {                              // pevné smery: keby sa menili bod od bodu, kresba trávy by sa pokrútila
+        float u = float(i) * 1.5708 + (i < 4 ? 0.35 : i < 8 ? 1.13 : 0.7); vec3 P = p + vec3(cos(u), 0.0, sin(u)) * (i < 4 ? 0.75 : i < 8 ? 1.3 : 2.1) * mix(1.6, 1.0, hrana);
+        vec2 q2 = uvZeme(P), sq = sunUv(P, uOff0); if (min(min(q2.x, q2.y), 1.0 - max(q2.x, q2.y)) < 0.002) continue;
+        float ma = textureLod(uS0, sq, 1.5).r, mw = textureLod(uS0, sq, 3.0).r, hs = max(textureLod(uHgt, q2, 1.0).r, textureLod(uHgt, q2, 3.0).r); vec3 c2 = textureLod(uCol, q2, mix(1.0, 4.5, blizko)).rgb, x2 = pow(c2, vec3(1.32));
+        vec3 S2 = S3 * mix(1.0, clamp(dot(x2.rg / R, vec2(0.5)) / max(sa, 0.01), 0.3, 1.25), 1.0 - smoothstep(0.02, 0.25, max(mw, ma)));
+        vec3 a2 = x2 / max(S2 + K * ma, vec3(0.06)); float db = a2.b / max(a2.g, 0.004) - cl.b / max(cl.g, 0.004);   // susedia s inou farbou (biela čiara pri tráve, piesok pri ceste) sa nepočítajú
+        float ok = (1.0 - 0.995 * clamp(9.0 * mw * (1.0 - mw), 0.0, 1.0)) * zemH(uVmax * hs * hs) * (1.0 - abs(tr - smoothstep(0.86, 0.95, c2.r / max(c2.g, 0.004)))) * (1.0 - smoothstep(0.05, 0.14, mix(db, abs(db), w.z))) * (i < 4 ? 1.0 : i < 8 ? 0.7 : 0.4);
+        acc += a2 * now * ok; aw += ok; if (ok > best * 1.3 + 0.03) { best = ok; bq = q2; }   // ďalší sused len keď je zreteľne lepší, inak by sa kresba striedala bod od bodu
+      }
+      if (blizko * best > 0.02) hf = mix(1.0, clamp(pow(dot(textureLod(uCol, bq, 0.0).rgb, Y) / max(dot(textureLod(uCol, bq, 2.0).rgb, Y), 0.02), 1.32), 0.78, 1.24), min(1.0, best * 4.0));
+      hf = mix(clamp(pow(dot(col, Y) / max(dot(textureLod(uCol, b0, blizko * 2.0).rgb, Y), 0.02), 1.32), 0.78, 1.24), hf, hrana);
+      acc /= aw; vec3 oh = pow(max(cn, vec3(0.0)), vec3(1.32)) / max(S + K * mix(m0, mb, 0.5), vec3(0.06)), ah = acc / now;
+      bd *= 1.0 - cz * smoothstep(0.12, 0.26, abs(oh.b / max(oh.g, 0.004) - ah.b / max(ah.g, 0.004)));   // tráva pri obrubníku nesmie dostať farbu cesty
+      acc *= min(1.0, 0.6 * (now.r + now.g) / max(dot(acc.rg / R, vec2(0.5)), 0.02));   // najviac o pätinu svetlejšie než bežná zem v tom svetle: na svahu pri potoku mapa tieňa nesedí so záberom a breh večer žiaril nažlto
+      if (w.z > 0.01) {
+        float al = dot(acc.rg / R, vec2(0.5)) / max(0.5 * (now.r + now.g), 0.02), mr = textureLod(uS0, u0, 0.0).r, sj = 0.5 * (S.r + S.g), kj = 0.5 * (K.r + K.g);
+        float ko = pow(dot(col, Y) / max(dot(textureLod(uCol, b0, 3.0).rgb, Y), 0.02), 1.32) / 0.77;   // prasklina je tmavá aj oproti svojmu okoliu, hrana tieňa nie
+        float ck = max(clamp(ko, 0.1, 1.0), clamp(L / max(0.85 * al * (sj + kj * clamp(min(mr, mb) - 0.15, 0.0, 1.0)), 0.02), 0.1, 1.0)) * clamp(L / max(1.15 * al * (sj + kj * clamp(max(mr, mb) + 0.15, 0.0, 1.0)), 0.02), 1.0, 1.6);
+        hf = mix(hf, (1.0 + (hf - 1.0) * 0.4) * ck, w.z);
+      }
+      kk = mix(kk, acc * hf / max(x, vec3(0.004)), bd * 0.96);
+    }
     k = mix(uAll, kk, g);
   }
   return mix(col, pow(clamp(x * k, 0.0, 1.0), vec3(1.0 / 1.32)), uSun);
 }
 float loLod(float h) { return h > 60.0 ? 1.5 : 5.0; }              // prehľad kempu má na meter menej bodov než záber miesta
+`;
+/* Čo je zem a čo koruna: mapa výšok prehľadu má 3,7-krát menej bodov než jeho podrobné diely, hrany korún z nej vyšli hranaté a pri nastavení času svietil okolo stromov
+   fialový pás (25. 12. 2026, „veľmi rozpixelované“). Bod pri hrane sa preto zaradí podľa farby: z okolitých bodov mapy majú väčšiu váhu tie, ktoré majú na zábere podobnú farbu.
+   zemPri: x = podiel zeme, y = jej výška, z = výška toho, čo nad ňou stojí. loZem: farba okolia len zo zeme (listy v nej menili trávu na piesok a asfalt na fialový). */
+const EDGE_GL = `
+vec3 zemPri(vec2 uv, vec3 col, float h0) {
+  vec2 sz = vec2(textureSize(uHgt, 0)), q = uv * sz - 0.5, b = floor(q), f = q - b;
+  vec4 r = vec4(textureLod(uHgt, b / sz, 0.0).r, textureLod(uHgt, (b + vec2(2.0, 0.0)) / sz, 0.0).r, textureLod(uHgt, (b + vec2(0.0, 2.0)) / sz, 0.0).r, textureLod(uHgt, (b + 2.0) / sz, 0.0).r);
+  if (max(max(r.x, r.y), max(r.z, r.w)) < 0.072) { h0 = min(h0, 0.2); return vec3(1.0, h0, h0); }                           // v okolí len zem; osamotený bod riedkej vetvičky je tiež zem, inak v prepočte ostal tmavý krížik
+  if (min(min(r.x, r.y), min(r.z, r.w)) > 0.2) return vec3(zemH(h0), h0, h0);                                                 // v okolí len koruna
+  float a = 0.0, g = 0.0, hg = 0.0, hc = 0.0;
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+    vec2 o = vec2(float(i - 1), float(j - 1)), t = (clamp(b + o, vec2(0.0), sz - 1.0) + 0.5) / sz, d = o - f; vec3 e = col - textureLod(uCol, t, 0.0).rgb;
+    float s = textureLod(uHgt, t, 0.0).r, h = uVmax * s * s, w = exp(-dot(d, d) * 0.6) * (0.02 + exp(-dot(e, e) * 60.0)), z = zemH(h);
+    a += w; g += w * z; hg += w * z * h; hc += w * (1.0 - z) * h;
+  }
+  return vec3(smoothstep(0.2, 0.8, g / a), g > 0.0 ? hg / g : h0, a > g ? hc / (a - g) : h0);
+}
+vec3 loZem(vec2 uv, vec3 lo) {
+  vec2 sz = vec2(textureSize(uHgt, 0)); float wide = uE.y > 60.0 ? 2.0 : 14.0, cl = uE.y > 60.0 ? 0.7 : 3.0, sw = 0.0, sa = 0.0; vec3 sc = vec3(0.0);
+  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+    vec2 d = vec2(float(i) - 1.5, float(j) - 1.5), t = uv + d * wide / sz; float s = textureLod(uHgt, t, 0.0).r, w = exp(-dot(d, d) * 0.35), g = zemH(uVmax * s * s);
+    sa += w; sw += w * g; if (g > 0.0) sc += w * g * textureLod(uCol, t, cl).rgb;
+  }
+  return sw > sa * 0.999 || sw < sa * 0.02 ? lo : mix(lo, sc / sw, smoothstep(0.02, 0.12, sw / sa));
+}
 `;
 /* tón hodiny podľa výšky slnka (radiány): nízke slnko je slabšie a teplejšie, obloha slabne menej (oko aj foťák sa prispôsobia, preto nie celý pokles) */
 export function dayTone(el) {
@@ -88,13 +150,13 @@ void main() {
 }`;
 /* uMode 0: jeden záber presne z jeho kamery (farba + hĺbka z mapy výšok); 1: zloženie dvoch prechodových obrazov (uA, uB) aj s ich hĺbkou */
 const BACK_FS = SUN_GL + `
-uniform sampler2D uCol, uHgt, uT0, uT1, uT2, uT3, uA, uB, uDA, uDB;
+uniform sampler2D uT0, uT1, uT2, uT3, uA, uB, uDA, uDB;
 uniform vec4 uTR0, uTR1, uTR2, uTR3;
-uniform vec3 uE, uR, uU, uF;
-uniform float uTan, uVmax, uDrop, uMix, uMode, uTiles;
+uniform float uDrop, uMix, uMode, uTiles;
 uniform vec2 uRes;
 uniform mat4 uViewProj;
 varying vec3 vRay;
+` + EDGE_GL + `
 vec4 tile(sampler2D t, vec4 r, vec2 uv) {
   vec2 s = (uv - r.xy) / max(r.zw - r.xy, vec2(1e-6));
   vec3 c = texture2D(t, clamp(s, 0.0, 1.0)).rgb;
@@ -125,13 +187,18 @@ void main() {
   if (outside > 0.0) col = mix(col, textureLod(uCol, uc, 6.0).rgb * 0.94, smoothstep(0.0, 0.015, outside));   // mimo záberu: rozmazané pokračovanie okraja
   float hs = texture2D(uHgt, uc).r, h = uVmax * hs * hs - uDrop;
   float dep = 1.0;
+  vec3 zk = d.y < -0.004 ? zemPri(uc, col, h + uDrop) : vec3(0.0, 99.0, 99.0);   // hrana koruny podľa farby: farebná plocha parcely aj tieň sa držia toho, čo je na zábere
   if (outside <= 0.0 && d.y < -0.004) {
+    h = (zk.x > 0.5 ? zk.y : zk.z) - uDrop;
     float t = (h - uE.y) / d.y;
     vec4 c = uViewProj * vec4(uE + d * t, 1.0);
     dep = clamp(c.z / c.w * 0.5 + 0.5, 0.0, 1.0);
   }
   gl_FragDepth = dep;
-  if (uSun > 0.002) col = d.y < -0.004 ? daylight(col, textureLod(uCol, uc, loLod(uE.y)).rgb, vec3((uE + d * ((h + uDrop - uE.y) / d.y)).xz, h + uDrop).xzy) : daylight(col, col, vec3(0.0, 99.0, 0.0));
+  if (uSun > 0.002) {
+    if (d.y < -0.004) { float y = zk.x > 0.0 ? zk.y : zk.z; col = daylight(col, loZem(uc, textureLod(uCol, uc, loLod(uE.y)).rgb), vec3((uE + d * ((y - uE.y) / d.y)).xz, y).xzy, zk.x); }
+    else col = daylight(col, col, vec3(0.0, 99.0, 0.0), 0.0);
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 /* reliéf záberu: mriežka v súradniciach obrazu, každý vrchol tam, kde bod zachytila kamera záberu (mapa výšok);
@@ -174,8 +241,6 @@ void main() {
 }`;
 const RELIEF_FS = SUN_GL + `
 varying vec3 vW;
-uniform vec3 uE;
-uniform sampler2D uCol;
 uniform float uCut;
 varying vec2 vUv;
 varying float vJump;
@@ -185,10 +250,10 @@ varying float vAcc;
 void main() {
 #ifdef FILL
   if (vJump <= uCut) discard;
-  gl_FragColor = vec4(daylight(texture2D(uCol, vUv).rgb, textureLod(uCol, vUv, loLod(uE.y)).rgb, vW), max(vAcc, 0.01));   // výplň cez skok v hĺbke: dôvera podľa toho, ako veľmi je z terajšej kamery natiahnutá
+  gl_FragColor = vec4(daylight(texture2D(uCol, vUv).rgb, textureLod(uCol, vUv, loLod(uE.y)).rgb, vW, zemH(vW.y)), max(vAcc, 0.01));   // výplň cez skok v hĺbke: dôvera podľa toho, ako veľmi je z terajšej kamery natiahnutá
 #else
   if (vJump > uCut) discard;
-  gl_FragColor = vec4(daylight(texture2D(uCol, vUv).rgb, textureLod(uCol, vUv, loLod(uE.y)).rgb, vW), 1.0);
+  gl_FragColor = vec4(daylight(texture2D(uCol, vUv).rgb, textureLod(uCol, vUv, loLod(uE.y)).rgb, vW, zemH(vW.y)), 1.0);
 #endif
 }`;
 

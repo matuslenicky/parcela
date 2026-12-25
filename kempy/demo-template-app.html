@@ -753,7 +753,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 @media (max-width: 430px) { body[data-step]:not([data-step="kind"], [data-step="done"], [data-step="stay"]) .brand { display: none; } .chip-f { padding: 0 11px; } #crewChip { flex: none; } }
 @media (max-width: 760px) and (max-height: 700px) and (min-height: 501px) { .pane-bd.start { gap: 9px; } .pane-bd.start .from { display: none; } .kind { min-height: 72px; padding: 6px 4px; } .kind .ic, .kind .ic .i { width: 23px; height: 23px; } .kind .ic { margin-bottom: 1px; } .kinds { gap: 7px; } .whn { min-height: 54px; padding-block: 6px; } .panel:is([data-step="unit"], [data-step="stay"]) { max-height: 66%; } .panel:is([data-step="pick"], [data-step="unit"][data-where]) { max-height: 55%; } }
 @media (max-width: 1100px) { .chip-f small { display: none; } .chip-f { padding: 0 14px; } .hd .own { display: none; } }
-@media (min-width: 761px) and (max-width: 900px) { .chip-f { padding: 0 11px; } .lang .i, .hd .pill span { display: none; } .hd .pill { width: 46px; padding: 0; justify-content: center; } .brand.logo { gap: 10px; } .brand.logo small { max-width: 132px; } }   /* dlhý termín, hostia aj zostava sa majú zmestiť celé */
+@media (min-width: 761px) and (max-width: 900px) { .chip-f { padding: 0 11px; } .lang .i, .hd .pill span { display: none; } .hd .pill { width: 46px; padding: 0; justify-content: center; } .brand.logo { gap: 10px; } .brand.logo small { max-width: 132px; }
+  .c3-seg [data-home] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .c3 .c3-seg [data-home] { width: 46px; padding: 0; justify-content: center; } .c3-seg [data-home] svg { display: block; } }   /* dlhý termín, hostia aj zostava sa majú zmestiť celé; na úzkej mape je Celý kemp len ikona, text by ležal na legende */
 @media (max-width: 380px) and (max-height: 690px) { .lead { grid-template-columns: 116px minmax(0, 1fr); gap: 8px 12px; } .why { gap: 3px; } .pane-hd .sub { font-size: .875rem; } }   /* malý telefón: „Rezervovať“ je vidieť bez posúvania */
 @keyframes sheet-in { from { translate: 0 48px; opacity: 0; } }
 /* izba parcely na telefóne: celá výška pre 3D a katalóg, izba má vlastnú hlavičku so Späť a Hotovo */
@@ -1006,6 +1007,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   }
   (function () {   // prepínač jazyka v hlavičke a v okne „Ako to funguje“ (na telefóne ho hlavička od ponuky nemá): nová adresa s ?lang=, voľba sa zapamätá
     var one = document.getElementById('langSel'), two = document.getElementById('langSel2'), now = document.getElementById('langNow'); two.innerHTML = one.innerHTML; now.textContent = LANG.toUpperCase();
+    document.querySelector('.fine a[href="v1/"]').href = 'v1/?lang=' + LANG;   // hosť s odkazom v svojom jazyku ostane v ňom aj v prvej verzii
     function go(v) {
       if (v === LANG) return;
       try { localStorage.setItem('parcela-jazyk', v); } catch (e) { /* bez úložiska platí len adresa */ }

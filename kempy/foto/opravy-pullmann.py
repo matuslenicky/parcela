@@ -119,3 +119,14 @@ for s in D['signs']:
         if s.get('c') == c0: s.update(c=c1, ang=a); break
 for r in D['roads']:
     if r['name'] == 'vjazd': r['pts'] = [[2305, 2330], [2340, 2400], [2381, 2453]]                                                # ďalej k ulici ide lievik asfaltu (susedia.py)
+# ---- 25. 12. 2026: tuje medzi M2 – M5 a stromy okolo nich sú v skutočnosti asi o pol metra nižšie, ich tieň vychádzal väčší
+for c in D['columns']:
+    if 1765 < c[0] < 1995 and 1635 < c[1] < 1765 and c[2] == 3.2: c[2] = 2.7
+for i, h in ((0, 5.1), (1, 5.7), (2, 7.1), (3, 6.9), (4, 7.4)): t = D['trees'][i]; D['trees'][i] = [t[0], t[1], t[2] - 2.5, h, None, h]      # výška zo skenu − 0,5 m, koruna užšia o pol metra
+for d in D['dosadba']:
+    if d[:3] in (['smrek', 2002, 1727], ['smrek', 1955, 1618]): d[3] = round(d[3] - .5, 1)
+for s in D['saplings']:
+    if 1780 < s[0] < 2035 and 1780 < s[1] < 1875: s[2] -= .5                                                                      # rad pri ceste pod M1 – M5
+# ranný tieň stromov pri recepcii a pri potoku na M21 – M23 v skutočnosti nedosiahne: na záberoch ostávajú skutočne vysoké (borovice 15 – 16 m, fotky A/01, A/07),
+# len mapy tieňov im pre dané hodiny dajú strop, aby sa tieň zastavil pred parcelou (tiene.py). Zo skenu z marca 2023 by na M23 a M22 medzi 7:30 a 9:30 dopadol.
+D['tien_strop'] = {'miesta': ['M21', 'M22', 'M23'], 'do': 11.0}

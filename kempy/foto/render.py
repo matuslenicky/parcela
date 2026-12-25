@@ -13,7 +13,7 @@ here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.pat
 env = {**os.environ, 'PYTHONUNBUFFERED': '1', 'PYTHONWARNINGS': 'ignore'}
 t0 = time.time(); low = 99; stop = False
 with open(log, 'w', encoding='utf-8') as f:
-    p = subprocess.Popen([EXE, '-b', '--factory-startup', '--python-exit-code', '1', '-t', VLAKNA, '-P', os.path.join(here, 'scena.py'), '--', *args, '--cycles-print-stats'], cwd=root, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=0x40)   # IDLE_PRIORITY_CLASS
+    p = subprocess.Popen([EXE, '-b', '--factory-startup', '--python-exit-code', '1', '-t', VLAKNA, '-P', os.path.join(here, 'scena.py'), '--', *args, '--cycles-print-stats'], cwd=root, env=env, stdout=f, stderr=subprocess.STDOUT, creationflags=int(os.environ.get('PRIORITA', '0x40'), 16))   # 0x40 = IDLE_PRIORITY_CLASS; PRIORITA=0x20 bežná, keď počítač zamestnáva niečo iné a výpočet by stál
     start = free_gb()[1]
     while p.poll() is None:
         time.sleep(1); a = free_gb(); low = min(low, a[1])

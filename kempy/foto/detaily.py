@@ -236,7 +236,12 @@ def plant(kind, x, y, h, r=None, z=None):
     far = far and KINDS[kind][3] is not None; H0, R0 = KINDS[kind][:2]; sz = h / H0; sxy = sz if r is None else min(max(r / R0, sz * 0.7), sz * 1.4)
     PLANT.setdefault((kind, far), []).append((x, y, z_at(x, y) - 0.05 if z is None else z, sxy, sz, rd.uniform(0, 6.283)))
 def flush():                                                 # jeden objekt na druh: body s mierkou a otočením, strom ako inštancia
+    if O['tiene']:                                           # mapy tieňov: stačia stromy, ktorých tieň do kempu dopadne
+        exec(compile(open(os.path.join(HERE, 'slnko.py'), encoding='utf-8').read(), 'slnko.py', 'exec'), globals()); n_ = sum(len(v) for v in PLANT.values())
+        for k_ in list(PLANT): PLANT[k_] = v_dosahu(k_[0], PLANT[k_])
+        print('[foto] TIEN stromy s tieňom v mape', sum(len(v) for v in PLANT.values()), 'z', n_)
     for (kd, far), pts in PLANT.items():
+        if not pts: continue
         kind = kd + (' d' if far else ''); me = bpy.data.meshes.new('stromy ' + kind); me.from_pydata([p[:3] for p in pts], [], [])
         me.attributes.new('mierka', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array([(p[3], p[3], p[4]) for p in pts], np.float32).ravel())
         me.attributes.new('otoc', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array([(0, 0, p[5]) for p in pts], np.float32).ravel())
