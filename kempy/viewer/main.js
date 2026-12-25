@@ -654,6 +654,7 @@ function mount(host, api) {
       + '.c3r .c3r-view{align-self:center;flex-direction:column;margin:10px}'
       + '@media (max-width:760px) and (max-height:780px){.c3r .c3r-hint{margin-right:74px}}'
       + '@media (max-width:760px) and (max-height:700px){.c3r .c3r-view{align-self:end;margin-bottom:clamp(10px,calc(56dvh - 246px),93px)}}'
+      + '@media (max-width:340px) and (max-height:600px){.c3r .c3r-view{margin-bottom:96px}.c3r .c3r-view button{height:42px;min-height:42px}}'   // najužší telefón: karta vybranej veci má štyri riadky
       + '@media (max-width:760px) and (max-height:420px){.c3r .c3r-view{flex-direction:row;align-self:start;margin:6px 10px 10px}.c3r .c3r-hint{margin-right:8px}.c3r:has(>.c3-day.on) .c3r-view{margin-top:86px}}'
       + '@media (min-width:761px) and (max-width:940px) and (max-height:600px){.c3r .c3r-hint{justify-self:start;max-width:min(52ch,calc(100% - 94px))}.c3r:has(>.c3-day:not([hidden]))>.c3r-hint{margin-left:calc(var(--den,86px) + 18px);max-width:min(52ch,calc(100% - var(--den,86px) - 100px))}.c3r .c3r-tool{justify-self:start;width:min(380px,calc(100% - 94px))}}'
       + '.c3:has(.c3-card:not([hidden])) .c3-legend>b{display:none}'

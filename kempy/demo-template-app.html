@@ -2440,11 +2440,11 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     var p = pinId && byId(pinId); if (!p || !view3d || stageEl.querySelector('.c3.rooming, .c3.c3-solo') || !stageEl.classList.contains('live')) { if (!pinEl.hidden) pinEl.hidden = true; return; }
     var q = p.raw.pts, c = p.raw.c || [q.reduce(function (m, x) { return m + x[0]; }, 0) / q.length, q.reduce(function (m, x) { return m + x[1]; }, 0) / q.length], O = CAMP.origin, r = stageEl.getBoundingClientRect(), v = view3d.project((c[0] - O[0]) / S, p.raw.top || 0, (c[1] - O[1]) / S), x = Math.round(v[0] - r.left), y = Math.round(v[1] - r.top);
     var on = x > 0 && x < r.width && y > -4 && y < r.height - 6; if (on === pinEl.hidden) { pinEl.hidden = !on; pinXY = ''; }   // šírka bubliny sa dá zmerať, až keď je vidieť
-    var half = pinEl.offsetWidth / 2 + 6, ph = pinEl.offsetHeight || 40, vb = vsw.hidden ? null : boxIn(vsw, r), lb = stageLg.offsetHeight ? boxIn(stageLg, r) : null, edge = r.width;
+    var half = pinEl.offsetWidth / 2 + 6, ph = pinEl.offsetHeight || 40, vb = vsw.hidden ? null : boxIn(vsw, r), lb = stageLg.offsetHeight ? boxIn(stageLg, r) : null, sb = boxIn(stageEl.querySelector('.c3-day.on'), r), edge = r.width;
     if (on && x + half > edge - 76) [].forEach.call(stageEl.querySelectorAll('.c3-ctl > *'), function (e) { var b = e.style.visibility === 'hidden' ? null : boxIn(e, r); if (b && b[0] > r.width / 2 && y > b[1] - 4 && y - ph - 6 < b[3]) edge = Math.min(edge, b[0]); });   // na ovládačoch mapy nemá čo ležať, klik na + by otvoril miesto
     var px = clamp(x, half, Math.max(half, edge - half));
     function under(b) { return !!b && px + half > b[0] && px - half < b[2]; }
-    var dn = y < 50 || [vb, lb].some(function (b) { return under(b) && y - ph - 6 < b[3] && y > b[1]; }), top = dn ? y + 14 : y; if (dn) [vb, lb].forEach(function (b) { if (under(b) && top < b[3] + 6 && top + ph > b[1]) top = Math.round(b[3] + 8); });   // prepínač pohľadu a legenda bublinu nezakryjú, cena ide pod ne
+    var dn = y < 50 || [vb, lb, sb].some(function (b) { return under(b) && y - ph - 6 < b[3] && y > b[1]; }), top = dn ? y + 14 : y; if (dn) [vb, lb, sb].forEach(function (b) { if (under(b) && top < b[3] + 6 && top + ph > b[1]) top = Math.round(b[3] + 8); });   // prepínač pohľadu, legenda ani posúvač tieňa bublinu nezakryjú, cena ide pod ne
     var k = on ? [x, y, top, half, dn].join() : ''; if (k === pinXY) return; pinXY = k;
     if (on) { pinEl.classList.toggle('dn', dn); pinEl.style.setProperty('--px', Math.round(clamp(x - px, 24 - half, half - 24)) + 'px'); pinEl.style.transform = 'translate(' + Math.round(px) + 'px,' + top + 'px) translate(-50%,' + (dn ? '0' : '-100%') + ')'; }
   }
