@@ -305,8 +305,10 @@ export function createRoom(o) {
   }
   if (!EASY) tabsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; renderTabs(); if (panel.classList.contains('shut')) fold(false); });
   if (!EASY) subsEl.addEventListener('click', (ev) => { const b = ev.target.closest('[data-s]'); if (!b) return; sub = b.dataset.s; renderTabs(); });
+  let hitT = -1e9, hitK = '';   // dvojité ťuknutie: kôš zmaže len jednu vec (ďalšia sa medzitým posunie pod prst) a karta pridá len jednu; kto ich chce viac, ťuká ďalej
   cards.addEventListener('click', (ev) => {
     const c = ev.target.closest('.c3r-card'), rm = ev.target.closest('.c3r-rm'), pk = ev.target.closest('.c3r-pick');
+    const k = rm ? 'kos' : c ? c.dataset.id : ''; if (k && ev.detail && k === hitK && ev.timeStamp - hitT < 350) return; hitK = k; hitT = ev.timeStamp;
     if (c && EASY) toggle(c.dataset.id);
     else if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
     else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(L('{n} odstránené.', { n: L(n) })); } }

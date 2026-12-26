@@ -11,7 +11,10 @@ const nad = {
   otvorene(zavri) { if (!zavriNad) { history.scrollRestoration = 'manual'; history.pushState({ nad: 1 }, ''); } zavriNad = zavri; },
   zavrete(dalej) { const bolo = zavriNad && history.state?.nad; zavriNad = null; potom = dalej || null; if (!bolo) { po(); return; } history.back(); if (dalej) setTimeout(po, 500); },
 };
-addEventListener('popstate', () => { if (history.state?.nad) return; history.scrollRestoration = 'auto'; const f = zavriNad; zavriNad = null; f?.(); po(); });
+addEventListener('popstate', () => {
+  if (history.state?.nad) return; const f = zavriNad; zavriNad = null; f?.();
+  setTimeout(() => { history.scrollRestoration = 'auto'; po(); });   // prehliadač vracia stránku na staré miesto až po tejto udalosti; na vybranú časť sa preto skáče až potom
+});
 const men = $('.men'), otvor = (ano, dalej) => { if (ano === H.classList.contains('otv')) return; H.classList.toggle('otv', ano); men?.setAttribute('aria-expanded', String(ano)); if (ano) nad.otvorene(() => otvor(false)); else nad.zavrete(dalej); };
 men?.addEventListener('click', () => otvor(!H.classList.contains('otv'))); addEventListener('keydown', (e) => { if (e.key === 'Escape' && H.classList.contains('otv')) { otvor(false); men.focus(); } });
 $('#menu')?.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a || !H.classList.contains('otv') || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); otvor(false, () => { location.href = a.href; }); });
