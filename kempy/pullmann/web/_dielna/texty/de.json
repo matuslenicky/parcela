@@ -246,7 +246,7 @@
   ],
   "v": [
    "Freie Stellfläche, Zelte",
-   "Eine Wiese ohne Nummern, den Platz zeigt Ihnen die Rezeption. Stromanschluss ist möglich."
+   "Eine Wiese ohne Nummern, den Platz zeigt Ihnen die Rezeption. Die freie Stellfläche hat Strom, die Zeltfläche nicht."
   ],
   "ch": [
    "Hütte unter den Linden",
@@ -296,7 +296,7 @@
    ],
    [
     "Gibt es am Stellplatz Strom und Wasser?",
-    "Strom gibt es an allen Stellplätzen und auf der freien Stellfläche. Wasser und Grauwasserabfluss direkt am Platz haben L und XL, für die übrigen gibt es die Servicestelle."
+    "Strom gibt es an allen Stellplätzen und auf der freien Stellfläche, auf der Zeltfläche nicht. Wasser und Grauwasserabfluss direkt am Platz haben L und XL, für die übrigen gibt es die Servicestelle."
    ],
    [
     "Wann und wie bezahle ich?",
@@ -315,7 +315,7 @@
   "autom": "Mit dem Auto",
   "autom_t": "Verlassen Sie die Autobahn D1 in Piešťany und fahren Sie geradeaus durch die Stadt, bis Sie die Brücke über die Waag überquert haben. Dort biegen Sie rechts Richtung Hlohovec ab, der Platz kommt nach etwa einem Kilometer.",
   "vlak": "Mit Zug und Rad",
-  "vlak_t": "Vom Bahnhof sind es 3,3 km bis zum Platz. Mit dem Rad kommen Sie auf dem Radweg um den Sĺňava-See direkt bis zum Restaurant.",
+  "vlak_t": "Vom Bahnhof sind es 3,4 km bis zum Platz. Mit dem Rad kommen Sie auf dem Radweg um den Sĺňava-See direkt bis zum Restaurant.",
   "hodiny": "Zeiten"
  },
  "pata": {

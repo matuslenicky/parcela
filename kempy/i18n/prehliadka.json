@@ -93,6 +93,7 @@
   "Preskočiť": ["Skip", "Überspringen", "Pomiń", "Přeskočit"],
   "Nezmestí sa": ["Does not fit", "Passt nicht", "Nie mieści się", "Nevejde se"],
   "Zmestí sa, ťažko sa cúva": ["Fits, hard to reverse in", "Passt, schwer einzuparken", "Mieści się, trudno cofnąć", "Vejde se, těžko se couvá"],
+  "Malá parcela": ["Pitch too small", "Stellplatz zu klein", "Za mała parcela", "Malá parcela"],
   "Zmestí sa": ["Fits", "Passt", "Mieści się", "Vejde se"],
   "Sem s ním zacúvate len s moverom.": ["You can only reverse it in here with a mover.", "Hier kommen Sie nur mit Mover rückwärts hinein.", "Tu wjedziesz tyłem tylko z moverem.", "Sem s ním zacouváte jen s moverem."],
   "pripojené: {n}": ["attached to: {n}", "angehängt an: {n}", "przy: {n}", "připojeno: {n}"],

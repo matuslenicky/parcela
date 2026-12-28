@@ -246,7 +246,7 @@
   ],
   "v": [
    "Voľné státie a stany",
-   "Lúka bez čísel, miesto vám ukáže recepcia. Elektrinu si môžete pripojiť."
+   "Lúka bez čísel, miesto vám ukáže recepcia. Voľné státie má elektrinu, plocha pre stany nie."
   ],
   "ch": [
    "Chatka pod lipami",
@@ -296,7 +296,7 @@
    ],
    [
     "Je na parcele elektrina a voda?",
-    "Elektrina je pri všetkých parcelách aj na voľnom státí. Vodu a odtok šedej vody priamo na mieste majú parcely L a XL, pre ostatných je servisné miesto."
+    "Elektrina je pri všetkých parcelách aj na voľnom státí, na ploche pre stany nie. Vodu a odtok šedej vody priamo na mieste majú parcely L a XL, pre ostatných je servisné miesto."
    ],
    [
     "Kedy a ako sa platí?",
@@ -315,7 +315,7 @@
   "autom": "Autom",
   "autom_t": "Z diaľnice D1 zíďte v Piešťanoch a choďte rovno cez mesto až za most cez Váh. Tam odbočte doprava na Hlohovec, kemp je asi po kilometri.",
   "vlak": "Vlakom a na bicykli",
-  "vlak_t": "Od železničnej stanice je to do kempu 3,3 km. Na bicykli prídete po cyklotrase okolo Sĺňavy až k reštaurácii.",
+  "vlak_t": "Od železničnej stanice je to do kempu 3,4 km. Na bicykli prídete po cyklotrase okolo Sĺňavy až k reštaurácii.",
   "hodiny": "Hodiny"
  },
  "pata": {

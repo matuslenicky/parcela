@@ -247,7 +247,7 @@
   ],
   "v": [
    "Open pitches and tents",
-   "A meadow without numbered pitches, reception will show you your spot. You can connect to electricity."
+   "A meadow without numbered pitches, reception will show you your spot. Open pitches have electricity, the tent area does not."
   ],
   "ch": [
    "Cabin under the lime trees",
@@ -297,7 +297,7 @@
    ],
    [
     "Is there electricity and water on the pitch?",
-    "There is electricity on all pitches, including the open ones. L and XL pitches have water and a grey-water drain right on the spot; for the others there is a service point."
+    "There is electricity on all pitches, including the open ones, but not in the tent area. L and XL pitches have water and a grey-water drain right on the spot; for the others there is a service point."
    ],
    [
     "When and how do I pay?",
@@ -316,7 +316,7 @@
   "autom": "By car",
   "autom_t": "Leave the D1 motorway at Piešťany and drive straight through the town until you have crossed the bridge over the Váh. Turn right there towards Hlohovec; the campsite is about one kilometre further on.",
   "vlak": "By train and by bike",
-  "vlak_t": "It is 3.3 km from the railway station to the campsite. By bike, follow the cycle route around Lake Sĺňava right up to the restaurant.",
+  "vlak_t": "It is 3.4 km from the railway station to the campsite. By bike, follow the cycle route around Lake Sĺňava right up to the restaurant.",
   "hodiny": "Times"
  },
  "pata": {

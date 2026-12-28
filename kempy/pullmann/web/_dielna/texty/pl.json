@@ -246,7 +246,7 @@
   ],
   "v": [
    "Wolne pole i namioty",
-   "Łąka bez numerów, miejsce wskaże recepcja. Można podłączyć się do prądu."
+   "Łąka bez numerów, miejsce wskaże recepcja. Wolne pole ma prąd, pole namiotowe nie."
   ],
   "ch": [
    "Domek pod lipami",
@@ -296,7 +296,7 @@
    ],
    [
     "Czy na parceli jest prąd i woda?",
-    "Prąd jest przy wszystkich parcelach i na wolnym polu. Wodę i odpływ szarej wody na miejscu mają parcele L i XL, dla pozostałych jest punkt serwisowy."
+    "Prąd jest przy wszystkich parcelach i na wolnym polu, na polu namiotowym nie. Wodę i odpływ szarej wody na miejscu mają parcele L i XL, dla pozostałych jest punkt serwisowy."
    ],
    [
     "Kiedy i jak się płaci?",
@@ -315,7 +315,7 @@
   "autom": "Autem",
   "autom_t": "Z autostrady D1 proszę zjechać w Pieszczanach i jechać prosto przez miasto aż za most na Wagu. Tam skręcić w prawo na Hlohovec, kemping jest po około kilometrze.",
   "vlak": "Pociągiem i rowerem",
-  "vlak_t": "Od dworca kolejowego do kempingu jest 3,3 km. Rowerem dojeżdża się trasą wokół jeziora Sĺňava aż do restauracji.",
+  "vlak_t": "Od dworca kolejowego do kempingu jest 3,4 km. Rowerem dojeżdża się trasą wokół jeziora Sĺňava aż do restauracji.",
   "hodiny": "Godziny"
  },
  "pata": {

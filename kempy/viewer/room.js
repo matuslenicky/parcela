@@ -134,8 +134,8 @@ export function createRoom(o) {
     it.fill = new THREE.Mesh(new THREE.PlaneGeometry(b[2] - b[0], b[3] - b[1]), new THREE.MeshBasicMaterial({ color: 0xd23b25, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
     it.fill.rotation.x = -Math.PI / 2; it.fill.position.set((b[0] + b[2]) / 2, 0.025, (b[1] + b[3]) / 2); it.fill.renderOrder = 6; it.fill.visible = false; it.obj.add(it.fill);   // červená plocha pod vecou, ktorá sa nezmestí
     (it.host ? it.host.obj : G).add(it.obj); seat(it);
-    fetchModel(e.id, BASE).then((tpl) => {
-      if (!items.includes(it)) return;
+    const got = (tpl) => {
+      if (!items.includes(it)) return; if (it.miss) { it.miss = false; hint(); }
       const m = tpl.clone(true); it.model = m;
       if (e.paint) m.traverse((q) => { if (q.isMesh && /^lak /.test(q.material.name)) { q.material = q.material.clone(); it.paintMat = q.material; } });
       it.obj.remove(it.ghost); it.ghost.geometry.dispose(); it.ghost = null; it.obj.add(m);
@@ -143,7 +143,13 @@ export function createRoom(o) {
       if (it.color && it.paintMat) it.paintMat.color.set(it.color);
       if (it.host) { it.line.position.y = -it.obj.position.y + 0.03; it.fill.position.y = -it.obj.position.y + 0.025; }
       seat(it); items.filter((c) => c.host === it).forEach(seat); o.shadows(); refresh();
-    }).catch(() => { if (!items.includes(it)) return; const t = L('Model sa nepodarilo načítať. Skontrolujte pripojenie.'); say(t); note(t); });
+    };
+    /* výpadok signálu: vec ostáva na svojom mieste a model sa skúša znova sám, hneď po návrate siete alebo o 4 s */
+    const load = () => fetchModel(e.id, BASE).then(got).catch(() => {
+      if (!items.includes(it)) return; const t = L('Model sa nepodarilo načítať. Skontrolujte pripojenie.'); if (!it.miss) say(t); it.miss = true; note(t);
+      const go = () => { clearTimeout(tm); removeEventListener('online', go); if (items.includes(it)) load(); }, tm = setTimeout(go, 4000); addEventListener('online', go);
+    });
+    load();
     if (it.host) { it.line.position.y = -(it.host.e.H + 0.04) * (e.att === 'roof' ? 1 : 0) + 0.03; it.fill.position.y = it.line.position.y - 0.005; }
     items.push(it); return it;
   }
@@ -188,7 +194,8 @@ export function createRoom(o) {
       if (!free(1) && !free(-1)) { free(1); makeRoom(); }     // strana, na ktorej je miesto; inak pravá (dvere)
     } else { it = make(e); const ok = autoPlace(it); if (!ok && !makeRoom()) note(L(!placeOne({ P, items: [], trunks }, Object.assign({}, it, { obj: null })) ? (P.zone ? 'Táto vec je na vzorové miesto priveľká. Väčšie miesto dohodnete s recepciou.' : 'Táto vec je na túto parcelu priveľká. Skúste väčšiu parcelu.') : 'Na parcele už nie je voľné miesto. Vec som položil do stredu, posuňte ju alebo niečo odstráňte.')); }
     select(it); changed(); say(L(P.zone ? 'Pridané na miesto: {n}.' : 'Pridané na parcelu: {n}.', { n: nameOf(e) }));
-    if (!EASY && !it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
+    if (!EASY && !it.bad && bigOf(it)) note(bigOf(it));
+    else if (!EASY && !it.bad && tightOf(it)) note(L('{n} sa na parcelu zmestí, ale bez movera sa sem ťažko cúva. Ak mover nemáte, vyberte si radšej inú parcelu.', { n: L(e.n) }));
     return it;
   }
   function changed() { dirty = true; o.shadows(); refresh(); save(); const h = $('.c3r-hint'); if (!EASY && validate()) h.classList.remove('warn'); if (!h.classList.contains('warn')) hint(); }   // keď je po zmene všetko v poriadku, upozornenie zmizne
@@ -239,9 +246,11 @@ export function createRoom(o) {
   /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
      upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
   let quietT = 0;
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); if (EASY) { h.textContent = ''; return; } clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou alebo šípkami, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quietT = setTimeout(() => { if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); if (EASY) { h.textContent = ''; return; } clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou alebo šípkami, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quiet(h); }
+  function quiet(h) { quietT = setTimeout(() => { const b = h.closest('.c3') && h.closest('.c3').querySelector('.c3-busy'); if (b && !b.hidden) { quiet(h); return; } if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }   // kým sa sťahuje záber, nápoveda je skrytá pod oznamom, 4 s sa rátajú až potom
   /* pripomienka z kempu 15. 12. 2026: na niektoré M parcely sa dlhší karavan alebo obytné auto zmestí, ale ťažko sa naň cúva (P.rvMax z camp.json) */
   const tightOf = (it) => !!(P && P.rvMax && it && it.e.tab === 'obytne' && it.e.L > P.rvMax);
+  const bigOf = (it) => (P && it && typeof api.roomFits === 'function' ? api.roomFits(P.id, it.e) : '');   // stránka pozná hranicu veľkosti parcely: vozidlo sa zmestí, ale rezervovať sa s ním táto veľkosť nedá
   function select(it) { sel = it || null; refresh(); }
   function refresh() {
     if (!P) return;
@@ -255,14 +264,14 @@ export function createRoom(o) {
     /* rozmer, ktorý udáva kemp, dodá stránka (api.roomSize); rozmery z modelu sa vtedy neukazujú, aby hosť nevidel dve rôzne čísla */
     const size = typeof api.roomSize === 'function' ? api.roomSize(P.id) : null;
     $('.c3r-title span').textContent = size != null ? size : (P.zone ? L('miesto cca') + ' ' : '') + num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · ' + L('zabraté {a} z {b} m²', { a: Math.round(used), b: Math.round(P.w * P.h) }) : '');
-    const done = $('.c3r-done'), long = !items.length ? TX.none : ok ? TX.fits : nP(bad, '{n} vec sa nezmestí|{n} veci sa nezmestia|{n} vecí sa nezmestí').replace('{n}', bad);
+    const big = ok && items.some(bigOf), done = $('.c3r-done'), long = !items.length ? TX.none : ok ? (big ? L('Hotovo') : TX.fits) : nP(bad, '{n} vec sa nezmestí|{n} veci sa nezmestia|{n} vecí sa nezmestí').replace('{n}', bad);
     done.textContent = slim.matches ? (!items.length ? (TX.noneShort || L('Preskočiť')) : ok ? (TX.fitsShort || L('Hotovo')) : nP(bad, '{n} sa nezmestí|{n} sa nezmestia|{n} sa nezmestí').replace('{n}', bad)) : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
     done.setAttribute('aria-label', long);
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
     if (sel) {
       tool.querySelector('strong').textContent = L(sel.e.n);
-      const tight = !sel.bad && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = L(sel.bad ? 'Nezmestí sa' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'); chip.className = 'chip ' + (sel.bad ? 'no' : tight ? 'wait' : 'ok');
-      tool.querySelector('.c3r-why').textContent = sel.bad || (tight ? L('Sem s ním zacúvate len s moverom.') : num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · ' + L('pripojené: {n}', { n: L(sel.host.e.n) }) : ''));
+      const over = !sel.bad && bigOf(sel), tight = !sel.bad && !over && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = L(sel.bad ? 'Nezmestí sa' : over ? 'Malá parcela' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'); chip.className = 'chip ' + (sel.bad ? 'no' : over || tight ? 'wait' : 'ok');
+      tool.querySelector('.c3r-why').textContent = sel.bad || over || (tight ? L('Sem s ním zacúvate len s moverom.') : num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · ' + L('pripojené: {n}', { n: L(sel.host.e.n) }) : ''));
       tool.querySelector('[data-a="flip"]').hidden = !sel.host;
       tool.querySelector('[data-a="rotr"]').hidden = !!sel.host;
     }
@@ -290,6 +299,11 @@ export function createRoom(o) {
     const b = bar.querySelector('[aria-pressed="true"]'); if (!b || bar.scrollWidth <= bar.clientWidth + 1) return;
     const q = b.getBoundingClientRect(), r = bar.getBoundingClientRect(); if (q.left < r.left + 12) bar.scrollLeft += q.left - r.left - 12; else if (q.right > r.right - 28) bar.scrollLeft += q.right - r.right + 28;
   }
+  /* koliesko myši posúva aj riadky, ktoré idú do strany (záložky, katalóg v úzkom okne); na konci riadka sa posúva stránka ako inde */
+  [tabsEl, subsEl, cards].forEach((b) => b && b.addEventListener('wheel', (e) => {
+    const most = b.scrollWidth - b.clientWidth; if (e.ctrlKey || most < 2 || b.scrollHeight > b.clientHeight + 1 || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const x = Math.max(0, Math.min(most, b.scrollLeft + e.deltaY * (e.deltaMode ? 30 : 1))); if (Math.abs(x - b.scrollLeft) < 1) return; b.scrollLeft = x; e.preventDefault();
+  }, { passive: false }));
   function renderCards() {
     if (tab === 'kit') {
       const back = kbHold(); cards.className = 'c3r-cards kit';
@@ -308,7 +322,7 @@ export function createRoom(o) {
   let hitT = -1e9, hitK = '';   // dvojité ťuknutie: kôš zmaže len jednu vec (ďalšia sa medzitým posunie pod prst) a karta pridá len jednu; kto ich chce viac, ťuká ďalej
   cards.addEventListener('click', (ev) => {
     const c = ev.target.closest('.c3r-card'), rm = ev.target.closest('.c3r-rm'), pk = ev.target.closest('.c3r-pick');
-    const k = rm ? 'kos' : c ? c.dataset.id : ''; if (k && ev.detail && k === hitK && ev.timeStamp - hitT < 350) return; hitK = k; hitT = ev.timeStamp;
+    const k = rm ? 'kos' : c ? c.dataset.id : ''; if (k && ev.detail && k === hitK && (ev.detail % 2 === 0 || ev.timeStamp - hitT < 350)) return; hitK = k; hitT = ev.timeStamp;
     if (c && EASY) toggle(c.dataset.id);
     else if (c) { add(c.dataset.id); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }   // spätná väzba v tej istej snímke ako pridanie na parcelu
     else if (rm) { const it = items.find((x) => x.uid === +rm.dataset.u); if (it) { const n = it.e.n; removeItem(it); changed(); say(L('{n} odstránené.', { n: L(n) })); } }
@@ -398,7 +412,7 @@ export function createRoom(o) {
   }, true);
   stage.addEventListener('pointermove', (ev) => {
     if (!drag || !drag.it) { if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) drag.tap = false; return; }
-    if (ev.pointerId !== drag.id) return;
+    if (ev.pointerId !== drag.id) return; if (ev.pointerType === 'mouse' && !ev.buttons) { up(ev); return; }   // pustenie myši sa stratilo (iné okno, vyskakovacie hlásenie): vec už za myšou nejde
     drag.lx = ev.clientX; drag.ly = ev.clientY;
     const p = groundAt(ev); if (!p) return;
     const it = drag.it, frame = it.host ? it.host.obj : G; frame.worldToLocal(p); drag.moved = true;
