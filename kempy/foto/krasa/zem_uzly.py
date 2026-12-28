@@ -88,6 +88,14 @@ def dlazba(nt, U, farba=C_['dlazba'], vzor='tehla', obruba=None):
     if obruba is not None: lem = nas(nt, L(C_['obruba']), ro(z, .3, .7, .93, 1.05)); c = K.mix(nt, 'MIX', obruba, c, lem); vy = K.mix(nt, 'MIX', obruba, vy, z)
     return c, .8, hrb(nt, vy, .004, .7), .3
 
+def kocky(nt, V, farba='#8b857b', velkost=.105):
+    """Pás zo žulových kociek: štvorcové kusy, každý má svoj odtieň a oblý vrch, medzi nimi tmavá škára."""
+    ro = lambda s, *q: K.rozsah(nt, s, *q); v = nt.nodes.new('ShaderNodeTexVoronoi'); v.distance = 'CHEBYCHEV'; v.inputs['Scale'].default_value = 1 / velkost; v.inputs['Randomness'].default_value = .28; nt.links.new(V, v.inputs['Vector']); z, z2, _ = rgb(nt, v.outputs['Color']); d = v.outputs['Distance']
+    c = nas(nt, L(farba), ro(z, 0, 1, .78, 1.2)); c = K.mix(nt, 'MIX', ro(z2, .75, 1, 0, .45), c, L('#8a7d70')); c = nas(nt, c, ro(d, .36, .5, 1.03, .42)); return c, .8, hrb(nt, O_(nt, 'MULTIPLY', d, -1.0), .02, .7), .3
+def obrubnik(nt, V, A):
+    """Betónový obrubník: kusy po metri s jemnou škárou; A = (metre pozdĺž, metre naprieč, 1)."""
+    ro = lambda s, *q: K.rozsah(nt, s, *q); x, _, _ = xyz(nt, A); w = nt.nodes.new('ShaderNodeTexWhiteNoise'); w.noise_dimensions = '1D'; nt.links.new(O_(nt, 'FLOOR', x), w.inputs['W']); f = O_(nt, 'FRACT', x); sk = ro(O_(nt, 'MINIMUM', f, O_(nt, 'SUBTRACT', 1.0, f)), .003, .010, .55, 1); z = K.sum_(nt, V, 40, 3, .7)
+    c = nas(nt, L('#b4b0a5'), ro(w.outputs['Value'], 0, 1, .94, 1.05)); c = nas(nt, c, ro(z, .3, .7, .94, 1.05)); return nas(nt, c, sk), .82, hrb(nt, z, .002, .5), .3
 # ---------------------------------------------------------------- trávnik
 def uvk(nt, v): return mapuj(nt, v, (1 / ZMA.KROZ, 1 / ZMA.KROZ, 0), (-ZMA.KX0 / ZMA.KROZ, (ZMA.KROZ - ZMA.KY1) / ZMA.KROZ, 0))
 def uvo(nt, v): return mapuj(nt, v, (1 / ZMA.OROZ, 1 / ZMA.OROZ, 0), (-ZMA.OX0 / ZMA.OROZ, (ZMA.OROZ - ZMA.OY1) / ZMA.OROZ, 0))
@@ -107,7 +115,10 @@ def zem(m, mapa):
     sir = O_(nt, 'MULTIPLY_ADD', K.sum_(nt, V, .33, 2), .34, .19); kol = O_(nt, 'SUBTRACT', O_(nt, 'ABSOLUTE', O_(nt, 'SUBTRACT', dK, ZMA.ROZCHOD)), sir); dS = O_(nt, 'MINIMUM', dG, kol)
     gs, rs, ns, ls = strk(nt, V); gs = nas(nt, gs, ro(O_(nt, 'MULTIPLY_ADD', hr, .5, dS), -.34, .02, 1.03, .86)); pre = O_(nt, 'MULTIPLY', ro(O_(nt, 'MULTIPLY_ADD', nB, .6, nA), .84, .94, 0, .7), ro(dS, -.4, -.05, .1, 1))      # pri okraji cez štrk miestami prerastá tráva
     S = mixs(nt, O_(nt, 'MULTIPLY', okr(dS, .5, .045), O_(nt, 'SUBTRACT', 1.0, pre)), S, dif(nt, gs, ns))
-    c, r, n, l = dlazba(nt, mapuj(nt, V, 1, rot=math.radians(8)), vzor='tehla'); S = mixs(nt, okr(dD, .08, .012), S, prin(nt, c, r, n, l)); c, r, n, l = asfalt(nt, V); S = mixs(nt, okr(dA, .35, .03), S, prin(nt, c, r, n, l)); nt.links.new(S, von); return m
+    c, r, n, l = dlazba(nt, mapuj(nt, V, 1, rot=math.radians(8)), vzor='tehla'); S = mixs(nt, okr(dD, .08, .012), S, prin(nt, c, r, n, l))
+    if mapa == 'kemp':                                        # medzi asfaltom a štrkom či dlažbou leží v rovine pás kociek široký 28 cm
+        c, r, n, l = kocky(nt, V); S = mixs(nt, O_(nt, 'MULTIPLY', ro(dA, .275, .29, 1, 0), ro(O_(nt, 'MINIMUM', dS, dD), .10, .2, 1, 0)), S, prin(nt, c, r, n, l))
+    c, r, n, l = asfalt(nt, V); S = mixs(nt, okr(dA, .02, .01) if mapa == 'kemp' else okr(dA, .35, .03), S, prin(nt, c, r, n, l)); nt.links.new(S, von); return m
 JAS = (2.12, 2.10, 2.40)                                      # steblá si samy tienia, preto svetlejšie než zem pod nimi
 def stebla(meno='steblo travnik', jas=JAS, sucho=.25):
     m, nt, b = K.novy(meno); V = nt.nodes.new('ShaderNodeNewGeometry').outputs['Position']; t = atr(nt, 'ton'); c, _ = trava_farba(nt, V); c = nas(nt, c, K.mix(nt, 'MIX', t, [a * q for a, q in zip(jas, (.72, .8, .7))], [a * q for a, q in zip(jas, (1.32, 1.22, 1.3))])); c = K.mix(nt, 'MIX', K.rozsah(nt, t, .86, 1, 0, sucho), c, L('#a9ad66')); c = nas(nt, c, K.rozsah(nt, atr(nt, 'vys'), 0, 1, .72, 1.12))

@@ -21,6 +21,15 @@ def _drobnosti():
     def daj(kl, stavaj, B=E4, skos=.004, uhol=35, kusy=2):       # predloha podľa kľúča + kópia na mieste B
         if kl not in PR: g = T.GBK(); stavaj(g); PR[kl] = T.predloha(g, 'vec ' + str(kl), skos, uhol, kusy)
         o = bpy.data.objects.new('vec ' + str(kl), PR[kl]); KD.objects.link(o); o.matrix_world = B; return o
+    def vedla(B):                                # vec, ktorá by po zaoblení cesty stála na asfalte, sa posunie tesne za obrubník
+        if 'ZEM' not in globals(): return B
+        A = ZEM['m'][1]; x, y = B.translation.x, B.translation.y; f = lambda x, y: float(ZMA.vzorka(A, x, y))
+        if f(x, y) > .2 or f(x, y) < -1.9: return B
+        for _ in range(60):
+            gx, gy = f(x + .1, y) - f(x - .1, y), f(x, y + .1) - f(x, y - .1); d = math.hypot(gx, gy)
+            if f(x, y) > .42 or d < 1e-6: break
+            x += gx / d * .06; y += gy / d * .06
+        print('[moje] drobnosti: vec z asfaltu (%.1f, %.1f) na okraj (%.1f, %.1f)' % (*B.translation.xy, x, y)); return Matrix.Translation((x - B.translation.x, y - B.translation.y, 0)) @ B
     def pis(g, txt, v, M, m, font='segoeuib.ttf', roz=1.0):      # nápis z pamäte: v = výška veľkých písmen, čelo −Y
         k = (txt, font, roz, m.name)
         if k not in PIS: q = K.GB(); T.napis(q, txt, 1.0, E4, m, .02, font, roz); PIS[k] = q
@@ -386,7 +395,7 @@ def _drobnosti():
         elif s == ('r', .09, .35): daj('pruzina', pruzina, B, .006)
         elif s == ('r', .32, .15): daj('pnik', pnik, B @ RZ(j(3)), 0)
         elif s[1:] == (.55, .25) or s[1:] == (.95, .25): daj('murik %.2f' % p0['w'], murik(p0['w'], s[1]), TR((0, 0, (s[0] * 100 % 4) * .0025)) @ B, .008)
-        elif s == ('r', .2, .7): daj('kos', kos, B, 0)
+        elif s == ('r', .2, .7): daj('kos', kos, vedla(B), 0)
         elif s == (.6, .9, .72): k = '#3f7a50' if len(t['parts']) > 1 and t['parts'][1].get('c') == '#2f7d3a' else {'#c9b02a': '#e0c234'}.get(t['parts'][1].get('c'), t['parts'][1].get('c', '#3f7a50')); daj('nadoba 240 ' + k, popolnica('#46524c', k), B @ RZ(pi), .003)
         elif s == (.08, .62, .08): daj('skrinka knihy', pult_knihy, B, .006)
         elif s == ('r', .06, .5): daj('stlpik svetlo', stlpik_sv, B, 0)
@@ -412,7 +421,7 @@ def _drobnosti():
     HP = [[P(p) for p in a['pts']] for a in D.get('areas', []) if a.get('pts')]; CE = [([Vector(P(p)) for p in r['pts']], r['w'] / S / 2, r) for r in D.get('roads', [])]; OB = []
     def odc(p, pts): return min(((p - a - (b - a) * max(0, min(1, (p - a).dot(b - a) / max(1e-6, (b - a).length_squared)))).length for a, b in zip(pts, pts[1:])), default=99)
     for pts, hw, r in CE:
-        if r['kind'] != 'asphalt': continue
+        if r['kind'] != 'asphalt' or 'ZEM' in globals(): continue      # súvislý obrubník robí zem.py
         for a, b in zip(pts, pts[1:]):
             d = b - a; n = max(1, round(d.length / 1.0)); u = d.normalized(); nr = Vector((-u.y, u.x))
             for k in range(n):
@@ -469,8 +478,15 @@ def _drobnosti():
     # pásy: šľapáky, rady bielych okruhliakov a priechody (výšky ako v scena.py)
     PA = {}
     for q in D.get('strips', []):
-        c = q.get('color'); pts = [Vector(P(p)) for p in q['pts']]; w = q.get('w', 5) / S; pr = c == '#ecece6'; ok = not c or c == 'okruhliaky'; zt = road_top((pts[0] + pts[-1]) / 2) + .004 if pr else .055
+        c = q.get('color'); pts = [Vector(P(p)) for p in q['pts']]; w = q.get('w', 5) / S; pr = c == '#ecece6'; ok = not c or c == 'okruhliaky'; zt = (.034 if 'ZEM' in globals() else road_top((pts[0] + pts[-1]) / 2) + .004) if pr else .055
         for a, b in zip(pts, pts[1:]): (b - a).length > .05 and PA.setdefault('priechod' if pr else 'okruhliaky' if ok else 'slapaky', []).append(((a + b) / 2, (b - a).length, w, zt, smer(a, b), c))
+    if 'okruhliaky' in PA and 'ZEM' in globals():                # rady bielych okruhliakov: skutočné kamene, husto v strede, sem-tam jeden vedľa; súvislý rad bez medzier medzi úsekmi
+        rk = np.random.default_rng(61); rady = {}; Pk = []
+        for m, l, w, z, a, c in PA.pop('okruhliaky'): u = Vector((math.cos(a), math.sin(a))); rady.setdefault(round(m.y / 1.5), []).extend([m - u * l / 2, m + u * l / 2])
+        for q in rady.values(): x0, x1 = min(p.x for p in q), max(p.x for p in q); ys = sorted((p.x, p.y) for p in q); n = int((x1 - x0) * 17); x = rk.uniform(x0, x1, n); Pk.append(np.stack([x, np.interp(x, [p[0] for p in ys], [p[1] for p in ys]) + rk.normal(0, .062, n), np.full(n, .03)], 1))
+        Pk = np.concatenate(Pk); n = len(Pk); zd = []
+        for i in range(5): g = T.GBK(); kamen(80 + i)(g); me = T.predloha(g, 'okruhliak %d' % i, 0, 180, 0); me.materials.clear(); me.materials.append(K.plain('okruhliak %d' % i, ('#dcd8cc', '#cfcabc', '#e4e0d6', '#c6c0b2', '#d6cfbf')[i], .75, 0, .3)); zd.append(bpy.data.objects.new('okruhliak %d' % i, me))
+        r_ = rk.uniform(.045, .085, n); kon = 1 - np.clip(rk.random(n) - .93, 0, 1) * 4; K.body('okruhliaky rady', zd, Pk, KD, rot=rk.uniform(0, 6.283, n), idx=rk.integers(0, 5, n), mierka3=np.stack([r_ * rk.uniform(1, 1.35, n), r_, r_ * .8], 1) * kon[:, None]); [bpy.data.objects.remove(o) for o in zd]
     for d, V in PA.items(): daj('pasy ' + d, lambda g: [g.box(m, l, w, 0.0, z, a, OKRUHLIAKY if d == 'okruhliaky' else K.plain('biela farba na ceste', '#eceae2', .7) if d == 'priechod' else T.KUSY(c, .05, .06, .8, .3, 5)) for m, l, w, z, a, c in V], E4, .012 if d == 'slapaky' else 0)
     n = sum(len(me.polygons) for me in PR.values()); print('[moje] drobnosti: %d predlôh, %d tis. stien, %d kusov' % (len(PR), n // 1000, len(KD.objects))); VE = sorted(((len(me.polygons), k) for k, me in PR.items()), key=lambda q: -q[0])[:12]; print('[moje] najväčšie:', ', '.join('%s %d' % (k, v) for v, k in VE)); print('[foto] krasa drobnosti hotove %.0f s' % (time.time() - t0))
 _sd = rd.getstate(); _drobnosti(); rd.setstate(_sd)
