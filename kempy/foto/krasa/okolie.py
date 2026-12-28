@@ -9,6 +9,12 @@ def _okolie():
     R_ = random.Random(570); RG = np.random.default_rng(571); pi, TAU = math.pi, 2 * math.pi; rad = math.radians; GB, TR, RZ, RX, RY, DG = K.GB, K.TR, K.RZ, K.RX, K.RY, K.DG; MO = K.mat_op
     KOL = bpy.data.collections.new('okolie krasa'); C_PHOTO.children.link(KOL)
     def krok(t): print('[stat] okolie %s %.1f s' % (t, time.time() - t0))
+    znak = hashlib.sha1(b''.join(open(os.path.join(TU, f), 'rb').read().replace(b'\r', b'') for f in ('okolie_data.py', 'okolie_mapa.py'))).hexdigest(); FM, DM, SM, ZM = (os.path.join(OUT, f) for f in ('okolie-farba.jpg', 'okolie-druh.png', 'okolie-ulice.json', 'okolie-mapa.txt'))
+    if not all(os.path.exists(f) for f in (FM, DM, SM, ZM)) or open(ZM).read().strip() != znak:
+        r_ = subprocess.run([shutil.which('python') or 'python', os.path.join(TU, 'okolie_mapa.py')], capture_output=True, text=True, encoding='utf-8', errors='replace', env={k: v for k, v in os.environ.items() if not k.startswith('PYTHON')})
+        if r_.returncode: raise RuntimeError('okolie_mapa.py: ' + r_.stderr[-1500:])
+        krok('mapa zeme')
+    SPOJ = json.load(open(SM))                       # ulice spojené do jednej plochy: asfalt, dlazba, chodnik (mnohouholníky), obrubnik, prah (čiary)
     ip = lambda y, t: float(np.interp(y, [a for a, _ in t], [b for _, b in t]))
 
     # ---------------------------------------------------------------- materiály
@@ -35,6 +41,7 @@ def _okolie():
             m, nt, b = K.novy('okolie asfalt ' + c); v = svet(nt); j = K.sum_(nt, v, 55, 3, .7); s = K.sum_(nt, v, .16, 3, .5); col = K.mix(nt, 'MULTIPLY', 1.0, K.lin(c), K.rozsah(nt, j, .3, .7, .80, 1.2)); col = K.mix(nt, 'MULTIPLY', 1.0, col, K.rozsah(nt, s, .3, .7, .92, 1.08)); nt.links.new(col, b.inputs['Base Color'])
             b.inputs['Roughness'].default_value = .86; b.inputs['Specular IOR Level'].default_value = .3; nt.links.new(hrb(nt, j, .006, .5 * zrno), b.inputs['Normal']); return m
         return cache(('asfalt', c), f)
+    def ASF(): return cache(('asfalt kemp',), lambda: ZU.novy('okolie asfalt', ZU.asfalt)) if 'ZU' in globals() else ASFALT('#7d7c78')      # ulice aj hlavná cesta majú presne ten istý asfalt ako cesty v kempe, na styku nevidno prechod
     def DLAZBA(c, w=.2, h=.1, rot=0.0, skara=.006, rozptyl=.12):   # zámková dlažba kreslená vzorcom: každá kocka trochu iná, tenká škára
         def f():
             m, nt, b = K.novy('okolie dlazba ' + c); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, rot); nt.links.new(svet(nt), mp.inputs['Vector']); t = nt.nodes.new('ShaderNodeTexBrick'); nt.links.new(mp.outputs[0], t.inputs['Vector'])
@@ -88,7 +95,7 @@ def _okolie():
             m, nt, b = K.novy('okolie fotovoltika'); x, y, z = sep(nt, obj_(nt)); b.inputs['Base Color'].default_value = (*K.lin('#1b2740'), 1); b.inputs['Roughness'].default_value = .12; b.inputs['Specular IOR Level'].default_value = .7; b.inputs['Coat Weight'].default_value = .4; return m
         return cache(('pv',), f)
     CIARA = K.plain('okolie ciara', '#e7e5dc', .7, 0, .3); OBR = K.plain('okolie obrubnik', '#bcb6a8', .85, 0, .25); MUR = lambda: OMIET('#ddd3bd'); KRYT = K.plain('okolie krycia doska', '#a7a196', .8, 0, .25); PODH = LAK('#e9e4d8', .6)
-    MAT = {'asfalt': lambda: ASFALT(), 'asfalt park': lambda: ASFALT('#7c7870'), 'dlazba': lambda: DLAZBA('#a49d90', .2, .1, .12), 'beton': lambda: BETONP(), 'strk': lambda: STRK(), 'dlazba svetla': lambda: DLAZBA('#c4bba8', .4, .2, .05), 'dlazba siva': lambda: DLAZBA('#aea89c', .2, .1, .3), 'dlazba tehla': lambda: DLAZBA('#a9745c', .2, .1, .1), 'drevo': lambda: K.PALUBA('#a98560')}
+    MAT = {'asfalt': ASF, 'asfalt park': ASF, 'dlazba': lambda: DLAZBA('#a49d90', .2, .1, .12), 'beton': lambda: BETONP(), 'strk': lambda: STRK(), 'dlazba svetla': lambda: DLAZBA('#c4bba8', .4, .2, .05), 'dlazba siva': lambda: DLAZBA('#aea89c', .2, .1, .3), 'dlazba tehla': lambda: DLAZBA('#a9745c', .2, .1, .1), 'drevo': lambda: K.PALUBA('#a98560')}
 
     # ---------------------------------------------------------------- výšky: sieť terénu po metri, nad ňou vyrovnané plochy
     T_ = next((o for o in bpy.data.objects if o.name.startswith('teren foto') and o.type == 'MESH' and 'von' in o.data.attributes), None)
@@ -104,15 +111,17 @@ def _okolie():
             for ax in (0, 1): B = np.concatenate([np.repeat(np.take(A, [0], ax), k + 1, ax), A, np.repeat(np.take(A, [-1], ax), k, ax)], ax).cumsum(ax); w = 2 * k + 1; A = (np.take(B, range(w, B.shape[ax]), ax) - np.take(B, range(0, B.shape[ax] - w), ax)) / w
         return A
     def vnutri(poly, X=None, Y=None):
-        X, Y = (gx, gy) if X is None else (X, Y); c = np.zeros(np.shape(X), bool); q = np.asarray(poly, float); j = len(q) - 1
+        X, Y = (gx, gy) if X is None else (np.asarray(X), np.asarray(Y)); vys_ = np.zeros(X.shape, bool); q = np.asarray(poly, float); j = len(q) - 1; w = (X >= q[:, 0].min()) & (X <= q[:, 0].max()) & (Y >= q[:, 1].min()) & (Y <= q[:, 1].max())      # počíta len body v obdĺžniku okolo plochy
+        if not w.any(): return vys_
+        X, Y = X[w], Y[w]; c = np.zeros(X.shape, bool)
         for i in range(len(q)):
             (xi, yi), (xj, yj) = q[i], q[j]
             if yi != yj: c ^= ((yi > Y) != (yj > Y)) & (X < (xj - xi) * (Y - yi) / (yj - yi) + xi)
             j = i
-        return c
+        vys_[w] = c; return vys_
     # hlavná cesta: ľavá a pravá biela čiara, os (px), výšky zo skenu; medzi y 1000 a 2290 znížená o 0,6 m ako v susedia.py
-    LO = [(-20, 2603), (60, 2613), (400, 2657), (900, 2722), (1000, 2732), (1150, 2755), (1230, 2765), (1380, 2784), (1480, 2796), (1630, 2817), (1790, 2837), (1940, 2859), (2180, 2890), (2240, 2899), (2290, 2905), (2400, 2915), (2460, 2922), (2700, 2952), (2760, 2962), (2820, 2979), (2890, 3011), (3000, 3028), (3060, 3040), (3400, 3124), (3460, 3142), (3528, 3164), (3632, 3208), (3690, 3239), (3800, 3303), (3900, 3359), (3960, 3399), (4320, 3644), (4440, 3724)]
-    LI = [(2290, 2930), (2400, 2943), (2460, 2949), (2700, 2981), (2760, 2990), (2890, 3011)]; RR = [(-20, 2692), (60, 2702), (400, 2745), (900, 2811), (1300, 2863), (1900, 2942), (2290, 2994), (2400, 3007), (2460, 3014), (2700, 3047), (2760, 3054), (3000, 3091), (3060, 3101), (3400, 3186), (3460, 3206), (3528, 3230), (3632, 3274), (3690, 3305), (3800, 3370), (3900, 3429), (3960, 3467), (4320, 3714), (4440, 3798)]
+    LO = OD.CESTA_LO
+    LI = [(2290, 2930), (2400, 2943), (2460, 2949), (2700, 2981), (2760, 2990), (2890, 3011)]; RR = OD.CESTA_RR
     STR = [(2290, 2965), (2400, 2974), (2460, 2981), (2700, 3015), (2760, 3024), (3000, 3061), (3060, 3072), (3400, 3154), (3460, 3172), (3528, 3196), (3632, 3240), (3690, 3271), (3800, 3335), (3900, 3395), (3960, 3433), (4320, 3680), (4440, 3762)]
     PLOT = [(300, 2604), (450, 2624), (600, 2645), (750, 2666), (900, 2687), (1000, 2700), (1060, 2707), (1158, 2724), (1230, 2735), (1300, 2743.5), (1380, 2754), (1480, 2767.5), (1600, 2782), (1790, 2809), (1930, 2826), (2180, 2859), (2260, 2869), (2287, 2871)]
     CHOD = [(1000, 1.9), (1200, 1.85), (1500, 1.85), (1800, 1.82), (1950, 1.77), (2100, 1.59), (2250, 1.28), (2290, 1.15)]; PR0 = [(1000, 1.78), (1200, 1.68), (1500, 1.66), (1800, 1.62), (1950, 1.59), (2100, 1.44), (2250, 1.2), (2290, 1.12)]; PR9 = [(1000, 1.6), (1200, 1.49), (1500, 1.47), (1800, 1.42), (1950, 1.39), (2100, 1.33), (2250, 1.24), (2290, 1.2)]; NIZ = [(1000, 0), (1160, .6), (2080, .6), (2290, 0)]
@@ -135,15 +144,18 @@ def _okolie():
         q = np.array(q); s = np.concatenate([[0], np.hypot(*np.diff(q, axis=0).T).cumsum()]); n = max(2, int(s[-1] / d) + 1); t = np.linspace(0, s[-1], n); return np.stack([np.interp(t, s, q[:, k]) for k in (0, 1)], 1)
     def kolmo(C): d = np.gradient(C, axis=0); d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]; return np.stack([-d[:, 1], d[:, 0]], 1)      # vpravo v smere čiary (px, y na juh)
     def pasik(C, a, b): n = kolmo(C); return np.concatenate([C + n * a * 10, (C + n * b * 10)[::-1]])                                    # mnohouholník medzi odsadeniami a, b (m)
-    ULICE = [(m, w, hladko(p)) for m, w, p in OD.ULICE]; CY = hladko(OD.CYKLO, 20)
-    VJAZD = [(1900, 2690), (2080, 2666), (2200, 2636), (2280, 2606), (2345, 2592), (2380, 2578), (2394, 2555), (2393, 2520), (2378, 2490), (2350, 2448), (2416, 2440), (2431, 2466), (2447, 2490), (2475, 2517), (2500, 2527), (2560, 2517), (2612, 2497), (2720, 2452), (2800, 2424), (2880, 2385), (2900, 2330), (2908, 2300), (2916, 2400), (2922, 2470), (2905, 2432), (2800, 2466), (2740, 2490), (2640, 2534), (2560, 2568), (2500, 2608), (2440, 2632), (2400, 2655), (2340, 2678), (2280, 2692), (2200, 2712), (2080, 2734), (1900, 2745)]
+    ULICE = [(m, w, hladko(p)) for m, w, p in OD.ULICE]; CY = hladko(OD.CYKLO, 20); OKR = hladko(OD.OKRUH, 40)
     def obdl(cx, cy, w, h, a, r=0.0): c, s = math.cos(rad(a)), math.sin(rad(a)); w, h = w / 2 + r, h / 2 + r; return [(cx + (x * c - y * s) * 10, cy + (x * s + y * c) * 10) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))]
     # vyrovnanie: pod všetkým spevneným je terén hladký a o 9 cm nižšie
-    MASKA = np.zeros((MG, MG), bool); SVAH = CESTA_M.copy(); ROVNE = [p for _, p in OD.PLOCHY] + [VJAZD] + [pasik(c, -w / 2, w / 2) for m, w, c in ULICE] + [obdl(x, y, w, d, a, .55) for x, y, w, d, a, t in OD.BAZENY]
+    MASKA = np.zeros((MG, MG), bool); SVAH = CESTA_M.copy(); ROVNE = [p for _, p in OD.PLOCHY] + SPOJ['asfalt'] + SPOJ['dlazba'] + SPOJ['chodnik'] + [pasik(c, -w / 2, w / 2) for m, w, c in ULICE] + [obdl(x, y, w, d, a, .55) for x, y, w, d, a, t in OD.BAZENY]
     for p in ROVNE: MASKA |= vnutri(p)
     MASKA |= vnutri(pasik(CY, -1.6, 1.6)); q = MASKA.copy(); [q.__ior__(np.roll(MASKA, (i, j), (0, 1))) for i in (-1, 0, 1) for j in (-1, 0, 1)]; HS = rozmaz(H, 1, 2); H = np.where(q & ~CESTA_M, HS, H); vys = lambda x, y: bil(H, x, y)
-    Z = np.where(MASKA, H - .09, H); Z = np.where(CESTA_M, ZC_ - .22, Z); vnt = (gy > 1160) & (gy < 2290) & (gx > 2640) & (gx <= LX) & (gx > LX - 34); w_ = ok_ & (VG[np.clip(IY, 0, MG - 1), np.clip(JX, 0, MG - 1)] > .02); i_, j_ = IY[w_], JX[w_]; stare = V[w_, 2].copy(); V[w_, 2] = np.where(vnt[i_, j_], stare, Z[i_, j_])
-    ME.vertices.foreach_set('co', V.ravel()); ME.update()
+    # oporný múrik na východnej strane cesty: úseky medzi vjazdmi; terén pod cestou ostane nízko až za múrik a zásyp za ním sa kreslí zvlášť, vo vjazdoch zem plynulo stúpa
+    LM_ = np.array([lo(q_) + 134 for q_ in YR]); lmur = lambda y: np.interp(y, YR, LM_); MURY = ((1000, 1284), (1336, 1880), (1932, 1984), (2040, 2079), (2202, 2272)); BRANY = ((1284, 1336), (1880, 1932), (1984, 2040)); HN = H.copy(); om = gx - lmur(gy.ravel()).reshape(gy.shape); vb = np.zeros(gx.shape, bool)
+    for a, b in BRANY: vb |= (gy > a - 6) & (gy < b + 6)
+    k = np.clip(om / 72, 0, 1); k = k * k * (3 - 2 * k); H = np.where(vb & (om >= -2) & (om < 72), ZC_ * (1 - k) + H * k, H); ZAMUR = (gy > 994) & (gy < 2274) & ~vb & (om > -2) & (om < 14)
+    Z = np.where(MASKA, H - .09, H); Z = np.where(CESTA_M | ZAMUR, ZC_ - .22, Z); vnt = (gy > 1160) & (gy < 2290) & (gx > 2640) & (gx <= LX) & (gx > LX - 34); w_ = ok_ & (VG[np.clip(IY, 0, MG - 1), np.clip(JX, 0, MG - 1)] > .02); i_, j_ = IY[w_], JX[w_]; stare = V[w_, 2].copy(); V[w_, 2] = np.where(vnt[i_, j_], stare, Z[i_, j_])
+    ME.vertices.foreach_set('co', V.ravel()); ME.update(); DZ = np.zeros((MG, MG)); DZ[i_, j_] = V[w_, 2] - stare
 
     # ---------------------------------------------------------------- spevnené plochy priliehajú na terén, okraj je zvislý
     def pt(x, y, z): return (*P((x, y)), z)
@@ -161,27 +173,40 @@ def _okolie():
     def pas(g, C, a, b, m, dz=0.0, dzb=None, vyska=vys, stl=None, klen=0.0):                                                          # pás medzi odsadeniami a, b od čiary C
         n = kolmo(C); k = stl or max(1, round(abs(b - a) / 1.5)); T = np.linspace(a, b, k + 1); Q = np.stack([C + n * t * 10 for t in T], 1); z = vyska(Q[..., 0], Q[..., 1]) + np.linspace(dz, dz if dzb is None else dzb, k + 1)[None] + klen * (1 - ((T - (a + b) / 2) / ((b - a) / 2)) ** 2)[None]
         W = np.stack([(Q[..., 0] - OX) / S, (OY - Q[..., 1]) / S, z], -1).reshape(-1, 3); r, i = np.meshgrid(np.arange(len(C) - 1), np.arange(k), indexing='ij'); o = (r * (k + 1) + i).ravel(); F = np.stack([o, o + 1, o + k + 2, o + k + 1], 1); F = F if b > a else F[:, ::-1]; g.siet(W, F, m)
-    def hrana(g, C, a, sir, hore, m, dole=.18):                                                                                       # obrubník: tri steny pozdĺž čiary
+    def hrana(g, C, a, sir, hore, m, dole=.18, vys=vys):                                                                                       # obrubník: tri steny pozdĺž čiary
         n = kolmo(C); sg = 1 if sir > 0 else -1; A, B = C + n * a * 10, C + n * (a + sir) * 10; z = np.minimum(vys(A[:, 0], A[:, 1]), vys(B[:, 0], B[:, 1])) + hore; L_ = [np.stack([(q[:, 0] - OX) / S, (OY - q[:, 1]) / S, h], 1) for q, h in ((A, z - dole), (A, z), (B, z), (B, z - dole))]
         W = np.concatenate(L_); N = len(C); o = np.arange(N - 1); F = np.concatenate([np.stack([k * N + o, k * N + o + 1, (k + 1) * N + o + 1, (k + 1) * N + o], 1) for k in range(3)]); g.siet(W, F if sg > 0 else F[:, ::-1], m)
     g = GB()
     for i, (m, p) in enumerate(OD.PLOCHY): plocha(g, p, MAT[m](), .030 + .0006 * i)
-    plocha(g, VJAZD, MAT['asfalt'](), .088)
+    # Odborárska, vjazd do kempu, parkovisko a ústia ulíc sú jedna plocha so zaoblenými nárožiami; pri hlavnej ceste klesne tesne pod jej asfalt
+    def zrv(x, y): a, b = (np.interp(y, *np.array(q, float).T) for q in (LO, RR)); t = np.clip((x - a) / (b - a), -.35, 1.25); return np.interp(y, YR, zl) * (1 - t) + np.interp(y, YR, zp) * t
+    def od_hranice(x, y):                            # metre od hranice kempu pri bráne, vnútri záporné
+        q = np.array(OD.HRANICA + OD.HRANICA[:1], float); d = np.full(np.shape(x), 1e9)
+        for a, b in zip(q, q[1:]): u = b - a; t = np.clip(((x - a[0]) * u[0] + (y - a[1]) * u[1]) / (u @ u), 0, 1); d = np.minimum(d, np.hypot(x - a[0] - t * u[0], y - a[1] - t * u[1]) / 10)
+        return np.where(vnutri(OD.HRANICA, x, y), -d, d)
+    def vys_ul(x, y):                                # výška asfaltu: na hranici kempu v rovine s jeho asfaltom, na ulici 9 cm nad zníženou zemou, pri hlavnej ceste tesne pod jej asfaltom
+        x, y = np.asarray(x, float), np.asarray(y, float); k = np.clip((x - np.interp(y, *np.array(LO, float).T) + 60) / 46, 0, 1) * ((y > 2262) & (y < 2560)); k = k * k * (3 - 2 * k); h = np.clip((od_hranice(x, y) + 1.5) / 6, 0, 1); h = h * h * (3 - 2 * h); return (vys(x, y) + .012 + .076 * h) * (1 - k) + (zrv(x, y) - .007) * k
+    for q in SPOJ['asfalt']: plocha(g, q, ASF(), .0, vyska=vys_ul)
+    for q in SPOJ['dlazba']: plocha(g, q, MAT['dlazba'](), .078)
+    for q in SPOJ['chodnik']: plocha(g, q, DLAZBA('#b3ac9f', .2, .1, .1), .105, vyska=lambda x, y: vys_ul(x, y) - .07 * np.clip((2308 - y) / 18, 0, 1))
+    for q in SPOJ['obrubnik']: hrana(g, np.array(q), -.07, .14, .047, OBR, .2, vys_ul)
+    for q in SPOJ['prah']: hrana(g, np.array(q), -.06, .12, .008, OBR, .2, vys_ul)
     for i, (m, w, C) in enumerate(ULICE):
+        if i < 4: continue                           # tieto štyri ulice sú už v spojených plochách
         dz = .078 + .005 * (i % 6)
-        if m == 'strk' and w < 2.5: [pas(g, C, s * w / 2, s * (w / 2 - .75), MAT[m](), .035 + .002 * i, stl=1) for s in (-1, 1)]; continue      # poľná cesta: dve čisté koľaje, medzi nimi tráva
+        if m == 'strk' and w < 2.5: [pas(g, C, s * w / 2, s * (w / 2 - .75), MAT[m](), .022 + .0018 * i, stl=1) for s in (-1, 1)]; continue      # poľná cesta: dve čisté koľaje, medzi nimi tráva
         pas(g, C, -w / 2, w / 2, MAT[m](), dz, klen=.03 if w > 4 else 0)
         if m in ('dlazba', 'asfalt') and w > 4: [hrana(g, C, s * w / 2, s * .14, dz + (.05 if m == 'dlazba' else .02), OBR) for s in (-1, 1)]
-    CV = CY[(CY[:, 1] > 6) & (CY[:, 1] < 4392) & (CY[:, 0] > 6)]; pas(g, CV, -1.35, 1.35, ASFALT('#77736b'), .055, klen=.02); [pas(g, CV, s * 1.35, s * 1.62, STRK('#b3a98f'), .04, .0, stl=1) for s in (-1, 1)]
-    OBV = [(2416, 2440), (2431, 2466), (2447, 2490), (2475, 2517), (2500, 2527), (2560, 2517)]; C = hladko(OBV, 6, 1); hrana(g, C, -.07, .14, .2, OBR, .4)
+    CV = CY[(CY[:, 1] > 6) & (CY[:, 1] < 4392) & (CY[:, 0] > 6)]; pas(g, CV, -1.35, 1.35, ASF(), .055, klen=.02); [pas(g, CV, s * 1.35, s * 1.62, STRK('#b3a98f'), .04, .0, stl=1) for s in (-1, 1)]
     # parkovisko pri ceste a pred hotelom: biele čiary státí
     def ciara2(g, a, b, w=.12, dz=.0, vyska=vys): a, b = np.array(a, float), np.array(b, float); n = max(1, int(np.hypot(*(b - a)) / 20)); pas(g, a + (b - a) * np.linspace(0, 1, n + 1)[:, None], -w / 2, w / 2, CIARA, dz, vyska=vyska, stl=1)
-    for t in range(15): p = np.array([3352, 3968]) + np.array([13.0, 27.0]) * t * .92 + (np.array([5.0, 0]) if t > 6 else 0); ciara2(g, p, p + np.array([46, -11]), .1, .075)
+    ph_ = lambda y: float(np.interp(y, (3880, 4056, 4160, 4287, 4350), (3295, 3429, 3475, 3526, 3538)))      # východný okraj parkoviska
+    for t in range(3, 16): y = 3968 + 24.8 * t; ciara2(g, (ph_(y) - 50, y + 11), (ph_(y) - 4, y), .1, .075)
     for t in range(14): ciara2(g, (1400 + t * 25, 2642), (1401 + t * 25, 2692), .1, .085)
     g.obj('okolie ulice', KOL, True); krok('ulice')
 
     # ---------------------------------------------------------------- hlavná cesta v celej dĺžke
-    g = GB(); YS = list(range(-20, 4441, 20)); AC = ASFALT('#66635c'); ACH = DLAZBA('#b3ac9f', .2, .1, .1); KR = STRK('#b7ac96', .035)
+    g = GB(); YS = list(range(-20, 4441, 20)); AC = ASF(); ACH = DLAZBA('#b3ac9f', .2, .1, .1); KR = STRK('#b7ac96', .035)
     def pruh(y0, y1, fa, fb, m, st=20):                  # fa, fb: y → (x px, z)
         ys = [y0 + (y1 - y0) * k / max(1, round((y1 - y0) / st)) for k in range(max(1, round((y1 - y0) / st)) + 1)]; A, B = [pt(fa(y)[0], y, fa(y)[1]) for y in ys], [pt(fb(y)[0], y, fb(y)[1]) for y in ys]; n = len(ys); o = np.arange(n - 1); g.siet(np.array(A + B), np.stack([o, o + 1, n + o + 1, n + o], 1), m)
     na = lambda f, dz=0.0: (lambda y: (f(y), zr(y, f(y)) + dz)); zem_ = lambda f, dz=0.0: (lambda y: (f(y), float(vys(f(y), y)) + dz)); od = lambda f, k: (lambda y: f(y) + k)
@@ -191,8 +216,8 @@ def _okolie():
     pruh(-20, 1000, lambda y: (ro(y) + 9, zb(y) - .004), zem_(od(ro, 24), .02), KR); pruh(1000, 2272, lambda y: (ro(y) + 9, zb(y) - .004), lambda y: (lo(y) + 134, zb(y) + .05), KR)
     pruh(2300, 3500, lambda y: (ro(y) + 9, zb(y) - .02), lambda y: (ro(y) + 9.2, zb(y) + .1), OBR); pruh(2300, 3500, lambda y: (ro(y) + 9.2, zb(y) + .1), lambda y: (ro(y) + 10.6, zb(y) + .1), OBR); pruh(2300, 3500, lambda y: (ro(y) + 10.6, zb(y) + .09), lambda y: (ro(y) + 34, zb(y) + .10), ACH); pruh(2300, 3500, lambda y: (ro(y) + 34, zb(y) + .10), lambda y: (ro(y) + 35, zb(y) - .1), OBR)
     pruh(2272, 2300, lambda y: (ro(y) + 9, zb(y)), lambda y: (ro(y) + 34, zb(y) + .03), AC); pruh(3500, 4440, lambda y: (ro(y) + 9, zb(y) - .004), zem_(od(ro, 24), .02), KR)
-    pruh(2880, 4440, zem_(od(lo, -16), .02), lambda y: (lo(y) - 6, zr(y, lo(y) - 6) - .004), KR); zz = lambda y: min(lo(y) - 26, 2905) if y < 2600 else lo(y) - 26
-    pruh(2520, 2860, lambda y: (lo(y) - 26, zr(y, lo(y) - 6) + .11), lambda y: (lo(y) - 7.5, zr(y, lo(y) - 6) + .1), ACH); pruh(2520, 2860, lambda y: (lo(y) - 7.5, zr(y, lo(y) - 6) + .105), lambda y: (lo(y) - 6, zr(y, lo(y) - 6) + .105), OBR); pruh(2520, 2860, lambda y: (lo(y) - 6, zr(y, lo(y) - 6) + .105), lambda y: (lo(y) - 5.9, zr(y, lo(y) - 6) - .02), OBR)
+    pruh(2505, 4440, zem_(od(lo, -16), .02), lambda y: (lo(y) - 6, zr(y, lo(y) - 6) - .004), KR); zz = lambda y: lo(y) - 7.6 - 18.4 * float(np.interp(y, *KZ))      # na koncoch sa chodník plynulo zúži
+    KZ = (np.linspace(2520, 2860, 35), np.minimum(1, np.minimum(np.linspace(0, 340, 35), np.linspace(340, 0, 35)) / 70)); KZ = (KZ[0], KZ[1] ** 2 * (3 - 2 * KZ[1])); pruh(2520, 2860, lambda y: (zz(y), zr(y, lo(y) - 6) + .11), lambda y: (lo(y) - 7.5, zr(y, lo(y) - 6) + .1), ACH); pruh(2520, 2860, lambda y: (lo(y) - 7.5, zr(y, lo(y) - 6) + .105), lambda y: (lo(y) - 6, zr(y, lo(y) - 6) + .105), OBR); pruh(2520, 2860, lambda y: (lo(y) - 6, zr(y, lo(y) - 6) + .105), lambda y: (lo(y) - 5.9, zr(y, lo(y) - 6) - .02), OBR)
     # čiary
     def cx(f, d, y0, y1, w=1.4): pruh(y0, y1, na(od(f, d - w / 2), .012), na(od(f, d + w / 2), .012), CIARA)
     cx(lo, 0, -20, 2230, 1.6); d1 = lambda y: lo(y) + ip(y, [(0, 31), (1000, 27), (1380, 26)]); cx(d1, 0, 1380, 2230); cx(ro, -.5, 1400, 2230); cx(lambda y: lo(y) + 58, 0, 1950, 2230)
@@ -217,11 +242,13 @@ def _okolie():
         a, b = Vector(a), Vector(b); d = b - a; an = math.atan2(d.y, d.x); c = (a + b) / 2; g.box(c, d.length, hr, z0, z1, an, m or MU)
         if dos: g.box(c, d.length + .02, hr + .1, z1, z1 + .05, an, KRYT)
         if stlp: g.box(a, .32, .32, z0, z1 + .12, an, m or MU); g.box(a, .4, .4, z1 + .12, z1 + .18, an, KRYT)
-    BR = ((1284, 1336), (1880, 1932), (1984, 2040), (2070, 2205)); ys = list(range(1000, 2272, 26))
-    for y0, y1 in zip(ys, ys[1:]):
-        if any(a < (y0 + y1) / 2 < b for a, b in BR): continue
-        a, b = P((lo(y0) + 134, y0)), P((lo(y1) + 134, y1)); zd = zr(y0, lo(y0) + 98) - .3; murik(a, b, zd, max(zr(y0, lo(y0) + 98) + 1.05, float(bil(G0, lo(y0) + 160, y0)) + .35))
-    for a, b in BR: q = P((lo(a) + 134, a)); g.box(q, .4, .4, zr(a, lo(a) + 98) - .3, zr(a, lo(a) + 98) + 1.6, 0, MU); g.box(q, .5, .5, zr(a, lo(a) + 98) + 1.6, zr(a, lo(a) + 98) + 1.67, 0, KRYT)
+    YM = np.arange(1000, 2273, 4.0); zem_m = lambda y: max(float(bil(HN, lmur(y) + q_, y)) for q_ in (15, 25, 38)); VM = np.array([max(zr(y, lo(y) + 98) + 1.0, zem_m(y) + .28) for y in YM]); VM = np.max([np.roll(np.pad(VM, 9, 'edge'), q_)[9:-9] for q_ in range(-8, 9)], 0); vrch = lambda y: math.ceil(np.interp(y, YM, VM) / .16) * .16      # výška múrika sa mení len v malých pravidelných schodoch
+    for a, b in MURY:
+        ys = np.linspace(a, b, max(1, round((b - a) / 26)) + 1)
+        for y0, y1 in zip(ys, ys[1:]): murik(P((float(lmur(y0)), y0)), P((float(lmur(y1)), y1)), zr(y0, lo(y0) + 98) - .3, vrch((y0 + y1) / 2))
+    for a, b in BRANY:                               # vo vjazde stĺpik a krátke krídlo, ktoré drží zásyp
+        for y, s_ in ((a, -1), (b, 1)):
+            x = float(lmur(y)); q = P((x, y)); zd = zr(y, lo(y) + 98); g.box(q, .4, .4, zd - .3, zd + 1.6, 0, MU); g.box(q, .5, .5, zd + 1.6, zd + 1.67, 0, KRYT); zk = max(float(bil(HN, x + q_, y + s_ * 10)) for q_ in (15, 30, 44)) + .2; murik(P((x, y)), P((x + 48, y + s_ * 1.5)), zd - .3, zk, stlp=False)
     for y0, y1 in zip(range(300, 1060, 26), range(326, 1086, 26)): a, b = P((plot_x(y0), y0)), P((plot_x(min(y1, 1060)), min(y1, 1060))); z = zch(y0); murik(a, b, z - 1.4, z + 1.75)
     g.obj('okolie muriky', KOL); krok('cesta')
 
@@ -345,12 +372,14 @@ def _okolie():
     PREC = ('budova susedia', 'budova okolie', 'susedia vychod', 'susedia sever', 'cesta za plotom', 'plot pri ceste', 'vjazd od ulice', 'mur pri ceste sever'); PONECH = set(o.name for o in KOL.objects)
     for o in [o for o in bpy.data.objects if o.name.startswith(PREC) and o.name not in PONECH]: bpy.data.objects.remove(o, do_unlink=True)
     # stromy zo skenu, ktoré sú v skutočnosti strechy alebo stoja na ceste, zmiznú; ostatné ostávajú na svojom mieste
-    TVRDE = PODORYSY + [pasik(CY, -1.4, 1.4)] + [pasik(C, -w / 2, w / 2) for m, w, C in ULICE if w > 3.2] + [p for m, p in OD.PLOCHY if m in ('asfalt park', 'asfalt')]; prec_ = 0
+    KUSY = lambda C, r: [pasik(C[i:i + 13], -r, r) for i in range(0, len(C) - 2, 12)]; TVRDE = PODORYSY + KUSY(CY, 1.4) + KUSY(OKR, 3.6) + [q for m, w, C in ULICE if w > 3.2 for q in KUSY(C, w / 2)] + SPOJ['asfalt'] + [p for m, p in OD.PLOCHY if m in ('asfalt park', 'asfalt')]; prec_ = 0
     for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('stromy ') and 'mierka' in o.data.attributes]:
-        me = o.data; n = len(me.vertices); co = np.zeros(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); x, y = co[:, 0] * S + OX, OY - co[:, 1] * S; zle = np.zeros(n, bool)
+        me = o.data; n = len(me.vertices); co = np.zeros(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); x, y = co[:, 0] * S + OX, OY - co[:, 1] * S; zle = np.zeros(n, bool); s = (y > 1000) & (y < 2272) & (x > np.interp(y, YR, [ro(q) + 12 for q in YR])) & (x < lmur(y) + 10); x = np.where(s, lmur(y) + 17, x)      # stromy z päty múrika sa posunú tesne zaň
+        if s.any(): co[s, 0] = (x[s] - OX) / S; co[s, 2] = bil(HN, x[s], y[s])
+        for a, b in BRANY: zle |= s & (y > a - 8) & (y < b + 8)
         for p in TVRDE: zle |= vnutri(p, x, y)
-        zle |= (x > np.interp(y, YR, LV)) & (x < np.interp(y, YR, [ro(q) + 12 for q in YR])) & (y > -20) & (y < 4400)
-        if not zle.any(): continue
+        xe = x - np.maximum(y - 4440, 0) * .667; zle |= (xe > np.interp(y, YR, LV)) & (xe < np.interp(y, YR, [ro(q) + 14 for q in YR])) & (y > -20) & (y < 4700)
+        if not (zle.any() or s.any()): continue
         prec_ += int(zle.sum()); n2 = bpy.data.meshes.new(me.name); n2.from_pydata(co[~zle].tolist(), [], [])
         for a in me.attributes:
             if a.domain != 'POINT' or a.name in n2.attributes or a.data_type not in ('FLOAT_VECTOR', 'FLOAT', 'INT'): continue
@@ -487,16 +516,43 @@ def _okolie():
         a, b = Vector(P(p)), Vector(P(q)); d = b - a; an = math.atan2(d.y, d.x); g.box((a + b) / 2, d.length, .03, .05, 1.82, an, PLD); g.box((a + b) / 2, d.length + .1, .09, 1.82, 1.87, an, LATS); [g.box(a + d * k / 4, .09, .09, 0, 1.9, an, LATS) for k in range(5)]
     g.obj('okolie plot a lampy', KOL); krok('plot')
 
-    # ---------------------------------------------------------------- breh Váhu: hladká čiara namiesto schodíkov terénu, kamene, trstina
+    # ---------------------------------------------------------------- Váh: jedna súvislá hladina od brehu po obzor, jedna brehová čiara v teréne aj za ním
     yv = np.arange(5, 4395, 10); xv = np.array([(np.flatnonzero(RI[int(y // 10)]).max() + 1) * 10 + 2.5 if RI[int(y // 10)].any() else np.nan for y in yv]); w = ~np.isnan(xv); xv = np.interp(yv, yv[w], xv[w]); ob = np.array([xv[max(0, i - 3):i + 4].min() for i in range(len(xv))]); jd = np.hanning(17); jd /= jd.sum(); br = np.convolve(np.pad(ob, 8, 'edge'), jd, 'valid') - 6 + 5 * np.sin(yv / 61) + 4 * np.sin(yv / 23 + 1); w = br > 20; C = np.stack([br, yv], 1)[w]
+    X0, X1, Y0, Y1 = (float(q) for q in (V[:, 0].min(), V[:, 0].max(), V[:, 1].min(), V[:, 1].max())); hl3 = lambda t: t * t * (3 - 2 * t); clip = lambda a: np.clip(a, 0.0, 1.0)
+    shore = lambda y: -16 + (y - 180) * np.where(np.asarray(y) < 180, .436, .12)                                                     # priebeh rieky, podľa ktorého detaily.py sadí vzdialené stromy
+    yb, xb = ((OY - C[:, 1]) / S)[::-1], ((C[:, 0] - OX) / S)[::-1]; ya, yc = np.arange(-3000, yb[0] - 12, 6.0), np.arange(yb[-1] + 12, 3000, 6.0); YB_ = np.concatenate([ya, yb, yc]); XB_ = np.concatenate([shore(ya) + (xb[0] - shore(yb[0])) * np.exp((ya - yb[0]) / 900) + 2 * np.sin(ya / 41), xb, shore(yc) + (xb[-1] - shore(yb[-1])) * np.exp((yb[-1] - yc) / 150) + 2 * np.sin(yc / 37)])
+    YH = np.arange(-2990, 2990, 2.0); jd = np.hanning(21); jd /= jd.sum(); XH = np.interp(YH, YB_, XB_); xh = np.convolve(np.pad(XH, 10, 'edge'), jd, 'valid'); k = hl3(clip(np.minimum(YH - yb[0] - 10, yb[-1] - 10 - YH) / 25)); XH = XH * k + xh * (1 - k)
+    Bx = lambda y: np.interp(y, YH, XH); Wx = lambda y: shore(y) - 258 + 4.5 * np.sin(np.asarray(y) / 71) + 2 * np.sin(np.asarray(y) / 29 + 1)      # východný a západný breh
+    def ciel(x, y): t = hl3(clip((x - 70 - .1 * y) / 430)); return np.where(x < Wx(y), .7 + 1.4 * clip((Wx(y) - x - 5) / 30), 95 * t + .6)               # výšky v diaľke: rovina, za cestou svah, za riekou mestečko
+    def koryto(z, x, y, m): q = np.maximum(x - Bx(y), Wx(y) - x) * .917; k = hl3(clip((q - m) / (.8 * m + 4))); return np.minimum(z, .25) * (1 - k) + z * k      # pod hladinou a do m metrov za brehom je zem nízko, brehovú čiaru kreslí hladina
+    # zem za okrajom podrobného terénu: prstenec presne nadväzuje na jeho okrajové body a plynulo prejde do siete po 30 m
+    ST = 30.0; XA, XE, YA, YE = -480.0, 480.0, -510.0, 450.0; M_ = int(round(math.sqrt(nv))); ix = np.arange(M_); PER = np.concatenate([ix[:-1], ix[:-1] * M_ + M_ - 1, (M_ - 1) * M_ + ix[:0:-1], ix[:0:-1] * M_]); P0, E0 = V[PER, :2].astype(float), V[PER, 2].astype(float); a = ix[:-1] / (M_ - 1); b = 1 - a
+    P1 = np.concatenate([np.stack([XA + (XE - XA) * a, np.full(M_ - 1, YE)], 1), np.stack([np.full(M_ - 1, XE), YE + (YA - YE) * a], 1), np.stack([XE + (XA - XE) * a, np.full(M_ - 1, YA)], 1), np.stack([np.full(M_ - 1, XA), YA + (YE - YA) * a], 1)]); n = len(PER); fr = np.fft.rfftfreq(n); EF = np.fft.rfft(E0)
+    zdal = lambda x, y: koryto(ciel(x, y), x, y, 34.0); T_R = (0, .0035, .010, .02, .034, .052, .073, .096, .121, .148, .177, .208, .241, .276, .313, .352, .393, .436, .482, .531, .583, .638, .70, .77, .84, .92, 1); VR = []
+    for t in T_R:
+        q = P0 + (P1 - P0) * t; x, y = q.T; d = np.hypot(np.maximum(np.maximum(X0 - x, x - X1), 0), np.maximum(np.maximum(Y0 - y, y - Y1), 0))
+        if t == 0: z = E0
+        elif t < 1: z = np.fft.irfft(EF * np.exp(-2 * (pi * fr * .45 * d.mean()) ** 2), n); k = np.minimum(1, d / 130); z = koryto(z * (1 - k) + ciel(x, y) * k, x, y, np.clip(1 + .13 * d, 1, 18))
+        else: x0, y0 = np.floor(x / ST) * ST, np.floor(y / ST) * ST; fx, fy = (x - x0) / ST, (y - y0) / ST; z = (zdal(x0, y0) * (1 - fx) + zdal(x0 + ST, y0) * fx) * (1 - fy) + (zdal(x0, y0 + ST) * (1 - fx) + zdal(x0 + ST, y0 + ST) * fx) * fy
+        VR.append(np.column_stack([q, z]))
+    VR = np.concatenate(VR); o = np.arange(n); o1 = (o + 1) % n; FR = np.concatenate([np.stack([i * n + o, i * n + o1, (i + 1) * n + o1, (i + 1) * n + o], 1) for i in range(len(T_R) - 1)])
+    ng_ = 190; xs = (np.arange(ng_) - ng_ // 2) * ST; gx3, gy3 = np.meshgrid(xs, xs, indexing='ij'); VD = np.column_stack([gx3.ravel(), gy3.ravel(), zdal(gx3, gy3).ravel()]); i, j = (q.ravel() for q in np.meshgrid(np.arange(ng_ - 1), np.arange(ng_ - 1), indexing='ij')); mx_, my_ = xs[i] + ST / 2, xs[j] + ST / 2; w = ~((mx_ > XA) & (mx_ < XE) & (my_ > YA) & (my_ < YE)); i, j = i[w], j[w]; FD = np.stack([i * ng_ + j, (i + 1) * ng_ + j, (i + 1) * ng_ + j + 1, i * ng_ + j + 1], 1)
+    VZ = np.concatenate([VR, VD]); FR = np.concatenate([FR[:, [0, 1, 2]], FR[:, [0, 2, 3]]]); BV = BVHTree.FromPolygons(VZ.tolist(), FR.tolist() + (FD + len(VR)).tolist())      # prstenec z trojuholníkov, aby ho lúče aj render delili rovnako
+    def zd(x, y): h = BV.ray_cast(Vector((x, y, 900)), Vector((0, 0, -1)))[0]; return h.z if h else 1.0
     def BREH():
         def f():
             m, nt, b = K.novy('okolie breh'); v = svet(nt); t = nt.nodes.new('ShaderNodeTexVoronoi'); t.inputs['Scale'].default_value = 5.5; nt.links.new(v, t.inputs['Vector']); t2 = nt.nodes.new('ShaderNodeTexVoronoi'); t2.inputs['Scale'].default_value = 17; nt.links.new(v, t2.inputs['Vector']); w = biely_sum(nt, t.outputs['Position']); x, y, z = sep(nt, v)
-            col = K.mix(nt, 'MIX', w, K.lin('#8c8676'), K.lin('#b8b09c')); col = K.mix(nt, 'MULTIPLY', 1.0, col, K.rozsah(nt, t.outputs['Distance'], .1, .6, 1.12, .55)); col = K.mix(nt, 'MULTIPLY', 1.0, col, K.rozsah(nt, t2.outputs['Distance'], 0, .7, 1.1, .8)); col = K.mix(nt, 'MULTIPLY', K.rozsah(nt, z, .5, .62, 1, 0), col, (.42, .42, .38)); tr = K.rozsah(nt, MO(nt, 'ADD', z, MO(nt, 'MULTIPLY', K.sum_(nt, v, .9, 4, .6), .5)), .95, 1.12, 0, 1, True); col = K.mix(nt, 'MIX', tr, col, K.lin('#57703a')); nt.links.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .85; nt.links.new(hrb(nt, MO(nt, 'SUBTRACT', 1.0, t.outputs['Distance']), .09, .9), b.inputs['Normal']); return m
+            col = K.mix(nt, 'MIX', w, K.lin('#8c8676'), K.lin('#b8b09c')); col = K.mix(nt, 'MULTIPLY', 1.0, col, K.rozsah(nt, t.outputs['Distance'], .1, .6, 1.12, .55)); col = K.mix(nt, 'MULTIPLY', 1.0, col, K.rozsah(nt, t2.outputs['Distance'], 0, .7, 1.1, .8)); col = K.mix(nt, 'MULTIPLY', K.rozsah(nt, z, .5, .62, 1, 0), col, (.42, .42, .38)); tr = K.rozsah(nt, MO(nt, 'ADD', MO(nt, 'MULTIPLY_ADD', K.sum_(nt, v, .14, 3, .6), .8, MO(nt, 'MULTIPLY', z, 2.0)), MO(nt, 'MULTIPLY', K.sum_(nt, v, .9, 4, .6), .5)), 1.80, 2.05, 0, 1, True); col = K.mix(nt, 'MIX', tr, col, K.lin('#57703a')); nt.links.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .85; nt.links.new(hrb(nt, MO(nt, 'SUBTRACT', 1.0, t.outputs['Distance']), .09, .9), b.inputs['Normal']); return m
         return cache(('breh',), f)
-    g = GB(); kol = kolmo(C); zb = lambda k: np.maximum(bil(G0, C[:, 0] + k * 10, C[:, 1]), .5); prof = [(-1.6, None, .30), (-.5, None, .43), (.15, None, .52), (.9, 0, .60), (1.9, 0, .72), (3.2, .07, .0), (4.8, .06, .0), (6.0, -.08, .0)]; W = []
-    for k, dz, mn in prof: z = np.full(len(C), mn) if dz is None else np.maximum(zb(k) + dz + (.05 if dz >= 0 else 0), mn); W.append(np.column_stack([(C[:, 0] + k * 10 - OX) / S, (OY - C[:, 1]) / S, z]))
-    n = len(C); o = np.arange(n - 1); g.siet(np.concatenate(W), np.concatenate([np.stack([i * n + o, i * n + o + 1, (i + 1) * n + o + 1, (i + 1) * n + o], 1) for i in range(len(W) - 1)]), BREH()); g.obj('okolie breh', KOL, True)
+    g = GB(); YS_ = np.concatenate([np.arange(-640, Y0 - 3, 4.0), np.arange(Y0, Y1 + .5, 1.0), np.arange(Y1 + 4, 520, 4.0)]); vn_ = (YS_ >= Y0) & (YS_ <= Y1); prof = [(-1.6, None, .30), (-.5, None, .43), (.15, None, .52), (.9, 0, .60), (1.9, 0, .72), (3.2, .07, .0), (4.8, .06, .0), (6.0, -.08, .0)]; n = len(YS_); o = np.arange(n - 1)
+    for BR_, s in ((Bx, 1), (Wx, -1)):               # kamenistý lem pozdĺž oboch brehov
+        W = []; ys = YS_
+        for k, dz, mn in prof:
+            x = BR_(ys) + s * k; z = np.full(n, mn)
+            if dz is not None: zt = np.array([zd(a, b) if not (v and a > X0) else -9 for a, b, v in zip(x, ys, vn_)]); zt = np.where(zt < -8, bil(G0, x * S + OX, OY - ys * S), zt); z = np.maximum(np.maximum(zt, .5 if s > 0 else 0) + dz + (.05 if dz >= 0 else 0), mn) if dz >= 0 else np.maximum(zt, 0) + dz
+            W.append(np.column_stack([x, ys, z]))
+        F = np.concatenate([np.stack([i * n + o, i * n + o + 1, (i + 1) * n + o + 1, (i + 1) * n + o], 1) for i in range(len(W) - 1)]); g.siet(np.concatenate(W), F[:, ::-1] if s > 0 else F, BREH())
+    g.obj('okolie breh', KOL, True)
     kam, trs = [], []
     for (x, y) in C:
         for _ in range(2):
@@ -519,11 +575,22 @@ def _okolie():
                 u, inv = np.unique(t[w], return_inverse=True); g.siet(v[u], inv.reshape(-1, 3), LAK('#ffffff', .25) if nm.startswith('lak') else m)
         for o in nove: bpy.data.objects.remove(o, do_unlink=True)
         return g.mesh('okolie auto', True) if not g.empty() else None
-    AUTO_SMER = -90; AUTA = [m for m in (auto('golf'), auto('octavia')) if m]; FA = ('#d9dbdb', '#8f979c', '#2f4a63', '#7b2b2b', '#3a3f43', '#c9c4b4', '#4f6b5a')
+    # prevod modelov trvá, preto sa hotové siete odložia do knižnice; pri zmene modelu alebo tohto kódu sa vyrobia nanovo
+    ka_ = hashlib.sha1(auto.__code__.co_code + repr([(os.path.basename(q), os.path.getsize(q)) for m_ in ('golf', 'octavia') for q in (os.path.join(K.MODELY, m_ + '.glb'), os.path.join(os.path.dirname(os.path.realpath(K.TEXTURY)), 'models', 'out', m_ + '.glb')) if os.path.exists(q)]).encode()).hexdigest()[:12]; KA = os.path.join(OUT, 'okolie-auta-%s.blend' % ka_)
+    if os.path.exists(KA):
+        with bpy.data.libraries.load(KA) as (z_, do_): do_.meshes = sorted(m_ for m_ in z_.meshes if m_.startswith('okolie auto'))
+        AUTA = list(do_.meshes)
+    else:
+        AUTA = [m for m in (auto('golf'), auto('octavia')) if m]
+        if len(AUTA) == 2:
+            for f in glob.glob(os.path.join(OUT, 'okolie-auta-*.blend')): os.remove(f)
+            for i, me in enumerate(AUTA): me.name = 'okolie auto %d' % i
+            bpy.data.libraries.write(KA, set(AUTA), compress=True)
+    AUTO_SMER = -90; FA = ('#d9dbdb', '#8f979c', '#2f4a63', '#7b2b2b', '#3a3f43', '#c9c4b4', '#4f6b5a')
     if AUTA:
         for me in AUTA: me.set_sharp_from_angle(angle=rad(38)); V_ = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', V_); V_ = V_.reshape(-1, 3); print('[stat] okolie auto', len(me.polygons), V_.min(0).round(2), V_.max(0).round(2))
         cesty_ = lambda y, d, s: (lo(y) + d, y, math.degrees(math.atan2(-10.0 * s, (lo(y + 5) - lo(y - 5)) * s)), 'c')
-        MIESTA = [cesty_(620, 76, -1), cesty_(1545, 43, 1), cesty_(2075, 74, -1), cesty_(150, 46, 1), cesty_(2640, 78, -1)] + [(3452, 4118, 194, 't'), (3462, 4146, 14, 't'), (3480, 4240, 194, 't'), (3490, 4266, 14, 't')] + [(1412 + 25 * k, 2668, 92, 't') for k in (1, 3, 6, 7, 9, 11)] + [(2424, 2872, 8, 't'), (1944, 2800, 95, 't'), (3206, 2690, 60, 't'), (3830, 185, 0, 't'), (2010, 3422, 95, 't'), (3096, 1960, 140, 't'), (2322, 560, 85, 't'), (3946, 408, 120, 't')]
+        MIESTA = [cesty_(620, 76, -1), cesty_(1545, 43, 1), cesty_(2075, 74, -1), cesty_(150, 46, 1), cesty_(2640, 78, -1)] + [(ph_(3985.9 + 24.8 * t) - 27, 3985.9 + 24.8 * t, a, 't') for t, a in ((5, 194), (6, 14), (10, 194), (11, 14))] + [(1412 + 25 * k, 2668, 92, 't') for k in (1, 3, 6, 7, 9, 11)] + [(2424, 2872, 8, 't'), (1944, 2800, 95, 't'), (3206, 2690, 60, 't'), (3830, 185, 0, 't'), (2010, 3422, 95, 't'), (3096, 1960, 140, 't'), (2322, 560, 85, 't'), (3946, 408, 120, 't')]
         for i, (x, y, a, t) in enumerate(MIESTA):
             o = bpy.data.objects.new('okolie auto %d' % i, AUTA[i % len(AUTA)]); KOL.objects.link(o); o.location = (*P((x, y)), zr(y, x) + .01 if t == 'c' else float(vys(x, y)) + .085); o.rotation_euler = (0, 0, rad(a + AUTO_SMER))
             for s in o.material_slots:
@@ -531,11 +598,6 @@ def _okolie():
     krok('auta')
 
     # ---------------------------------------------------------------- povrch okolia: farebná mapa + tráva zblízka; do kempu prechádza podľa atribútu 'von', takže sadne na akýkoľvek trávnik kempu
-    znak = hashlib.sha1(b''.join(open(os.path.join(TU, f), 'rb').read().replace(b'\r', b'') for f in ('okolie_data.py', 'okolie_mapa.py'))).hexdigest(); FM, DM, ZM = (os.path.join(OUT, f) for f in ('okolie-farba.jpg', 'okolie-druh.png', 'okolie-mapa.txt'))
-    if not all(os.path.exists(f) for f in (FM, DM, ZM)) or open(ZM).read().strip() != znak:
-        r_ = subprocess.run([shutil.which('python') or 'python', os.path.join(TU, 'okolie_mapa.py')], capture_output=True, text=True, encoding='utf-8', errors='replace', env={k: v for k, v in os.environ.items() if not k.startswith('PYTHON')})
-        if r_.returncode: raise RuntimeError('okolie_mapa.py: ' + r_.stderr[-1500:])
-        krok('mapa zeme')
     def mapuj(nt, v, sc_, loc=(0, 0, 0), rot=0.0): m = nt.nodes.new('ShaderNodeMapping'); m.inputs['Scale'].default_value = (sc_,) * 3 if not hasattr(sc_, '__len__') else sc_; m.inputs['Location'].default_value = loc; m.inputs['Rotation'].default_value = (0, 0, rot); nt.links.new(v, m.inputs['Vector']); return m.outputs[0]
     def obr(nt, f, v, cs='Non-Color', ext='REPEAT'): t = nt.nodes.new('ShaderNodeTexImage'); t.image = K.load_img(f, cs); t.extension = ext; nt.links.new(v, t.inputs['Vector']); return t
     def mixs(nt, f, a, b): m = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(f, m.inputs[0]); nt.links.new(a, m.inputs[1]); nt.links.new(b, m.inputs[2]); return m.outputs[0]
@@ -548,57 +610,118 @@ def _okolie():
             for sk_, pos, f1, f2, pr in ((2.6, (3.1, 7.7, 0), '#f3f1e6', '#e8c93c', .30), (3.4, (9.2, 1.3, 0), '#efe9f0', '#b58fc4', .16)): t = nt.nodes.new('ShaderNodeTexVoronoi'); t.inputs['Scale'].default_value = sk_; nt.links.new(mapuj(nt, v, 1.0, pos), t.inputs['Vector']); w = biely_sum(nt, t.outputs['Position']); maj = MO(nt, 'MULTIPLY', K.rozsah(nt, t.outputs['Distance'], .10, .16, 1, 0), MO(nt, 'LESS_THAN', w, MO(nt, 'MULTIPLY', kv, pr * 2))); c = K.mix(nt, 'MIX', MO(nt, 'MULTIPLY', maj, .85), c, K.mix(nt, 'MIX', MO(nt, 'GREATER_THAN', MO(nt, 'FRACT', MO(nt, 'MULTIPLY', w, 37.0)), .55), K.lin(f1), K.lin(f2)))
         if hl_ is not None: c = K.mix(nt, 'MIX', hl_, c, K.mix(nt, 'MULTIPLY', 1.0, farba, K.rozsah(nt, K.sum_(nt, v, 9, 4, .65), .3, .7, .7, 1.3)))
         d = nt.nodes.new('ShaderNodeBsdfDiffuse'); nt.links.new(c, d.inputs['Color']); nt.links.new(n, d.inputs['Normal']); return d.outputs[0]
+    def luka_f(nt, v):                               # farba lúky na okraji mapy a za ním: tá istá funkcia polohy, preto na hranici nevidno prechod; na svahu tmavšia lesná zem
+        a, b_ = K.sum_(nt, v, .022, 4, .55), K.sum_(nt, v, .11, 4, .6); c = K.mix(nt, 'MIX', K.rozsah(nt, a, .32, .68, 0, 1, True), K.lin('#566f35'), K.lin('#6b7e40')); c = K.mix(nt, 'MULTIPLY', 1.0, c, K.rozsah(nt, b_, .3, .7, .88, 1.12)); return K.mix(nt, 'MIX', K.rozsah(nt, MO(nt, 'MULTIPLY_ADD', b_, 9.0, sep(nt, v)[2]), 13, 24, 0, .85, True), c, K.mix(nt, 'MULTIPLY', 1.0, K.lin('#47602f'), K.rozsah(nt, b_, .3, .7, .82, 1.18)))
     def vonku(nt):
-        v = svet(nt); uv = mapuj(nt, v, (S / 4400, S / 4400, 0), (OX / 4400, 1 - OY / 4400, 0)); f = obr(nt, FM, uv, 'sRGB', 'EXTEND'); q = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(obr(nt, DM, uv, 'Non-Color', 'EXTEND').outputs['Color'], q.inputs[0]); return trava(nt, v, f.outputs['Color'], *q.outputs[:3])
-    def hladina(nt, b):                              # Váh: pokojná hladina, široké mierne prúdnice, drobné vlnky; rovnaká zblízka aj v diaľke
+        v = svet(nt); uv = mapuj(nt, v, (S / 4400, S / 4400, 0), (OX / 4400, 1 - OY / 4400, 0)); f = obr(nt, FM, uv, 'sRGB', 'EXTEND'); q = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(obr(nt, DM, uv, 'Non-Color', 'EXTEND').outputs['Color'], q.inputs[0]); x, y, _z = sep(nt, v)
+        d = MO(nt, 'MINIMUM', MO(nt, 'MINIMUM', MO(nt, 'SUBTRACT', x, X0), MO(nt, 'SUBTRACT', X1, x)), MO(nt, 'MINIMUM', MO(nt, 'SUBTRACT', y, Y0), MO(nt, 'SUBTRACT', Y1, y))); k = K.rozsah(nt, MO(nt, 'MULTIPLY_ADD', K.sum_(nt, v, .06, 3), 26.0, d), 16, 58, 1, 0, True); nk = MO(nt, 'SUBTRACT', 1.0, k)      # posledných 40 m mapy prejde do luka_f
+        return trava(nt, v, K.mix(nt, 'MIX', k, f.outputs['Color'], luka_f(nt, v)), *(MO(nt, 'MULTIPLY_ADD', o_, nk, MO(nt, 'MULTIPLY', k, c_)) for o_, c_ in zip(q.outputs[:3], (.25, .6, 0.0))))
+    def hladina(nt, b):                              # Váh: pokojná modrozelená hladina, široké mierne prúdnice, drobné vlnky, pri brehu presvitá svetlejšie dno; rovnaká zblízka aj v diaľke
         v = svet(nt); vt = mapuj(nt, v, 1.0, rot=rad(-62)); p1 = K.sum_(nt, mapuj(nt, vt, (.009, .028, 1)), 1.0, 3, .5); p2 = K.sum_(nt, mapuj(nt, vt, (.04, .10, 1)), 1.0, 3, .55); v1, v2 = K.sum_(nt, mapuj(nt, vt, (.5, 1.1, 1)), 1.0, 3, .55), K.sum_(nt, mapuj(nt, vt, (2.3, 4.2, 1)), 1.0, 2, .5)
-        c = K.mix(nt, 'MIX', K.rozsah(nt, p1, .3, .7, 0, 1, True), K.lin('#2d4f53'), K.lin('#35595a')); nt.links.new(c, b.inputs['Base Color']); b.inputs['IOR'].default_value = 1.333; nt.links.new(K.rozsah(nt, p2, .3, .7, .07, .11), b.inputs['Roughness'])
-        nt.links.new(hrb(nt, MO(nt, 'MULTIPLY', MO(nt, 'MULTIPLY_ADD', v2, .3, v1), K.rozsah(nt, p2, .3, .7, .75, 1.0)), .13, .85), b.inputs['Normal'])
+        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'breh_m'; h = MO(nt, 'MULTIPLY', a.outputs['Fac'], K.rozsah(nt, K.sum_(nt, v, .16, 3, .6), .3, .7, .6, 1.5))
+        c = K.mix(nt, 'MIX', K.rozsah(nt, p1, .3, .7, 0, 1, True), K.lin('#304f3d'), K.lin('#3a5c48')); c = K.mix(nt, 'MIX', K.rozsah(nt, h, 2.0, 16, .75, 0, True), c, K.lin('#50704d')); c = K.mix(nt, 'MIX', K.rozsah(nt, h, 0, 3.6, .8, 0, True), c, K.lin('#7d8762')); nt.links.new(c, b.inputs['Base Color']); b.inputs['IOR'].default_value = 1.333; nt.links.new(K.rozsah(nt, p2, .3, .7, .07, .11), b.inputs['Roughness'])
+        nt.links.new(hrb(nt, MO(nt, 'MULTIPLY', MO(nt, 'MULTIPLY_ADD', v2, .3, v1), K.rozsah(nt, p2, .3, .7, .75, 1.0)), .10, .75), b.inputs['Normal'])
     def VODA():
         def f(): m, nt, b = K.novy('okolie rieka'); hladina(nt, b); return m
         return cache(('rieka',), f)
+    o = bpy.data.objects.get('rieka foto')
+    if o: bpy.data.objects.remove(o, do_unlink=True)
+    ys = np.concatenate([np.arange(-2840, -700, 20.0), np.arange(-700, 600, 2.0), np.arange(600, 2850, 20.0)]); od_ = (0.0, .8, 1.8, 3.5, 6, 10, 17, 28, 45); xo, xz = Bx(ys) + .8, Wx(ys) - .8; ko = [(xo - q, q) for q in od_] + [(xo + (xz - xo) * f, 60.0) for f in (.32, .5, .68)] + [(xz + q, q) for q in od_[::-1]]
+    W = np.concatenate([np.column_stack([x, ys, np.full(len(ys), .56)]) for x, _ in ko]); n = len(ys); o = np.arange(n - 1); me = bpy.data.meshes.new('okolie rieka'); F = np.concatenate([np.stack([i * n + o, i * n + o + 1, (i + 1) * n + o + 1, (i + 1) * n + o], 1) for i in range(len(ko) - 1)]); me.from_pydata(W.tolist(), [], F.tolist()); me.attributes.new('breh_m', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat([q * .917 for _, q in ko], n).astype(np.float32)); me.materials.append(VODA()); me.update(); KOL.objects.link(bpy.data.objects.new('okolie rieka', me))
     RIEKY = {RIVER.name}; von_ok = 0
     for i, m in enumerate(list(ME.materials)):
         if m is None or m.name in RIEKY: ME.materials[i] = VODA(); continue
         nt = m.node_tree; v = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.inputs['Surface'].is_linked), None)
         if v is None: continue
         a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'von'; nt.links.new(mixs(nt, K.rozsah(nt, a.outputs['Fac'], .15, .85, 0, 1, True), v.inputs['Surface'].links[0].from_socket, vonku(nt)), v.inputs['Surface']); von_ok += 1
+    # päta múrika: chodník, úzky obrubník, pás trávy, múrik; za múrikom zásyp až po pôvodný svah
+    def TRAVA_V():
+        def f(): m, nt, b = K.novy('okolie trava'); nt.links.new(vonku(nt), next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface']); return m
+        return cache(('trava von',), f)
+    def pas_t(y):                                    # šírka pásu trávy (px), pri vjazdoch sa oblúkom zúži na nulu
+        y = np.asarray(y, float); r = np.zeros(y.shape)
+        for a, b in MURY: r = np.maximum(r, np.clip(np.minimum(y - a, b - y) / 16, 0, 1) * ((y >= a) & (y <= b)))
+        return 7.5 * np.sqrt(np.clip(1 - (1 - r) ** 2, 0, 1))
+    g = GB(); hz = lambda y, q_: float(bil(HN, lmur(y) + max(q_, 15.0), y)); pt_ = lambda y: float(lmur(y)) - float(pas_t(y))
+    for a, b in MURY:
+        pruh(a, b, lambda y: (pt_(y) - .9, zb(y) + .01), lambda y: (pt_(y) - .8, zb(y) + .085), OBR, 4); pruh(a, b, lambda y: (pt_(y) - .8, zb(y) + .085), lambda y: (pt_(y), zb(y) + .085), OBR, 4); pruh(a, b, lambda y: (pt_(y), zb(y) + .075), lambda y: (float(lmur(y)), zb(y) + .13), TRAVA_V(), 4)
+        siz = lambda y, a=a, b=b: 27 + 35 * float(np.clip(1 - min(y - a, b - y) / 26, 0, 1)) * (1000 < y < 2060)
+        for f0, f1 in zip((0, .12, .3, .5, .75), (.12, .3, .5, .75, 1)): pruh(a, b, lambda y: (float(lmur(y)) + siz(y) * f0, hz(y, siz(y) * f0) + .03), lambda y: (float(lmur(y)) + siz(y) * f1, hz(y, siz(y) * f1) + (.03 if f1 < 1 else -.03)), TRAVA_V(), 6)
+    g.obj('okolie pas pri muriku', KOL, True)
+    if 'zm_z' in globals():                          # trávnik zo stebiel berie výšku zeme z funkcie zm_z: mimo kempu dostane nové výšky, na ceste, plochách a v domoch nerastie
+        zm0_ = globals()['zm_z']; TV_ = [np.array(p, float) for p in [p for _, p in OD.PLOCHY] + SPOJ['asfalt'] + SPOJ['dlazba'] + SPOJ['chodnik'] + [pasik(C_, -w / 2 - .1, w / 2 + .1) for m, w, C_ in ULICE if w > 2.5] + [pasik(CY, -1.7, 1.7)] + PODORYSY]; kr_ = np.array([lo(y) + 134 if 1000 <= y <= 2272 else ro(y) + (36 if 2290 < y <= 3500 else 25) for y in YR])
+        def zm_nova(x, y, nad=True):
+            z = np.array(zm0_(x, y, nad), float); X, Y = np.asarray(x, float) * S + OX, OY - np.asarray(y, float) * S; von = bil(VG, X, Y) > .05; z = z + np.where(von, bil(DZ, X, Y), 0)
+            if not z.ndim or not von.any(): return z
+            iv = np.nonzero(von); xs_, ys_, zs = X[iv], Y[iv], z[iv]; tv = np.zeros(len(xs_), bool); m_ = lmur(ys_); pt = pas_t(ys_); mz = np.zeros(len(xs_), bool)
+            for p in TV_:
+                s = np.flatnonzero((xs_ > p[:, 0].min()) & (xs_ < p[:, 0].max()) & (ys_ > p[:, 1].min()) & (ys_ < p[:, 1].max()))
+                if len(s): tv[s] |= vnutri(p, xs_[s], ys_[s])
+            for a, b in MURY: mz |= (ys_ > a) & (ys_ < b)
+            tv |= (xs_ > np.interp(ys_, YR, LV)) & (xs_ < np.where(mz, m_ - pt + .6, np.interp(ys_, YR, kr_))) & (ys_ > -20) & (ys_ < 4440); tv |= mz & (np.abs(xs_ - m_) < 1.8); s = mz & (xs_ > m_) & (xs_ < m_ + 27); zs = np.where(s, bil(HN, np.maximum(xs_, m_ + 15), ys_) + .03, zs); s = mz & (xs_ <= m_) & (xs_ > m_ - pt); zs = np.where(s, zrv(np.interp(ys_, *np.array(RR, float).T) + 9, ys_) + .10, zs); zs[tv] = -9.0; z[iv] = zs; return z
+        globals()['zm_z'] = zm_nova
     print('[stat] okolie: povrch v materiáloch', von_ok); krok('povrch')
 
-    # ---------------------------------------------------------------- diaľka: políčka, lesíky, rieka, mestečko za riekou a cesta; jemný opar
+    # ---------------------------------------------------------------- diaľka: lúky, políčka s medzami, lesíky, mestečko za riekou a cesta; jemný opar
     DA = bpy.data.objects.get('okolie daleko')
     if DA:
-        me = DA.data; mn = [m.name if m else '' for m in me.materials]; zle = [i for i, n in enumerate(mn) if n.startswith(('foto mesto', 'foto cesta daleko', 'foto krajnica daleko'))]; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in zle], context='FACES'); bm.to_mesh(me); bm.free()
         def POLIA():
-            m, nt, b = K.novy('okolie polia'); v = svet(nt); x, y, z = sep(nt, v); L_ = nt.links; vv = mapuj(nt, v, (1 / 95, 1 / 190, 0), rot=.35); t = nt.nodes.new('ShaderNodeTexVoronoi'); t.distance = 'CHEBYCHEV'; t.inputs['Scale'].default_value = 1; t.inputs['Randomness'].default_value = .55; L_.new(vv, t.inputs['Vector']); w = biely_sum(nt, t.outputs['Position']); rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.interpolation = 'CONSTANT'; L_.new(w, rp.inputs[0]); cr = rp.color_ramp; F_ = ('#5f7a38', '#71863f', '#547338', '#a99b52', '#66803a', '#7b8f46', '#4f6d33', '#c0aa5e')
+            m, nt, b = K.novy('okolie polia'); v = svet(nt); x, y, z = sep(nt, v); L_ = nt.links; vk = K.mix(nt, 'ADD', 1.0, v, K.mix(nt, 'MULTIPLY', 1.0, K.sum_(nt, v, .011, 2), (16, 16, 0))); vv = mapuj(nt, vk, (1 / 110, 1 / 210, 0), rot=.35)
+            def bunky(co): t = nt.nodes.new('ShaderNodeTexVoronoi'); t.distance = 'CHEBYCHEV'; t.feature = co; t.inputs['Scale'].default_value = 1; t.inputs['Randomness'].default_value = .55; L_.new(vv, t.inputs['Vector']); return t.outputs
+            t1, t2 = bunky('F1'), bunky('F2'); w = biely_sum(nt, t1['Position']); rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.interpolation = 'CONSTANT'; L_.new(w, rp.inputs[0]); cr = rp.color_ramp; F_ = ('#5f7a38', '#6d8240', '#567439', '#85904a', '#66803a', '#768a45', '#51703a', '#969a52')
             while len(cr.elements) < len(F_): cr.elements.new(.5)
             for i, (e, c) in enumerate(zip(cr.elements, F_)): e.position = i / len(F_); e.color = (*K.lin(c), 1)
-            pr = MO(nt, 'SINE', MO(nt, 'MULTIPLY', sep(nt, vv)[0], 260.0)); c = K.mix(nt, 'MULTIPLY', 1.0, rp.outputs[0], K.rozsah(nt, pr, -1, 1, .95, 1.05)); luka = K.mix(nt, 'MULTIPLY', 1.0, K.lin('#5f7a38'), K.rozsah(nt, K.sum_(nt, v, .03, 5, .6), .3, .7, .82, 1.2)); ds = MO(nt, 'MAXIMUM', MO(nt, 'ABSOLUTE', x), MO(nt, 'ABSOLUTE', y)); c = K.mix(nt, 'MIX', K.rozsah(nt, ds, 230, 380, 0, 1, True), luka, c)
-            les = K.rozsah(nt, MO(nt, 'ADD', K.sum_(nt, v, .0065, 4, .55), K.rozsah(nt, x, 250, 700, -.12, .12)), .50, .535, 0, 1, True); c = K.mix(nt, 'MIX', les, c, K.mix(nt, 'MULTIPLY', 1.0, K.lin('#3b5228'), K.rozsah(nt, K.sum_(nt, v, .16, 3, .7), .3, .7, .6, 1.45))); L_.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .95; b.inputs['Specular IOR Level'].default_value = .1
-            L_.new(hrb(nt, MO(nt, 'MULTIPLY', K.sum_(nt, v, .16, 3, .7), les), 7.0, .8), b.inputs['Normal'])
-            yb = MO(nt, 'MULTIPLY_ADD', MO(nt, 'SUBTRACT', y, 180.0), K.mix(nt, 'MIX', MO(nt, 'GREATER_THAN', y, 180.0), (.436,) * 3, (.12,) * 3), -16.0) if False else MO(nt, 'ADD', -16.0, MO(nt, 'ADD', MO(nt, 'MULTIPLY', MO(nt, 'MINIMUM', MO(nt, 'SUBTRACT', y, 180.0), 0.0), .436), MO(nt, 'MULTIPLY', MO(nt, 'MAXIMUM', MO(nt, 'SUBTRACT', y, 180.0), 0.0), .12)))
-            od_ = MO(nt, 'SUBTRACT', MO(nt, 'ADD', x, MO(nt, 'MULTIPLY_ADD', K.sum_(nt, v, .05, 3), 9.0, -4.5)), yb); vo = MO(nt, 'MULTIPLY', K.rozsah(nt, od_, -.6, .2, 1, 0), K.rozsah(nt, od_, -262, -258, 0, 1)); return m, nt, b, vo
-        m, nt, b, vo = POLIA(); o_ = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')      # voda v tom istom materiáli, aby brehová čiara nebola zubatá po 30 m
-        p = nt.nodes.new('ShaderNodeBsdfPrincipled'); hladina(nt, p); nt.links.new(mixs(nt, vo, b.outputs[0], p.outputs[0]), o_.inputs['Surface'])
-        for i, n in enumerate(mn):
-            if n.startswith('foto daleko'): me.materials[i] = m
-        me.update(); vv = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', vv); BV = BVHTree.FromPolygons([tuple(q) for q in vv.reshape(-1, 3)], [tuple(p.vertices) for p in me.polygons if mn[p.material_index].startswith('foto daleko')])
-        def zd(x, y): h = BV.ray_cast(Vector((x, y, 900)), Vector((0, 0, -1)))[0]; return h.z if h else 1.0
-        # hlavná cesta ďalej na sever a juh
-        hc = [(p[0], p[1]) for p in CESTY_D]; g = GB(); N_ = sorted([p for p in hc if p[1] > 170], key=lambda p: p[1]); J_ = sorted([p for p in hc if p[1] < -250], key=lambda p: -p[1]); AS = ASFALT('#66635c')
-        for C_, z0 in ((N_, P(((lo(-20) + ro(-20)) / 2, -20))), (J_, P(((lo(4440) + ro(4440)) / 2, 4440)))):
-            C_ = [z0] + [p for p in C_ if math.dist(p, z0) > 25]
+            luka = luka_f(nt, v); n5 = K.sum_(nt, v, .05, 3); pr = MO(nt, 'SINE', MO(nt, 'MULTIPLY', sep(nt, vv)[0], 260.0)); c = K.mix(nt, 'MULTIPLY', 1.0, rp.outputs[0], K.rozsah(nt, pr, -1, 1, .96, 1.04)); medza = MO(nt, 'MULTIPLY_ADD', n5, .05, MO(nt, 'SUBTRACT', t2['Distance'], t1['Distance'])); c = K.mix(nt, 'MIX', K.rozsah(nt, medza, .045, .10, 1, 0, True), c, luka)      # medzi políčkami je zelená medza, hrany nie sú ostré
+            ds = MO(nt, 'MAXIMUM', MO(nt, 'ABSOLUTE', x), MO(nt, 'ABSOLUTE', y)); dn = MO(nt, 'MULTIPLY_ADD', n5, 90.0, ds); c = K.mix(nt, 'MIX', K.rozsah(nt, dn, 440, 640, 0, 1, True), luka, c)
+            les = MO(nt, 'MULTIPLY', K.rozsah(nt, MO(nt, 'ADD', K.sum_(nt, v, .0065, 4, .55), K.rozsah(nt, x, 250, 700, -.12, .12)), .50, .56, 0, 1, True), K.rozsah(nt, dn, 340, 480, 0, 1, True)); sl = K.sum_(nt, v, .16, 3, .7)
+            d = nt.nodes.new('ShaderNodeBsdfDiffuse'); L_.new(K.mix(nt, 'MULTIPLY', 1.0, K.lin('#3b5228'), K.rozsah(nt, sl, .3, .7, .6, 1.45)), d.inputs['Color']); L_.new(hrb(nt, sl, 7.0, .8), d.inputs['Normal']); o_ = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); L_.new(mixs(nt, les, trava(nt, v, c, .25, .6), d.outputs[0]), o_.inputs['Surface']); return m
+        me = DA.data; mn = [m_.name if m_ else '' for m_ in me.materials]; vv = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', vv); vv = vv.reshape(-1, 3); HO = [tuple(p.vertices) for p in me.polygons if mn[p.material_index].startswith('foto hory')]; m = POLIA()
+        # hlavná cesta, cyklotrasa a oblúk dlaždených ulíc ďalej za mapou; zem sa pod nimi vyrovná, aby cesta nikde nezmizla ani nevisela
+        g = GB(); AS = ASF(); KRJ = STRK('#b7ac96', .035)
+        TRASY = []
+        def trasa(Q, sir, h0, h1=None, pod=.36):     # Q = stredová čiara (m), h0/h1 = výška na začiatku a konci; vráti (Q, normály vpravo, výšky, dráha)
+            d = np.gradient(Q, axis=0); d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]; nn = np.stack([d[:, 1], -d[:, 0]], 1); s = np.concatenate([[0], np.hypot(*np.diff(Q, axis=0).T).cumsum()]); j = np.hanning(15)[1:-1]; j /= j.sum()
+            z = np.max([[zd(*p) for p in Q + nn * k * sir] for k in (-1, 0, 1)], 0) + .3; z = np.convolve(np.pad(z, 6, 'edge'), j, 'valid') + .05; L_ = min(70.0, s[-1] / 3); z = h0 + (z - h0) * hl3(clip(s / L_))
+            if h1 is not None: z = h1 + (z - h1) * hl3(clip((s[-1] - s) / L_))
+            w = (VR[:, 0] > Q[:, 0].min() - 30) & (VR[:, 0] < Q[:, 0].max() + 30) & (VR[:, 1] > Q[:, 1].min() - 30) & (VR[:, 1] < Q[:, 1].max() + 30); w[:n_obv] = False; iv = np.flatnonzero(w)
+            for kus in np.array_split(iv, max(1, len(iv) // 2000)):
+                if not len(kus): continue
+                D_ = VR[kus, None, :2] - Q[None]; r2 = (D_ ** 2).sum(-1); i = r2.argmin(1); bok = np.where((i == 0) | (i == len(Q) - 1), np.sqrt(r2.min(1)), np.abs((D_[np.arange(len(kus)), i] * nn[i]).sum(1))); k = hl3(clip((bok - 1.5 * sir - 1.0) / (2.2 * sir))); poz = (D_[np.arange(len(kus)), i] * d[i]).sum(1) / max(.5, s[-1] / (len(Q) - 1)); VZ[kus, 2] = (np.interp(i + poz, np.arange(len(Q)), z) - pod) * (1 - k) + VZ[kus, 2] * k      # výška cesty presne v mieste kolmého priemetu
+            TRASY.append((Q, nn, z, sir)); return Q, nn, z, s
+        def pr_(T, a, b, m, dz=0.0, dzb=None):       # pás medzi odsadeniami a, b (čísla alebo polia)
+            Q, nn, z, s = T; n = len(Q); a, b = np.broadcast_to(np.asarray(a, float), n)[:, None], np.broadcast_to(np.asarray(b, float), n)[:, None]; A, B = np.column_stack([Q + nn * a, z + dz]), np.column_stack([Q + nn * b, z + (dz if dzb is None else dzb)]); o = np.arange(n - 1); g.siet(np.concatenate([A, B]), np.stack([o, n + o, n + o + 1, o + 1], 1), m)
+        n_obv = len(PER); hc = [(p[0], p[1]) for p in CESTY_D]; svx = lambda q: np.stack([(q[:, 0] - OX) / S, (OY - q[:, 1]) / S], 1)
+        for y0_, dy, C_ in ((-20, 60, sorted([p for p in hc if p[1] > 170], key=lambda p: p[1])), (4440, -60, sorted([p for p in hc if p[1] < -250], key=lambda p: -p[1]))):
+            st_ = lambda y: np.array(P(((lo(y) + ro(y) + 9) / 2, y)), float); z0 = st_(y0_); sm_ = z0 - st_(y0_ + dy); sm_ /= np.hypot(*sm_); C_ = [p for p in C_ if (np.array(p) - z0) @ sm_ > 45]
             if len(C_) < 3: continue
-            Q = np.array(C_); s = np.concatenate([[0], np.hypot(*np.diff(Q, axis=0).T).cumsum()]); t = np.arange(0, s[-1], 6); Q = np.stack([np.interp(t, s, Q[:, k]) for k in (0, 1)], 1); d = np.gradient(Q, axis=0); d /= np.hypot(*d.T)[:, None]; nn = np.stack([d[:, 1], -d[:, 0]], 1); z = np.array([zd(*p) for p in Q]) + .3; z = np.convolve(np.pad(z, 4, 'edge'), np.ones(9) / 9, 'valid') + .1; y0_ = -20 if z0[1] > 0 else 4440; z = z + (zr(y0_, lo(y0_)) - z) * np.clip(1 - t / 40, 0, 1)
-            def pr_(a, b, m, dz): n = len(Q); A, B = np.column_stack([Q + nn * a, z + dz]), np.column_stack([Q + nn * b, z + dz]); o = np.arange(n - 1); g.siet(np.concatenate([A, B]), np.stack([o, n + o, n + o + 1, o + 1], 1), m)
-            pr_(-5.0, 5.0, AS, 0); pr_(5.0, 6.6, STRK('#b7ac96', .035), -.03); pr_(-6.6, -5.0, STRK('#b7ac96', .035), -.03); pr_(4.4, 4.55, CIARA, .03); pr_(-4.55, -4.4, CIARA, .03)
-            for k in range(0, len(Q) - 2, 2): a = Q[k]; b_ = a + d[k] * 4; h = nn[k] * .07; g.quad([(*(a - h), z[k] + .03), (*(a + h), z[k] + .03), (*(b_ + h), z[k] + (z[k + 1] - z[k]) * .66 + .03), (*(b_ - h), z[k] + (z[k + 1] - z[k]) * .66 + .03)], CIARA)
-            if z0[1] > 0 and len(OD.CYKLO):                # cyklotrasa po hrádzi za okrajom podrobného terénu
-                for w in (CY[CY[:, 1] <= 16][::-1], CY[CY[:, 1] >= 4384]):
-                    if len(w) > 2: Q = np.stack([(w[:, 0] - OX) / S, (OY - w[:, 1]) / S], 1); d = np.gradient(Q, axis=0); d /= np.hypot(*d.T)[:, None]; nn = np.stack([d[:, 1], -d[:, 0]], 1); z = np.array([zd(*p) for p in Q]) + .3; z = np.convolve(np.pad(z, 4, 'edge'), np.ones(9) / 9, 'valid') + .1; h0 = float(vys(*w[0])) + .06; z = z + (h0 - z) * np.clip(1 - np.arange(len(Q)) / 20, 0, 1); pr_(-1.4, 1.4, ASFALT('#77736b'), 0)
+            if y0_ > 0:                              # údaje o ceste na juhu končia za okrajom mapy, ďalej ju oblúk vedie údolím popri rieke
+                e_ = np.array(C_[-1], float); u = e_ - np.array(C_[-2]); u /= np.hypot(*u)
+                for k in range(45): f = min(1.0, k / 9); v = u * (1 - f) + np.array((-.35, -.937)) * f; e_ = e_ + v / np.hypot(*v) * 30; C_.append(tuple(e_))
+            Q = np.array([z0, z0 + sm_ * 14] + C_); s = np.concatenate([[0], np.hypot(*np.diff(Q, axis=0).T).cumsum()]); t = np.arange(0, s[-1], 6.0); Q = np.stack([np.interp(t, s, Q[:, k]) for k in (0, 1)], 1); j = np.hanning(9)[1:-1]; j /= j.sum(); Q[4:-4] = np.stack([np.convolve(Q[:, k], j, 'same')[4:-4] for k in (0, 1)], 1)
+            T = trasa(Q, 7.0, zr(y0_, lo(y0_))); e = clip(T[3] / 60); sg = 1 if y0_ < 0 else -1; w0 = (ro(y0_) + 21 - lo(y0_)) / 20 * abs(sm_[1]); w = w0 + (5.0 - w0) * e; vych, zap = 1.5 + (.6 - 1.5) * e, np.full(len(e), .6)      # šírka aj čiary plynulo nadviažu na podrobný úsek
+            for a, b in ((-1, -.33), (-.33, .33), (.33, 1)): pr_(T, w * a, w * b, AS)
+            kr = w + .9 + .7 * e; pr_(T, kr, kr + .9, KRJ, -.03, -.42); pr_(T, -kr - .9, -kr, KRJ, -.42, -.03)      # krajnica klesne až na zem, cesta nevisí
+            for s_ in (-1, 1): pr_(T, *((w, kr) if s_ > 0 else (-kr, -w)), KRJ, -.03); o_ = s_ * (w - (vych if s_ == sg else zap)); pr_(T, o_ - .07, o_ + .07, CIARA, .012)
+            Q, nn, z, s = T; d = np.stack([-nn[:, 1], nn[:, 0]], 1)
+            for k in range(1, len(Q) - 2, 2): a = Q[k]; b_ = a + d[k] * 3.6; h = nn[k] * .07; zb_ = z[k] + (z[k + 1] - z[k]) * .6 + .014; g.quad([(*(a - h), z[k] + .014), (*(a + h), z[k] + .014), (*(b_ + h), zb_), (*(b_ - h), zb_)], CIARA)
+        for w in (CY[CY[:, 1] <= 16][::-1], CY[CY[:, 1] >= 4384]):      # cyklotrasa po hrádzi
+            if len(w) > 2: T = trasa(svx(w), 1.7, float(vys(*w[0])) + .06); pr_(T, -1.35, 1.35, AS); [pr_(T, *q, STRK('#b3a98f'), *h) for q, h in (((-1.62, -1.35), (-.03, -.01)), ((1.35, 1.62), (-.01, -.03)), ((-2.5, -1.62), (-.42, -.03)), ((1.62, 2.5), (-.03, -.42)))]
+        T = trasa(svx(OKR), 3.4, *(float(vys(*q)) + .078 for q in (OKR[0], OKR[-1]))); pr_(T, -3, 0, MAT['dlazba']()); pr_(T, 0, 3, MAT['dlazba']()); [pr_(T, *q, OBR, *h) for q, h in (((-3.14, -3.0), (.05, .05)), ((3.0, 3.14), (.05, .05)), ((-3.2, -3.14), (-.42, .05)), ((3.14, 3.2), (.05, -.42)))]
         g.obj('okolie cesta v dialke', KOL, True)
+        for _ in range(4):                           # kontrola: kde by trojuholníky zeme medzi riadkami siete ešte prečnievali nad cestu, zem sa zníži
+            B2 = BVHTree.FromPolygons(VZ[:len(VR)].tolist(), FR.tolist()); dole = np.zeros(len(VZ)); naj = 0.0
+            for Q, nn, z, sir in TRASY:
+                q = np.arange(0, len(Q) - 1, 1.2 / max(.5, float(np.hypot(*(Q[1] - Q[0]))))); w = np.arange(len(Q)); Qj, nj, zj = (np.stack([np.interp(q, w, a[:, k]) for k in (0, 1)], 1) if a.ndim > 1 else np.interp(q, w, a) for a in (Q, nn, z)); w = (Qj[:, 0] > XA) & (Qj[:, 0] < XE) & (Qj[:, 1] > YA) & (Qj[:, 1] < YE)
+                for f in np.linspace(-1, 1, 9):
+                    for (x, y), zc in zip((Qj + nj * f * (sir + .3))[w], zj[w]):
+                        h = B2.ray_cast(Vector((x, y, 900)), Vector((0, 0, -1)))
+                        if h[0] is not None and h[0].z > zc - .12: e = h[0].z - zc + .16; naj = max(naj, e); iv = [v for v in FR[h[2]] if v >= n_obv]; dole[iv] = np.maximum(dole[iv], e)
+            print('[stat] okolie: zem nad cestou v diaľke najviac %.2f m' % max(0.0, naj - .16))
+            if not naj: break
+            VZ[:, 2] -= dole
+        g = GB(); g.siet(VZ[:len(VR)], FR, m); g.siet(VZ[len(VR):], FD, m); u, inv = np.unique(np.array(HO), return_inverse=True); g.siet(vv[u], inv.reshape(-1, 4), HAZE); bpy.data.objects.remove(DA, do_unlink=True); g.obj('okolie daleko', KOL, True)
         # domčeky mesta za riekou a na svahu: šesť predlôh ako inštancie
-        shore = lambda y: -16 + (y - 180) * (.436 if y < 180 else .12); PRED = []
+        PRED = []
         for i, (w, d_, e, r, st, kr) in enumerate(((9, 12, 3.4, 7.2, '#efebe1', 'S#a8432f'), (8, 10, 5.6, 9.0, '#ecdca6', 'S#8a4a38'), (11, 9, 3.2, 6.4, '#e6dcc4', 'S#5a5f66'), (10, 13, 3.0, 5.6, '#f3f1ea', 'S#bd7549'), (34, 12, 15, 15, '#ece7da', 'R#b9b8b2'), (24, 12, 11, 11, '#e4d8c6', 'R#b9b8b2'))):
             g = GB(); ws = OMIET(st); g.box((0, 0), w, d_, -2, e, 0, ws); m_ = krytina(kr)
             if r > e: strecha(g, (0, 0, w, d_, e, r, 'y' if d_ > w else 'x'), m_, '#' + kr[2:], 'S'); T = Matrix() if d_ > w else RZ(pi / 2); a, b = (w, d_) if d_ > w else (d_, w); [g.quad([T @ Vector(p) for p in ((-a / 2, s * b / 2, e), (a / 2, s * b / 2, e), (0, s * b / 2, r))], ws) for s in (-1, 1)]
@@ -607,9 +730,9 @@ def _okolie():
                 for s in (-1, 1): [g.box((-w / 2 + (k + .5) * w / max(2, int(w / 3)), s * d_ / 2), 1.4, .08, .9 + f * 2.8, 2.3 + f * 2.8, 0, SKLO()) for k in range(max(2, int(w / 3)))]
             PRED.append(g.mesh('okolie mesto %d' % i))
         ME_ = []
-        for k in range(330): y = R_.uniform(-1300, 1500); ds = R_.uniform(300, 1300); x = shore(y) - ds; t = R_.choices(range(6), (5, 4, 4, 4, 1.2, 1.2) if ds > 480 else (5, 4, 4, 4, 0, 0))[0]; ME_.append((x, y, zd(x, y), t, round(R_.uniform(0, 3)) * pi / 2 + .18 + R_.uniform(-.08, .08)))
+        for k in range(330): y = R_.uniform(-1300, 1500); ds = R_.uniform(300, 1300); x = float(shore(y)) - ds; t = R_.choices(range(6), (5, 4, 4, 4, 1.2, 1.2) if ds > 480 else (5, 4, 4, 4, 0, 0))[0]; ME_.append((x, y, zd(x, y), t, round(R_.uniform(0, 3)) * pi / 2 + .18 + R_.uniform(-.08, .08)))
         q = np.array(ME_); K.body('okolie mesto', vz(PRED), q[:, :3], KOL, rot=q[:, 4], idx=q[:, 3].astype(int))
-        for mm in (m, HAZE):                         # opar: za 350 m sa farba jemne mieša so svetlom oblohy, okolie neosvetľuje
+        for mm in (m, HAZE, VODA()):                         # opar: za 350 m sa farba jemne mieša so svetlom oblohy, okolie neosvetľuje
             if mm.get('opar') or not mm.node_tree: continue
             nt = mm.node_tree; v = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); s = v.inputs['Surface'].links[0].from_socket; cd = nt.nodes.new('ShaderNodeCameraData'); f = MO(nt, 'SUBTRACT', 1.0, MO(nt, 'EXPONENT', MO(nt, 'MULTIPLY', MO(nt, 'MAXIMUM', MO(nt, 'SUBTRACT', cd.outputs['View Distance'], 350.0), 0.0), -1 / 6000))); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*K.lin('#9fb6d2'), 1); e.inputs[1].default_value = .62; nt.links.new(mixs(nt, f, s, e.outputs[0]), v.inputs['Surface']); mm['opar'] = 1
             try: mm.cycles.emission_sampling = 'NONE'
