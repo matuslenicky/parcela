@@ -23,13 +23,10 @@ def _drobnosti():
         o = bpy.data.objects.new('vec ' + str(kl), PR[kl]); KD.objects.link(o); o.matrix_world = B; return o
     def vedla(B):                                # vec, ktorá by po zaoblení cesty stála na asfalte, sa posunie tesne za obrubník
         if 'ZEM' not in globals(): return B
-        A = ZEM['m'][1]; x, y = B.translation.x, B.translation.y; f = lambda x, y: float(ZMA.vzorka(A, x, y))
-        if f(x, y) > .2 or f(x, y) < -1.9: return B
-        for _ in range(60):
-            gx, gy = f(x + .1, y) - f(x - .1, y), f(x, y + .1) - f(x, y - .1); d = math.hypot(gx, gy)
-            if f(x, y) > .42 or d < 1e-6: break
-            x += gx / d * .06; y += gy / d * .06
-        print('[moje] drobnosti: vec z asfaltu (%.1f, %.1f) na okraj (%.1f, %.1f)' % (*B.translation.xy, x, y)); return Matrix.Translation((x - B.translation.x, y - B.translation.y, 0)) @ B
+        A, (x, y) = ZEM['m'][1], B.translation.xy
+        if float(ZMA.vzorka(A, x, y)) > .2: return B
+        i, j = np.nonzero((A > .36) & (A < .6) & (ZEM['m'][0] > .15) & (ZEM['m'][2] > .15)); m = ZMA.KROZ / A.shape[0]; X, Y = ZMA.KX0 + (j + .5) * m, ZMA.KY1 - (i + .5) * m; k = int(np.argmin((X - x) ** 2 + (Y - y) ** 2))
+        print('[moje] drobnosti: vec z asfaltu (%.1f, %.1f) na okraj (%.1f, %.1f)' % (x, y, X[k], Y[k])); return Matrix.Translation((float(X[k]) - x, float(Y[k]) - y, 0)) @ B
     def pis(g, txt, v, M, m, font='segoeuib.ttf', roz=1.0):      # nápis z pamäte: v = výška veľkých písmen, čelo −Y
         k = (txt, font, roz, m.name)
         if k not in PIS: q = K.GB(); T.napis(q, txt, 1.0, E4, m, .02, font, roz); PIS[k] = q
