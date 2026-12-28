@@ -32,6 +32,11 @@ for f in ('h', 'lens', 'sun', 'radius', 'expo', 'grass', 'pitch', 'bl'): O[f] = 
 O['samples'] = int(O['samples']); O['tex'] = int(O['tex'])
 if O['lite']: O['tex'] = O['tex'] or 1024; O['grass'] *= 0.3; O['radius'] = min(O['radius'], 24.0)      # skúška rozmiestnenia popri inej práci: málo pamäte
 slug = os.path.basename(CAMPDIR.rstrip('/\\'))
+sys.path.insert(0, os.path.join(KEMPY, 'stavebnica')); KRASA_BEZ = set(filter(None, os.environ.get('KRASA_BEZ', '').split(','))); KRASA_LEN = set(filter(None, os.environ.get('KRASA_LEN', '').split(',')))
+def krasa(meno):                                             # podrobná verzia časti scény (krasa/<meno>.py) v tom istom priestore mien; True = spustená. KRASA_BEZ=vsetko vráti pôvodnú scénu
+    f = os.path.join(HERE, 'krasa', meno + '.py')
+    if slug != 'pullmann' or KRASA_BEZ & {meno, 'vsetko'} or (KRASA_LEN and meno not in KRASA_LEN) or not os.path.exists(f): return False
+    t = time.time(); exec(compile(open(f, encoding='utf-8').read(), f, 'exec'), globals()); print('[foto] krasa %s %.0f s' % (meno, time.time() - t)); return True
 random.seed(11)
 
 # ---------------------------------------------------------------- 1. základ z build_camp.py (terén, cesty, plochy, vozidlá)
@@ -202,6 +207,7 @@ POOL = water('foto bazen', '#5cc4e4', 0.08); STREAM = water('foto potok', '#2c3f
 GLASS = plain('foto sklo', '#1b2226', rough=0.04, spec=0.9)
 PAINT = plain('foto biela', '#efefea', 0.55)
 
+krasa('materialy')
 REMAP = {'m_outside': GRASS_GROUND, 'm_inside': GRASS_GROUND, 'm_meadow': GRASS_GROUND, 'm_bank': GRASS_GROUND, 'm_pitch': GRASS_GROUND,
          'm_asphalt': ASF, 'm_gravel': STRK, 'm_paved': DLAZBA, 'm_sand': PIESOK, 'm_play': HRISKO, 'm_poolrim': BETON,
          'm_poolwater': POOL, 'm_water': STREAM, 'm_line': PAINT, 'm_white': PAINT, 'm_stone': pbr('foto kamen', 'beton', 0.8, color='#9a978f', keep=0.5),
@@ -615,7 +621,7 @@ if O['pano']:
 print('[foto] kamera', round(cx, 1), round(cy, 1), 'smer', round(az), '°')
 
 # ---------------------------------------------------------------- 10. tráva po trsoch okolo kamery (nie na cestách a plochách)
-if O['grass'] > 0:
+if O['grass'] > 0 and not krasa('travnik'):
     Rg = O['radius']; me = bpy.data.meshes.new('travnik'); bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=48, y_segments=48, size=Rg, matrix=Matrix.Translation((cx, cy, GZ)))
     for v in bm.verts: v.co.z = z_at(v.co.x, v.co.y) + GZ
@@ -650,17 +656,18 @@ if O['grass'] > 0:
 print('[foto] tráva %.0f s' % (time.time() - T0))
 
 # ---------------------------------------------------------------- 11. obloha a slnko z fotky (HDRI), slnko otočené na zvolený azimut
-hdr = glob.glob(os.path.join(ASSETS, 'hdri', '*.exr'))[0]
-world = bpy.data.worlds.new('foto obloha'); sc.world = world; world.use_nodes = True; N = world.node_tree.nodes; L = world.node_tree.links
-env = N.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr)
-w_, h_ = env.image.size; px = np.empty(w_ * h_ * 4, np.float32); env.image.pixels.foreach_get(px); px = px.reshape(h_, w_, 4)
-lum = px[..., 0] * 0.2126 + px[..., 1] * 0.7152 + px[..., 2] * 0.0722; iy, ix = np.unravel_index(np.argmax(lum), lum.shape); del px, lum; env.image.buffers_free()
-u = (ix + 0.5) / w_; v = (iy + 0.5) / h_; alpha0 = (0.5 - u) * 2 * math.pi; elev = (v - 0.5) * 180
-alpha_t = math.radians(90 - O['sun'])
-tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, alpha0 - alpha_t)
-L.new(tc.outputs['Generated'], mp.inputs['Vector']); L.new(mp.outputs['Vector'], env.inputs['Vector'])
-L.new(env.outputs['Color'], N['Background'].inputs['Color']); N['Background'].inputs['Strength'].default_value = 1.0
-print('[foto] slnko v HDRI: výška %.1f°, otočené na azimut %.0f°' % (elev, O['sun']))
+if O['tiene'] or not krasa('svetlo'):
+    hdr = glob.glob(os.path.join(ASSETS, 'hdri', '*.exr'))[0]
+    world = bpy.data.worlds.new('foto obloha'); sc.world = world; world.use_nodes = True; N = world.node_tree.nodes; L = world.node_tree.links
+    env = N.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr)
+    w_, h_ = env.image.size; px = np.empty(w_ * h_ * 4, np.float32); env.image.pixels.foreach_get(px); px = px.reshape(h_, w_, 4)
+    lum = px[..., 0] * 0.2126 + px[..., 1] * 0.7152 + px[..., 2] * 0.0722; iy, ix = np.unravel_index(np.argmax(lum), lum.shape); del px, lum; env.image.buffers_free()
+    u = (ix + 0.5) / w_; v = (iy + 0.5) / h_; alpha0 = (0.5 - u) * 2 * math.pi; elev = (v - 0.5) * 180
+    alpha_t = math.radians(90 - O['sun'])
+    tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, alpha0 - alpha_t)
+    L.new(tc.outputs['Generated'], mp.inputs['Vector']); L.new(mp.outputs['Vector'], env.inputs['Vector'])
+    L.new(env.outputs['Color'], N['Background'].inputs['Color']); N['Background'].inputs['Strength'].default_value = 1.0
+    print('[foto] slnko v HDRI: výška %.1f°, otočené na azimut %.0f°' % (elev, O['sun']))
 
 # ---------------------------------------------------------------- 12. render
 bpy.ops.outliner.orphans_purge(do_recursive=True)            # nepoužité časti z knižníc preč z pamäte

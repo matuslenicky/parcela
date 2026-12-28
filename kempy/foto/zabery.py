@@ -43,6 +43,7 @@ def bez_kmena(ng):
     # dvojča tieni len korunou: kmeň skrytého stromu by uzavrel kus zeme, kam nedopadne nijaké svetlo, a kamera by cez neviditeľný kmeň
     # videla čierny kruh na tráve (miesto e, 17. 12.). Tieň kmeňa skrytého stromu je tenký, chýbať nebude.
     ng2 = ng.copy(); ci = next(n for n in ng2.nodes if n.bl_idname == 'GeometryNodeCollectionInfo'); c = ci.inputs['Collection'].default_value
+    if c.name not in KORUNY_ and bpy.data.collections.get(c.name + ' bez kmena'): KORUNY_[c.name] = bpy.data.collections[c.name + ' bez kmena']
     if c.name not in KORUNY_:
         c2 = bpy.data.collections.new(c.name + ' bez kmena'); C_SRC.children.link(c2); c2.instance_offset = c.instance_offset
         for o in c.all_objects:

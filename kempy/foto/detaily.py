@@ -128,6 +128,7 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.001); ed = [e for e in bm.edges if e.is_boundary]
     for v in {v for v in (x for x in bmesh.ops.extrude_edge_only(bm, edges=ed)['geom'] if isinstance(x, bmesh.types.BMVert))}: v.co.z = 0
     bm.to_mesh(o.data); bm.free()
+krasa('zem')
 print('[foto] terén a okolie %.0f s' % (time.time() - T0))
 
 # ================================================================ stromy: lipa, topoľ, borovica (hustá koruna z listov), smrek, agát, mladý strom
@@ -251,6 +252,7 @@ def flush():                                                 # jeden objekt na d
         for nm, so in (('mierka', 'Scale'), ('otoc', 'Rotation')):
             na = node(ng, 'GeometryNodeInputNamedAttribute', data_type='FLOAT_VECTOR'); sock(na, 'Name').default_value = nm; L.new(sock(na, 'Attribute', 'VECTOR', out=True), sock(iop, so))
         L.new(sock(iop, 'Instances', out=True), go.inputs[0]); ob.modifiers.new('sad', 'NODES').node_group = ng
+krasa('stromy')                                                                   # nové predlohy stromov: prepíše KINDS, source() a plant()
 # v kempe: druh podľa fotiek, výška podľa skenu
 for i, t in enumerate(D['trees']):
     x, y = P(t[:2]); r = max(1.2, t[2] / S); h = float(OKO['kemp'][i]) if i < len(OKO['kemp']) else float(t[3]); kd = t[4] if len(t) > 4 else None; h = t[5] if len(t) > 5 else h
@@ -667,15 +669,17 @@ for t in D.get('saplings', []):
     for a_, b_ in zip(K3, K3[1:] + K3[:1]): tube([(*a_, 1.58), (*b_, 1.58)], .022, KOLIK, 6)
 # ---- trsy okrasnej trávy zo stebiel (B/04, B/11, B/39, B/52); s = slama, g = zelená, p = pampová s metlinami
 TRAVA = {'b': plain('foto steblo breh', '#5f7f38', .7), 'l': plain('foto steblo levandula', '#7f74a0', .8), 'g': plain('foto steblo zelene', '#6f9040', .6), 's': plain('foto steblo slama', '#b9a468', .7), 'p': plain('foto steblo pampa', '#86a052', .6)}; METLA = plain('foto metlina', '#e8dcc2', .9)
-for (mt, rad, hh, kd) in TRSY:
-    for k_ in range({'p': 170, 'b': 34, 'l': 60}.get(kd, 70)):
-        an, ln = rd.uniform(0, 6.283), hh * rd.uniform(.7, 1.05); r0 = rad * .35 * math.sqrt(rd.random()); sp = rad * rd.uniform(.3, 1.25); pv = None; m_ = TRAVA[kd]
-        for q in range(5):
-            t = q / 4; rr = r0 + sp * t ** 1.8; z = ln * (t - .28 * t ** 3); wd = {'p': .007, 'b': .011, 'l': .006}.get(kd, .0045) * (1 - t * .85); c_ = Vector((math.cos(an) * rr, math.sin(an) * rr, z)); sv = Vector((-math.sin(an), math.cos(an), 0)) * wd
-            if pv: g.quad([mt @ pv[0], mt @ pv[1], mt @ (c_ + sv), mt @ (c_ - sv)], m_)
-            pv = (c_ - sv, c_ + sv)
-    if kd == 'p':
-        for k_ in range(9): an = rd.uniform(0, 6.283); q = Vector((math.cos(an) * rad * .45, math.sin(an) * rad * .45, hh * rd.uniform(1.1, 1.3))); tube([mt @ Vector((0, 0, .2)), mt @ q], .006, TRAVA['s'], 5); g.ball(mt @ TR(q) @ BX(.07, .07, .26), 1.0, METLA, sub=2)
+KRASA_KRIKY = not (KRASA_BEZ & {'kriky', 'vsetko'}) and (not KRASA_LEN or 'kriky' in KRASA_LEN) and slug == 'pullmann' and os.path.exists(os.path.join(HERE, 'krasa', 'kriky.py'))
+if not KRASA_KRIKY:
+    for (mt, rad, hh, kd) in TRSY:
+        for k_ in range({'p': 170, 'b': 34, 'l': 60}.get(kd, 70)):
+            an, ln = rd.uniform(0, 6.283), hh * rd.uniform(.7, 1.05); r0 = rad * .35 * math.sqrt(rd.random()); sp = rad * rd.uniform(.3, 1.25); pv = None; m_ = TRAVA[kd]
+            for q in range(5):
+                t = q / 4; rr = r0 + sp * t ** 1.8; z = ln * (t - .28 * t ** 3); wd = {'p': .007, 'b': .011, 'l': .006}.get(kd, .0045) * (1 - t * .85); c_ = Vector((math.cos(an) * rr, math.sin(an) * rr, z)); sv = Vector((-math.sin(an), math.cos(an), 0)) * wd
+                if pv: g.quad([mt @ pv[0], mt @ pv[1], mt @ (c_ + sv), mt @ (c_ - sv)], m_)
+                pv = (c_ - sv, c_ + sv)
+        if kd == 'p':
+            for k_ in range(9): an = rd.uniform(0, 6.283); q = Vector((math.cos(an) * rad * .45, math.sin(an) * rad * .45, hh * rd.uniform(1.1, 1.3))); tube([mt @ Vector((0, 0, .2)), mt @ q], .006, TRAVA['s'], 5); g.ball(mt @ TR(q) @ BX(.07, .07, .26), 1.0, METLA, sub=2)
 PLECH = plain('foto trapezovy plech', '#4b5158', .45, .4); PANEL = plain('foto panel cesta', '#8b949a', .7)
 for hg in D.get('hedges', []):
     if hg['name'] != 'severný plot' and hg.get('mat') in (None, 'hedge'): continue
@@ -688,20 +692,21 @@ veci = g.obj('veci podla fotiek', C_PHOTO); bv = veci.modifiers.new('hrany', 'BE
 print('[foto] veci podľa fotiek %.0f s' % (time.time() - T0))
 
 # ================================================================ kríky: vavrínovec medzi parcelami, červená fotínia, žltý vtáčí zob (fotky 36, 45, 72)
-LISTY = {k_: (bunches('listy kriku ' + k_, leaf_mat('foto list krik ' + k_, c_), 12, .05, .085), bunches('listy kriku d ' + k_, leaf_mat('foto list krik ' + k_, c_), 9, .11, .17, fold=False)) for k_, c_ in (('g', '#4f7d30'), ('r', '#8f4630'), ('y', '#c6c440'))}
-for s_ in D.get('shrubs', []): x, y = P(s_[:2]); r = s_[2] / S; KRIKY.append((TR((x, y, r * .95)), r, 1.3, s_[3] if len(s_) > 3 else 'g'))
-JADRO = {'g': '#14240e', 'r': '#28100e', 'y': '#3a3d18'}
 def is_far(x, y, lim=30.0): return O['h'] >= 15 or math.hypot(x - CAMXY[0], y - CAMXY[1]) > lim * BL
-GK = {(k_, f_): GB() for k_ in 'gry' for f_ in (False, True)}
-for (mt, rad, sy, cc) in KRIKY: cc = cc if cc in LISTY else 'g'; q = mt.to_translation(); mt = TR((0, 0, min(0, z_at(q.x, q.y)))) @ mt; GK[(cc, is_far(q.x, q.y))].ball(mt @ BX(rad * .82, rad * .82, rad * sy * .9), 1.0, core_mat(JADRO[cc]), sub=2)
-for hg in D.get('hedges', []):
-    if hg.get('mat') not in (None, 'hedge') or hg['name'] == 'severný plot': continue
-    pts = [P(p) for p in hg['pts']]; w = hg['w'] / S; h = hg.get('h') or 1.2
-    for a_, b_ in zip(pts, pts[1:]):
-        a_, b_ = Vector(a_), Vector(b_); L_ = (b_ - a_).length; q_ = max(1, int(L_))
-        for kk in range(q_): pc = a_ + (b_ - a_) * (kk + .5) / q_; GK[('g', is_far(pc.x, pc.y))].ball(TR((pc.x, pc.y, h * .5)) @ RZ(math.atan2(b_.y - a_.y, b_.x - a_.x)) @ BX(L_ / q_ * .75, w * .5, h * .52), 1.0, core_mat(JADRO['g']), sub=2)
-for (key, far), g in GK.items():
-    if not g.empty(): g.obj('kriky ' + key + (' d' if far else ''), C_PHOTO, smooth=True).modifiers.new('listie', 'NODES').node_group = foliage_group('listie krikov %s %d' % (key, far), LISTY[key][int(far)], 60.0 if far else 230.0, .8, 1.3, tilt=.9, off=(-.03, .09))
+if not krasa('kriky'):                                           # krasa/kriky.py kreslí KRIKY, D['shrubs'], D['hedges'] a TRSY namiesto tohto bloku
+    LISTY = {k_: (bunches('listy kriku ' + k_, leaf_mat('foto list krik ' + k_, c_), 12, .05, .085), bunches('listy kriku d ' + k_, leaf_mat('foto list krik ' + k_, c_), 9, .11, .17, fold=False)) for k_, c_ in (('g', '#4f7d30'), ('r', '#8f4630'), ('y', '#c6c440'))}
+    for s_ in D.get('shrubs', []): x, y = P(s_[:2]); r = s_[2] / S; KRIKY.append((TR((x, y, r * .95)), r, 1.3, s_[3] if len(s_) > 3 else 'g'))
+    JADRO = {'g': '#14240e', 'r': '#28100e', 'y': '#3a3d18'}
+    GK = {(k_, f_): GB() for k_ in 'gry' for f_ in (False, True)}
+    for (mt, rad, sy, cc) in KRIKY: cc = cc if cc in LISTY else 'g'; q = mt.to_translation(); mt = TR((0, 0, min(0, z_at(q.x, q.y)))) @ mt; GK[(cc, is_far(q.x, q.y))].ball(mt @ BX(rad * .82, rad * .82, rad * sy * .9), 1.0, core_mat(JADRO[cc]), sub=2)
+    for hg in D.get('hedges', []):
+        if hg.get('mat') not in (None, 'hedge') or hg['name'] == 'severný plot': continue
+        pts = [P(p) for p in hg['pts']]; w = hg['w'] / S; h = hg.get('h') or 1.2
+        for a_, b_ in zip(pts, pts[1:]):
+            a_, b_ = Vector(a_), Vector(b_); L_ = (b_ - a_).length; q_ = max(1, int(L_))
+            for kk in range(q_): pc = a_ + (b_ - a_) * (kk + .5) / q_; GK[('g', is_far(pc.x, pc.y))].ball(TR((pc.x, pc.y, h * .5)) @ RZ(math.atan2(b_.y - a_.y, b_.x - a_.x)) @ BX(L_ / q_ * .75, w * .5, h * .52), 1.0, core_mat(JADRO['g']), sub=2)
+    for (key, far), g in GK.items():
+        if not g.empty(): g.obj('kriky ' + key + (' d' if far else ''), C_PHOTO, smooth=True).modifiers.new('listie', 'NODES').node_group = foliage_group('listie krikov %s %d' % (key, far), LISTY[key][int(far)], 60.0 if far else 230.0, .8, 1.3, tilt=.9, off=(-.03, .09))
 
 # ================================================================ hotel s oblou fasádou a domy v okolí
 CTX = json.load(open(os.path.join(CAMPDIR, 'context-buildings.json'), encoding='utf-8'))
@@ -808,3 +813,4 @@ for x, y, sx, sy in ((-w / 2 + .1, 0, .2, d_), (w / 2 - .1, 0, .2, d_), (0, d_ /
 g.obj('opravy budov', C_PHOTO)
 print('[foto] budovy podľa fotiek %.0f s' % (time.time() - T0))
 if SUS_T: exec(compile(SUS_T, SUS_F, 'exec')); print('[foto] susedia a cesta %.0f s' % (time.time() - T0))
+for m_ in ('budovy', 'okolie', 'drobnosti'): krasa(m_)
