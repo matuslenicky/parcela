@@ -693,7 +693,7 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 @media (pointer: coarse) { .c3 .c3-zoom { display: none; } }
 .c3 .c3-seg { padding: 0; border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--sh-2); }
 .c3 .c3-seg button, .c3 .c3-seg button[aria-pressed="true"] { min-height: 46px; padding: 0 16px 0 14px; border-radius: 999px; background: transparent; color: var(--ink); box-shadow: none; font-weight: 650; }
-.c3:not(.c3-solo, .rooming) .c3-ctl .c3-seg { position: absolute; top: 0; right: 58px; white-space: nowrap; } @media (pointer: coarse) { .c3:not(.c3-solo, .rooming) .c3-ctl .c3-seg { right: 0; } }   /* „Celý kemp“ sa ukáže až po priblížení alebo otočení: leží vedľa ostatných tlačidiel, aby sa pod myšou neposunuli a ďalšie kliknutie trafilo to isté */
+.c3:not(.c3-solo, .rooming) .c3-ctl .c3-seg { position: absolute; top: 0; right: 58px; white-space: nowrap; } @media (pointer: coarse) and (max-width: 1023px) { .c3:not(.c3-solo, .rooming) .c3-ctl .c3-seg { right: 0; } }   /* „Celý kemp“ sa ukáže až po priblížení alebo otočení: leží vedľa ostatných tlačidiel, aby sa pod myšou neposunuli a ďalšie kliknutie trafilo to isté */
   @media (pointer: fine) { .stage:has(.c3-ctl > .c3-seg:not([hidden])) .stage-lg { max-width: calc(100% - 228px); } } @media (pointer: fine) and (max-width: 900px) { .stage:has(.c3-ctl > .c3-seg:not([hidden])) .stage-lg { max-width: calc(100% - 136px); } }
   .c3 .c3-seg button:focus-visible { outline-offset: -3px; }   /* ako kapsula termínu: rámik vnútri bieleho tlačidla, nie na mape */
 

@@ -5,7 +5,7 @@ import { h, zn, datum, novinka, novinkaCela, vylet, cennik, hodiny, program, cen
 const TU = path.dirname(fileURLToPath(import.meta.url)), WEB = path.join(TU, '..'), cit = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const Z = cit(path.join(TU, 'znaky.json')), O = cit(path.join(WEB, 'data/obsah.json')), ROZ = cit(path.join(TU, 'fotky-rozmery.json')), OK = cit(path.join(WEB, 'data/okolie.json')), VER = Date.now().toString(36);
 const JAZYKY = { sk: 'Slovensky', cs: 'Česky', en: 'English', de: 'Deutsch', pl: 'Polski' }, HOTOVE = Object.keys(JAZYKY).filter((j) => fs.existsSync(path.join(TU, 'texty', j + '.json')));
-const ADRESA = 'https://ukazka.kempnote.sk/kempy/pullmann/web/', nbsp = (s) => String(s).replace(/(^|[\s(„])([aikosuvzAIKOSUVZ]|do|na|za|po|od|zo|vo|so|ku) (?=\S)/g, '$1$2\u{a0}').replace(/(\d) (?=(m²|m|km|h|min|kWh|€|hodín|minút)(\b|$|[\s,.)]))/g, '$1\u{a0}');
+const ADRESA = 'https://ukazka.kempnote.sk/kempy/pullmann/web/', nbsp = (s) => String(s).replace(/(^|[\s(„])([aikosuvzAIKOSUVZ]|do|na|za|po|od|zo|vo|so|ku) (?=\S)/g, '$1$2\u{a0}').replace(/(\d) (?=(m²|m|km|h|min|kWh|€|hodín|minút|Uhr|godz)(\b|$|[\s,.)]))/g, '$1\u{a0}');
 const ciel = (t) => (typeof t === 'string' ? nbsp(t) : Array.isArray(t) ? t.map(ciel) : t && typeof t === 'object' ? Object.fromEntries(Object.entries(t).map(([k, v]) => [k, ciel(v)])) : t);
 
 /* miesta v kempe: poloha na pláne (podiel šírky a výšky obrázka plan-*.webp), znak a fotky */

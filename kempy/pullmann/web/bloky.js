@@ -39,7 +39,8 @@ export function novinkaCela(n, { c, jazyk, t }) {
 }
 /** cenník ako tabuľky; položka bez letnej ceny má jednu cenu na celý rok */
 export function cennik(C, t, j) {
-  return C.skupiny.map((s) => { const leto = s.polozky.some((p) => p.l); return `<table class="cen"><caption>${h(s.nazov)}</caption><thead><tr><th scope="col"><span class="sr">${h(t.polozka)}</span></th><th scope="col">${leto ? h(t.mimo) : `<span class="sr">${h(t.cena)}</span>`}</th>${leto ? `<th scope="col">${h(C.leto)}</th>` : ''}</tr></thead><tbody>${s.polozky.map((p) => `<tr><th scope="row">${h(p.n)}</th><td>${h(cenaJ(p.c, j))}</td>${leto ? `<td>${h(cenaJ(p.l || p.c, j))}</td>` : ''}</tr>`).join('')}</tbody></table>${(s.pozn || []).map((p) => `<p class="cen-p">${h(p)}</p>`).join('')}`; }).join('');
+  const suma = (s) => h(cenaJ(s, j)).replace(/ €/g, '\u{a0}€');      // € sa nesmie odtrhnúť od čísla na ďalší riadok
+  return C.skupiny.map((s) => { const leto = s.polozky.some((p) => p.l); return `<table class="cen"><caption>${h(s.nazov)}</caption><thead><tr><th scope="col"><span class="sr">${h(t.polozka)}</span></th><th scope="col">${leto ? h(t.mimo) : `<span class="sr">${h(t.cena)}</span>`}</th>${leto ? `<th scope="col">${h(C.leto)}</th>` : ''}</tr></thead><tbody>${s.polozky.map((p) => `<tr><th scope="row">${h(p.n)}</th><td>${suma(p.c)}</td>${leto ? `<td>${suma(p.l || p.c)}</td>` : ''}</tr>`).join('')}</tbody></table>${(s.pozn || []).map((p) => `<p class="cen-p">${h(p)}</p>`).join('')}`; }).join('');
 }
 /* ---- obsah v jazyku stránky ---- */
 const CISLO = /\d+(?:[.,:]\d+)*/g, ENM = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], rovno = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -64,7 +65,7 @@ export function preloz(o, z, P, j) {
     cennik: { ...o.cennik, leto: o.cennik.leto === z.cennik.leto && c.leto ? c.leto : denV(o.cennik.leto, j), skupiny: o.cennik.skupiny.map((s, i) => ({ ...s, nazov: textV(s.nazov, z.cennik.skupiny[i]?.nazov, c.skupiny?.[i]), polozky: s.polozky.map((p) => pole(p, najdi(pZ, p.id), c.polozky?.[p.id])), pozn: (s.pozn || []).map((q) => { for (let k = 0; k < nZ.length; k++) { const v = textV(q, nZ[k], c.pozn?.[k]); if (v !== q) return v; } return q; }) })) },
     popisy: Object.fromEntries(Object.entries(o.popisy || {}).map(([k, v]) => [k, textV(v, z.popisy?.[k], P.popisy?.[k])])) };
 }
-export const hodiny = (H) => `<dl class="hod">${H.map((q) => `<div><dt>${h(q.n)}</dt><dd>${h(q.h)}</dd></div>`).join('')}</dl>`;
+export const hodiny = (H) => `<dl class="hod">${H.map((q) => `<div><dt>${h(q.n)}</dt><dd>${h(q.h).replace(/(\d) (Uhr|h)(?![a-z])/g, '$1\u{a0}$2')}</dd></div>`).join('')}</dl>`;
 export const program = (P) => `<ul class="prog">${P.akcie.map(([d, n]) => `<li><b>${h(d)}</b><span>${h(n)}</span></li>`).join('')}</ul>`;
 /** cena na karte ubytovania: prvá suma z položky cenníka */
 export const cenaZ = (C, id, j) => { for (const s of C.skupiny) for (const p of s.polozky) if (p.id === id) return (p.c.match(/[\d,.]+\s*€/) || [p.c]).map((s) => cenaJ(s, j).replace(/[,.]00/, ''))[0]; return ''; };
