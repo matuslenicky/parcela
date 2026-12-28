@@ -9,7 +9,12 @@
 # Výstup: <priečinok>/zaklad.png, obloha.png, <priečinok>/h0800.png …, tiene.json (stred, strana v metroch, hodiny). Hotové sa preskočia.
 # hodiny, slnko, výrez mapy a výber stromov: slnko.py (spustil ho detaily.py)
 print('[foto] TIEN hodiny', HOD)
-STROMY = {'stromy ' + kd_ + (' d' if far_ else ''): (A_[:, :2], A_[:, 4] * KINDS[kd_][0], A_[:, 3] * KINDS[kd_][1], A_[:, [3, 3, 4]]) for (kd_, far_), A_ in ((k_, np.array(v_, float)) for k_, v_ in PLANT.items() if v_)}      # objekt -> (polohy, výšky, polomery, mierky)
+STROMY = {}                                                   # objekt -> (polohy, výšky, polomery, mierky); číta sa zo siete, lebo krasa/okolie.py časť stromov z PLANT vyradí
+for (kd_, far_), A_ in PLANT.items():
+    o_ = bpy.data.objects.get('stromy ' + kd_ + (' d' if far_ else ''))
+    if not A_ or o_ is None or not len(o_.data.vertices): continue
+    n_ = len(o_.data.vertices); c_, m_ = np.zeros(n_ * 3, np.float32), np.zeros(n_ * 3, np.float32); o_.data.vertices.foreach_get('co', c_); o_.data.attributes['mierka'].data.foreach_get('vector', m_); c_, m_ = c_.reshape(-1, 3).astype(float), m_.reshape(-1, 3).astype(float); STROMY[o_.name] = (c_[:, :2], m_[:, 2] * KINDS[kd_][0], m_[:, 0] * KINDS[kd_][1], m_)
+STROMY.update({k_: tuple(np.asarray(q_, float) for q_ in v_) for k_, v_ in globals().get('KRIKY_STLPY', {}).items() if k_ in bpy.data.objects})      # vysoké tuje
 def priehladny(nt): return any(n.type in ('BSDF_TRANSPARENT', 'BSDF_GLASS', 'BSDF_REFRACTION', 'HOLDOUT') or (n.type == 'BSDF_PRINCIPLED' and (n.inputs['Alpha'].is_linked or n.inputs['Alpha'].default_value < 1 or n.inputs['Transmission Weight'].is_linked or n.inputs['Transmission Weight'].default_value > 0)) or (n.type == 'GROUP' and n.node_tree and priehladny(n.node_tree)) for n in nt.nodes)
 for m_ in bpy.data.materials:
     if m_.node_tree and not priehladny(m_.node_tree): t_ = m_.node_tree; t_.nodes.clear(); t_.links.new(t_.nodes.new('ShaderNodeBsdfDiffuse').outputs[0], t_.nodes.new('ShaderNodeOutputMaterial').inputs['Surface'])

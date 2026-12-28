@@ -38,7 +38,8 @@ def odsum(exr_, cesta, typ):                                    # odšumí ulož
     im.pixels.foreach_set(P_.ravel()); r.image_settings.media_type = 'IMAGE'; r.image_settings.file_format = 'JPEG' if typ == 'jpg' else 'PNG'; r.image_settings.color_mode = 'RGB'; r.image_settings.quality = 96
     im.save_render(cesta, scene=sc); bpy.data.images.remove(im)
 # ---- stromy sú inštancie na bodoch: každý druh má dvojča, ktoré kamera nevidí; body sa medzi nimi presúvajú podľa záberu
-SADY = []; KORUNY_ = {}
+# Dvojča nevidia ani odrazené lúče: tieň slnka ostáva, ale pod skrytou korunou je svetlo oblohy, takže miesto v tieni nie je takmer čierne.
+SADY = []; KORUNY_ = {}; OPORY_ = [(o, o.matrix_world.translation.copy()) for o in bpy.data.objects if o.name.startswith('vec opory')]      # kolíky mladých stromov: skryjú sa so svojou korunou
 def bez_kmena(ng):
     # dvojča tieni len korunou: kmeň skrytého stromu by uzavrel kus zeme, kam nedopadne nijaké svetlo, a kamera by cez neviditeľný kmeň
     # videla čierny kruh na tráve (miesto e, 17. 12.). Tieň kmeňa skrytého stromu je tenký, chýbať nebude.
@@ -52,7 +53,7 @@ def bez_kmena(ng):
     ci.inputs['Collection'].default_value = KORUNY_[c.name]; return ng2
 for o_ in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('stromy ') and 'mierka' in o.data.attributes]:
     n_ = len(o_.data.vertices); co = np.zeros(n_ * 3, np.float32); o_.data.vertices.foreach_get('co', co); mi = np.zeros(n_ * 3, np.float32); o_.data.attributes['mierka'].data.foreach_get('vector', mi); ot = np.zeros(n_ * 3, np.float32); o_.data.attributes['otoc'].data.foreach_get('vector', ot)
-    tw = bpy.data.objects.new(o_.name + ' skryte', bpy.data.meshes.new(o_.name + ' skryte')); C_PHOTO.objects.link(tw); tw.visible_camera = False; tw.modifiers.new('sad', 'NODES').node_group = bez_kmena(o_.modifiers[0].node_group)
+    tw = bpy.data.objects.new(o_.name + ' skryte', bpy.data.meshes.new(o_.name + ' skryte')); C_PHOTO.objects.link(tw); tw.visible_camera = tw.visible_diffuse = tw.visible_glossy = False; tw.modifiers.new('sad', 'NODES').node_group = bez_kmena(o_.modifiers[0].node_group)
     kd_ = o_.name[7:]; kd_ = kd_[:-2] if kd_.endswith(' d') else kd_; H0, R0 = KINDS[kd_][:2]
     SADY.append({'o': o_, 'tw': tw, 'co': co.reshape(-1, 3), 'mi': mi.reshape(-1, 3), 'ot': ot.reshape(-1, 3), 'h': H0, 'r': R0, 'm': np.zeros(n_, bool)})
 def nastav(ob, s_, m_):
@@ -101,6 +102,8 @@ def uvolni(eye, obrys_):                                       # ktoré koruny z
     for s_, m_ in zip(SADY, MM):
         if (m_ != s_['m']).any(): nastav(s_['o'], s_, ~m_); nastav(s_['tw'], s_, m_); s_['m'] = m_
         n += int(m_.sum())
+    SK_ = np.concatenate([s_['co'][m_][:, :2] for s_, m_ in zip(SADY, MM)] + [np.zeros((0, 2))])
+    for o, p in OPORY_: o.hide_render = bool(len(SK_) and np.hypot(SK_[:, 0] - p.x, SK_[:, 1] - p.y).min() < .6)      # aj s tieňom: tenká čiara na tráve bez kolíka by miatla
     return n
 def zapis8(cesta, A, kan):
     oo = oiio.ImageOutput.create(cesta); oo.open(cesta, oiio.ImageSpec(A.shape[1], A.shape[0], kan, 'uint8')); oo.write_image(A); oo.close()

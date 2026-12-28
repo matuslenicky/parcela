@@ -19,6 +19,8 @@ def kriky_postav():
     def naz(X, Y): return np.array([zem(float(x), float(y)) for x, y in zip(X, Y)])
     # kde sa nesmie: miesta hostí, cesty, plochy, budovy
     def obrys_miesta(p): c = P(p['c']); a = -math.radians(p['ang']); w, h = p['w'] / S / 2, p['h'] / S / 2; return [(c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a)) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))]
+    q = bpy.data.objects.get('potok')
+    if q and not bpy.data.objects.get('teren hladina'): q.name = 'teren hladina'      # pod týmto menom ju svetlo.py pozná ako vodu: slnko na nej nerobí prepálený biely odlesk
     MIESTA = [obrys_miesta(p) for p in D['parcels']]; VODA = [[Vector(P(p)) for p in w['pts']] for w in D.get('water', [])]
     def pri_vode(x, y): return min((near_line((x, y), [tuple(v) for v in q]) for q in VODA), default=99.0)
     def volno(x, y, r=.2, miesta=True):
@@ -62,6 +64,8 @@ def kriky_postav():
         v = p0['r'] if p0.get('r') else max(p0['w'], p0['d']) / 2
         if v < .5: PREK.append((*P(t['at']), v + .04))
     KUSY = {}; PATA = []                                         # druh -> tvar -> (x, y, uhol, mierka x, y, z)
+    def pata(q, d, koniec):                                      # kvety pri päte plotu len na slnečnej strane (azimut 215°): v tieni plotu by z výšky boli tmavou škvrnou
+        if d[0] * math.sin(math.radians(215)) + d[1] * math.cos(math.radians(215)) > .1 * math.hypot(d[0], d[1]): PATA.append((*q, koniec))
     ROZM = {'vavrin': (1.14, 1.43), 'vavrin vysoky': (1.2, 1.9), 'fotinia': (1.06, 1.34)}
     def plot(body, r, W, H, druh):
         W0, H0 = ROZM[druh]; q = np.array(body, float); u0 = q[0] - q[1]; u1 = q[-1] - q[-2]; q = np.concatenate([[q[0] + u0 / np.hypot(*u0) * r], q, [q[-1] + u1 / np.hypot(*u1) * r]]); l = np.append(0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))); f = lambda s: np.array([np.interp(s, l, q[:, 0]), np.interp(s, l, q[:, 1])])
@@ -75,18 +79,19 @@ def kriky_postav():
             a = max(a, z1)
         if a < l[-1]: useky.append((a, l[-1]))
         K_ = KUSY.setdefault(druh, {'usek': [], 'celo': [], 'solo': []}); vl = lambda p, s, k: 1 + (float(ZEL.hodnotovy(p[0], p[1], 2.7, s)) - .5) * k
-        def kus(tvar, p, uhol, mx): K_[tvar].append((*p, uhol, mx, W / W0 * vl(p, 61, .2), H / H0 * vl(p, 62, .12)))
+        def kus(tvar, p, uhol, mx): K_[tvar].append((*p, uhol, mx, W / W0 * vl(p, 61, .10), H / H0 * vl(p, 62, .09)))
         for a, b in useky:
             d = b - a
             if d < .42: continue
-            c = min(.46, d / 2 - .1); str_ = d - 2 * c; sm = f(b) - f(a); uh = math.atan2(sm[1], sm[0])
+            c = min(W * .48, d / 2 - .1); str_ = d - 2 * c; sm = f(b) - f(a); uh = math.atan2(sm[1], sm[0])
             if d < 1.1: kus('solo', f((a + b) / 2), uh, d / W0); continue
-            n = max(1, round(str_ / 1.0)); h = str_ / n
+            n = max(1, round(str_ / 1.0)); h = str_ / n; X = np.array([f(a + c + i * h) for i in range(n + 1)]); E = np.diff(X, axis=0); lom = np.zeros(n + 1)
+            for i in range(1, n): lom[i] = min(.35, W / 2 * math.tan(math.acos(min(1, float(np.dot(E[i - 1], E[i])) / float(np.hypot(*E[i - 1]) * np.hypot(*E[i])))) / 2))      # v ohybe sa kusy predĺžia do seba, aby sa na vonkajšej strane nerozostúpili
             for i in range(n):
-                p0, p1 = f(a + c + i * h), f(a + c + (i + 1) * h); e = p1 - p0; ln = float(np.hypot(*e)); uh = math.atan2(e[1], e[0]); kus('usek', (p0 + p1) / 2, uh + math.pi * int(rg.integers(0, 2)), ln * 1.02); no = np.array([-e[1], e[0]]) / ln
-                if i == 0: kus('celo', p0, uh + math.pi, c / (W0 / 2)); PATA.append((*(p0 - e / ln * (c + .2)), 1))
-                if i == n - 1: kus('celo', p1, uh, c / (W0 / 2)); PATA.append((*(p1 + e / ln * (c + .2)), 1))
-                PATA.extend((*((p0 + p1) / 2 + no * sg * (W / 2 + .14) + e * float(rg.uniform(-.3, .3))), 0) for sg in (1, -1))
+                p0, p1 = X[i], X[i + 1]; e = p1 - p0; ln = float(np.hypot(*e)); uh = math.atan2(e[1], e[0]); kus('usek', (p0 + p1) / 2 + e / ln * (lom[i + 1] - lom[i]) / 2, uh + math.pi * int(rg.integers(0, 2)), ln * 1.02 + lom[i] + lom[i + 1]); no = np.array([-e[1], e[0]]) / ln
+                if i == 0: kus('celo', p0, uh + math.pi, c / (W0 / 2)); pata(p0 - e / ln * (c + .2), -e, 1)
+                if i == n - 1: kus('celo', p1, uh, c / (W0 / 2)); pata(p1 + e / ln * (c + .2), e, 1)
+                for sg in (1, -1): pata((p0 + p1) / 2 + no * sg * (W / 2 + .14) + e * float(rg.uniform(-.3, .3)), no * sg, 0)
     SOLO = {'g': [], 'r': [], 'y': []}
     for cc in 'gr':
         Q = [q for q in NA_ZEMI if q[4] == cc]
@@ -110,7 +115,7 @@ def kriky_postav():
                 for i in range(n): p = p0 + e * (i + .5) / n + no * (w / 2 - .5) * (1 if i % 2 else -1) * rg.uniform(.7, 1.05); TUJ_P.append((*p, .5 * rg.uniform(.92, 1.1), h * rg.uniform(.93, 1.05)))
     for druh, K_ in KUSY.items():
         W0, H0 = ROZM[druh]; zak = druh.split()[0]
-        for tvar, nv in (('usek', 5 if druh != 'vavrin vysoky' else 3), ('celo', 2), ('solo', 1)):
+        for tvar, nv in (('usek', 4 if druh == 'vavrin' else 3), ('celo', 2), ('solo', 1)):
             if K_[tvar]: A = np.array(K_[tvar]); sad('plot %s %s' % (druh, tvar), [KRV.zivy_plot(zak, tvar, v, W0, H0) for v in range(nv)], np.column_stack([A[:, :2], naz(A[:, 0], A[:, 1]) - .015]), rot=A[:, 2], m3=A[:, 3:6])
 
     # ------------------------------------------------ samostatné kríky
@@ -129,7 +134,7 @@ def kriky_postav():
     for x, y, *hh in D.get('columns', []): h = hh[0] if hh else 3.0; T_.setdefault('mala' if h < 1.35 else 'stredna' if h < 2 else 'velka' if h < 4 else 'vysoka', []).append((*P((x, y)), max(.26, h * .11) + .10, h))
     if TUJ_P: T_['plotova'] = TUJ_P
     for d, Q in T_.items():
-        H0, R0, _, nv = KRV.TUJE[d]; A = np.array(Q, float); n = len(A); m3 = np.stack([A[:, 2] / R0, A[:, 2] / R0, A[:, 3] / H0], 1) * (1 + rg.uniform(-.04, .04, (n, 3))); zz = naz(A[:, 0], A[:, 1]) - .02
+        H0, R0, _, nv = KRV.TUJE[d]; A = np.array(Q, float); n = len(A); m3 = np.stack([A[:, 2] / R0, A[:, 2] / R0, A[:, 3] / H0], 1) ; u = rg.uniform(-1, 1, (n, 3)); m3 = m3 * (1 + (u * .04 if d == 'vysoka' else np.stack([u[:, 0] * .13 + u[:, 1] * .03, u[:, 0] * .13 - u[:, 1] * .03, u[:, 2] * .07], 1))); zz = naz(A[:, 0], A[:, 1]) - .02      # každý kužeľ je trochu iný; vysoké držia miery, s ktorými rátajú mapy tieňa
         o = sad('tuja ' + d, [KRV.tuja(d, v) for v in range(nv)], np.column_stack([A[:, :2], zz]), rot=np.stack([rg.normal(0, .012, n), rg.normal(0, .012, n), rg.uniform(0, TAU, n)], 1), m3=m3)
         if d == 'vysoka': KRIKY_STLPY[o.name] = (A[:, :2], A[:, 3], A[:, 2], m3)
 

@@ -6,10 +6,10 @@ import numpy as np
 import kniznica as K
 from zelen import Siet, jedn, nah, listy, steblo, prut, gula, vlnenie, laloky, chumace, vrsok, listovy, kvet, KORA, TAU
 HORE = np.array([0, 0, 1.])
-M_ = {'tuja': ('#335a23', '#5b913b', '#a2c866'), 'vavrin': ('#31541d', '#5a8d2e', '#a6cb58'), 'fotinia': ('#33481f', '#55702f', '#86994a'), 'fotinia vyhonok': ('#6d251b', '#9c3828', '#cc6a4c'),
+M_ = {'tuja': ('#3a6a28', '#62993f', '#a4ca69'), 'vavrin': ('#2a4a1b', '#4c7c2b', '#89ae4a'), 'fotinia': ('#2c4a1e', '#4b742c', '#84a348'), 'fotinia vyhonok': ('#54191f', '#872a32', '#b0564f'),
       'zob': ('#85951f', '#c3c02a', '#e6df4e'), 'tavolnik': ('#3f6426', '#66913a', '#a0c25c'), 'slivka': ('#33131c', '#5a2330', '#8c4450'), 'breh0': ('#3a6122', '#5f8c33', '#9fc258'), 'breh1': ('#2c5220', '#477a2e', '#7fa94a'),
       'breh2': ('#4b7327', '#7ba33d', '#b7cf6a'), 'krusp': ('#2c5020', '#477c2c', '#86b04a'), 'travina': ('#456d27', '#73a03d', '#b2cd6b'), 'bylina': ('#3a6625', '#5f9336', '#99c257'), 'pampa': ('#54762f', '#80a44a', '#b9cc80')}
-def LIST(k, presvit=.3, rough=.5, spec=.3): return listovy('list ' + k, *M_[k], presvit, rough, spec, .12, .62)
+def LIST(k, presvit=.3, rough=.5, spec=.3, kolis=.12): return listovy('list ' + k, *M_[k], presvit, rough, spec, kolis, .62)
 def VNUTRO(): return K.plain('vnutro kroviny', '#1a2a10', .95, 0, .05)
 KVETY = {'biela': ('#d3d2c0', '#f1efe4', '#ffffff'), 'ruzova': ('#b8607f', '#dd93aa', '#f5cfd9'), 'cervena': ('#8c1f28', '#c23a3c', '#e5746a'), 'fialova': ('#5e4a92', '#8b78bb', '#beb0dc'), 'zlta': ('#c79a22', '#ecc63e', '#f8e487'), 'vrbica': ('#8a3f86', '#b766ab', '#dda3d0')}
 def KV(k): return kvet('krovina ' + k, *KVETY[k])
@@ -21,7 +21,8 @@ def vreteno(s, f, H, m, seg=9, k=9, z0=.04):
 
 # ---------------------------------------------------------------- tuje
 TUJE = {'mala': (1.1, .30, .10, 3), 'stredna': (1.6, .32, .115, 5), 'velka': (2.5, .345, .13, 5), 'vysoka': (6.0, .72, .21, 2), 'plotova': (2.6, .52, .14, 3)}      # výška, polomer, dĺžka vetvičky, počet predlôh
-def profil_tuje(t): t = np.clip(t, 0, 1); return np.minimum(1, .76 + 1.5 * t) * (1 - t ** 2.0) ** .82
+def profil_tuje(t, pata=.76, br=2.0, sp=.82): t = np.clip(t, 0, 1); return np.minimum(1, pata + 1.5 * t) * (1 - t ** br) ** sp      # pata = zúženie pri zemi, br = ako vysoko drží plnú šírku, sp = tuposť špičky
+TVAR_T = ((.76, 2.0, .82), (.68, 2.7, .92), (.84, 1.55, .78), (.72, 2.3, .70), (.80, 1.75, .95))      # každá predloha má iný obrys: štíhlejšia, brušnatá, s tupou špičkou
 def vejar(s, P, O, N, L, m, ton, rg, par=3):
     """Plochá vetvička tuje: šupinatá os a páry bočných vetvičiek v jednej rovine (O = kam rastie, N = kolmica na rovinu)."""
     O = jedn(O); B = jedn(np.cross(N, O)); N = np.cross(O, B); L = np.broadcast_to(L, len(P)); listy(s, P, N, L, L * .17, m, ton, rg, os_=O, zlom=.12, ohyb=.12, bok=.6, vys=(.1, .7, 1, .7))
@@ -30,17 +31,18 @@ def vejar(s, P, O, N, L, m, ton, rg, par=3):
         for z in (-1, 1): listy(s, P + O * (L * t)[:, None], N + B * z * .25, l * rg.uniform(.85, 1.15, len(P)), l * .3, m, np.clip(ton + rg.normal(.02, .07, len(P)), 0, 1), rg, os_=O * .78 + B * z * .7, zlom=.1, ohyb=.16, bok=.55, vys=(.15, .7, 1, .7))
 def tuja(druh, v):
     """Tuja 'Smaragd': štíhly hustý kužeľ z plochých zvislých vejárikov, na povrchu svetlejšie konce, v škárach tmavé vnútro."""
-    H, R, L, _ = TUJE[druh]; rg = np.random.default_rng(7000 + 13 * v + int(H * 100)); s = Siet(); tt = np.linspace(0, 1, 300); w = np.cumsum(profil_tuje(tt) + .04); w /= w[-1]; plocha = TAU * R * profil_tuje(tt).mean() * H
-    n = int(plocha * (3.7 if druh != 'vysoka' else 3.0) / (L * L * .40)); t = np.interp(rg.random(n), w, tt); a = rg.uniform(0, TAU, n); e = np.stack([np.cos(a), np.sin(a), 0 * a], 1); f = vlnenie(rg, 7, (2.2 / R, 5.5 / R)); g = vlnenie(rg, 5, (1.0 / R, 2.0 / R)); r = R * profil_tuje(t) * .93; z = .03 + t * (H - L * .9)
-    P = e * r[:, None]; P[:, 2] = z; vl, vg = f(P * [1, 1, .45]), g(P); hl = rg.exponential(.035, n).clip(0, .13) * (R / .32) ** .5; P[:, :2] *= (1 + .055 * vl + .035 * vg - hl / np.maximum(r, .05))[:, None].clip(.25, 1.2)
+    H, R, L, _ = TUJE[druh]; rg = np.random.default_rng(7000 + 13 * v + int(H * 100)); r2 = np.random.default_rng(7900 + v); tv = TVAR_T[v % 5]; profil = lambda t: profil_tuje(t, *tv); br = r2.normal(0, .016, 2) * min(H, 2.6); s = Siet(); tt = np.linspace(0, 1, 300); w = np.cumsum(profil(tt) + .04); w /= w[-1]; plocha = TAU * R * profil(tt).mean() * H
+    def nakl(P): q = np.clip(P[:, 2] / H, 0, 1)[:, None]; P[:, :2] += br * q ** 1.7 + np.array([br[1], -br[0]]) * .6 * np.sin(q * 4.2); return P      # os nie je dokonale rovná
+    n = int(plocha * (3.7 if druh != 'vysoka' else 3.0) / (L * L * .40)); t = np.interp(rg.random(n), w, tt); a = rg.uniform(0, TAU, n); e = np.stack([np.cos(a), np.sin(a), 0 * a], 1); f = vlnenie(rg, 7, (2.2 / R, 5.5 / R)); g = vlnenie(rg, 5, (1.0 / R, 2.0 / R)); r = R * profil(t) * .93; z = .03 + t * (H - L * .9)
+    P = e * r[:, None]; P[:, 2] = z; vl, vg = f(P * [1, 1, .45]), g(P); P = nakl(P) if druh != 'vysoka' else P; hl = rg.exponential(.035, n).clip(0, .13) * (R / .32) ** .5; P[:, :2] *= (1 + .055 * vl + .035 * vg - hl / np.maximum(r, .05))[:, None].clip(.25, 1.2)
     k = np.clip((t - .55) / .45, 0, 1)[:, None]; O = e * (.62 - .5 * k) + HORE * .85 + nah(rg, n) * .26; b = rg.normal(0, .8, n)[:, None]; T = np.cross(HORE, e); N = T * np.cos(b) + e * np.sin(b)
-    ton = (.47 + rg.normal(0, .13, n) + .10 * vl + .05 * vg - hl * 3.2 + (t - .4) * .12).clip(0, 1); vejar(s, P - jedn(O) * L * .3, O, N, L * rg.uniform(.75, 1.25, n), LIST('tuja', .36, .55, .22), ton, rg)
-    q = 9; a = rg.uniform(0, TAU, q); O = np.stack([np.cos(a) * .16, np.sin(a) * .16, 0 * a + 1], 1); vejar(s, np.tile([0, 0, H - L * 1.05], (q, 1)) + nah(rg, q) * .012, O, nah(rg, q) * [1, 1, .1], L * rg.uniform(.8, 1.15, q), LIST('tuja', .36, .55, .22), .62 + rg.random(q) * .2, rg)
-    vreteno(s, lambda t: R * profil_tuje(t) * .74, H * .93, K.plain('vnutro tuje', '#2a3f1c', .95, 0, .05)); return s.mesh('kriky tuja %s %d' % (druh, v))
+    ton = (.47 + rg.normal(0, .13, n) + .10 * vl + .05 * vg - hl * 3.2 + (t - .4) * .12).clip(0, 1); mt = LIST('tuja', .3, .55, .22, .2); vejar(s, P - jedn(O) * L * .3, O, N, L * rg.uniform(.75, 1.25, n), mt, ton, rg)
+    q = 9; a = rg.uniform(0, TAU, q); O = np.stack([np.cos(a) * .16, np.sin(a) * .16, 0 * a + 1], 1); X = np.tile([0, 0, H - L * 1.05], (q, 1)) + nah(rg, q) * .012; vejar(s, nakl(X) if druh != 'vysoka' else X, O, nah(rg, q) * [1, 1, .1], L * rg.uniform(.8, 1.15, q), mt, .62 + rg.random(q) * .2, rg)
+    vreteno(s, lambda t: R * profil(t) * .72, H * .92, K.plain('vnutro tuje', '#21361a', .95, 0, .05)); s.V[-1] = nakl(s.V[-1]) if druh != 'vysoka' else s.V[-1]; return s.mesh('kriky tuja %s %d' % (druh, v))
 
 # ---------------------------------------------------------------- voľne strihaný živý plot: úsek 1 m pozdĺž X, zaoblené čelo a samostatný krík z toho istého lístia
 # dĺžka a šírka listu, krytie, listov na výhonku, podiel červených výhonkov, výška vĺn
-DRUH = {'vavrin': (.098, .042, 2.7, 7, 0, .05), 'fotinia': (.074, .034, 2.35, 7, .5, .05), 'krusp': (.03, .02, 2.6, 6, 0, .012), 'slivka': (.062, .038, 2.5, 6, 0, .08)}
+DRUH = {'vavrin': (.088, .040, 3.0, 6, 0, .036), 'fotinia': (.072, .034, 2.7, 6, .74, .036), 'krusp': (.03, .02, 2.6, 6, 0, .012), 'slivka': (.062, .038, 2.5, 6, 0, .08)}
 def rez(W, H, p=2.7):
     """Polovica rezu plotom od päty po vrch: polomer, výška, dĺžka oblúka, smer von. Najširší je v dvoch pätinách výšky, vrch je oblý."""
     zm = H * .42; th = np.linspace(0, math.pi / 2, 60)[1:]; z = np.concatenate([np.linspace(.03, zm, 24), zm + (H - zm) * np.sin(th) ** (2 / p)]); r = np.concatenate([W / 2 * (1 - .15 * ((zm - z[:24]) / zm) ** 2), W / 2 * np.cos(th).clip(0) ** (2 / p)])
@@ -51,16 +53,18 @@ def povrch(rg, W, H, tvar, vlna, kryt, plocha_listu, p=2.7):
     q = np.interp(rg.random(k) * w[-1], w, l); rr, zz, nr, nz = (np.interp(q, l, e) for e in (r, z, n[:, 0], n[:, 1]))
     if tvar == 'usek': sg = rg.choice([-1., 1.], k); x = rg.uniform(-.5, .5, k); P = np.stack([x, sg * rr, zz], 1); N = np.stack([0 * x, sg * nr, nz], 1); kr = 1 - (2 * np.abs(x)) ** 4
     else: a = rg.uniform(-math.pi / 2, math.pi / 2, k) if tvar == 'celo' else rg.uniform(0, TAU, k); P = np.stack([np.cos(a) * rr, np.sin(a) * rr, zz], 1); N = np.stack([np.cos(a) * nr, np.sin(a) * nr, nz], 1); kr = np.ones(k) if tvar == 'solo' else 1 - np.clip(1 - np.abs(P[:, 0]) / .15, 0, 1)
-    f, g = vlnenie(rg, 6, (3.0, 7.0)), vlnenie(rg, 6, (9, 17)); vl = f(P); return P + N * (vlna * (vl + .45 * g(P)) * kr)[:, None], N, vl
+    f, g = vlnenie(rg, 6, (3.0, 7.0)), vlnenie(rg, 6, (9, 17)); vl = f(P) + .35 * g(P)
+    if tvar != 'solo': sp = vlnenie(np.random.default_rng(41), 6, (3.0, 7.0)); vl = vl * kr + sp(np.abs(P) * [0, 1, 1]) * (1 - kr)      # na spoji majú všetky kusy ten istý obrys (súmerný podľa osi), plot je preto súvislý
+    return P + N * (vlna * vl)[:, None], N, vl
 def olistenie(s, rg, druh, P, N, vl, H):
     """Výhonky s listami dookola a medzi nimi husté listy; líce von a hore. Fotínia má mladé výhonky červené, najviac hore a na slnku."""
-    L, W, _, nl, cerv, _ = DRUH[druh]; n = len(P); nv = int(n * .62 / nl); i = rg.permutation(n); a, b = i[:nv], i[nv:nv + int(n * .38)]; m = LIST(druh, .3, .42 if druh == 'vavrin' else .5, .4 if druh == 'vavrin' else .3); mc = LIST('fotinia vyhonok', .32, .45, .35) if cerv else None
-    hh = P[:, 2] / H; ton = .42 + .12 * vl + (hh - .5) * .22 + rg.normal(0, .07, n); D = jedn(N[a] * .75 + HORE * .5 + nah(rg, nv) * .42); l = L * rg.uniform(.7, 1.5, nv); e1 = jedn(np.cross(D, nah(rg, nv))); e2 = np.cross(D, e1); f0 = rg.uniform(0, TAU, nv); c = rg.random(nv) < cerv * (.55 + .75 * hh[a]) + .1 * vl[a] if cerv else np.zeros(nv, bool); mlady = (rg.random(nv) < .16) * .3
+    L, W, _, nl, cerv, _ = DRUH[druh]; n = len(P); nv = int(n * .48 / nl); i = rg.permutation(n); a, b = i[:nv], i[nv:nv + int(n * .52)]; m = LIST(druh, .2, .48 if druh == 'vavrin' else .5, .3); mc = LIST('fotinia vyhonok', .10, .45, .3) if cerv else None
+    hh = P[:, 2] / H; ton = .42 + .10 * vl + (hh - .5) * .14 + rg.normal(0, .07, n); D = jedn(N[a] * .7 + HORE * .45 + nah(rg, nv) * .55); l = L * rg.uniform(.5, 1.05, nv); e1 = jedn(np.cross(D, nah(rg, nv))); e2 = np.cross(D, e1); f0 = rg.uniform(0, TAU, nv); c = rg.random(nv) < cerv * (.55 + .75 * hh[a]) + .1 * vl[a] if cerv else np.zeros(nv, bool); mlady = (rg.random(nv) < .16) * .3
     for j in range(nl):
-        t = j / (nl - 1); u = f0 + j * 2.4; rad = e1 * np.cos(u)[:, None] + e2 * np.sin(u)[:, None]; Q = P[a] - N[a] * L * .45 + D * (l * t)[:, None]; O = D * (.15 + .75 * t) + rad * (1.05 - .3 * t) - HORE * .12; NN = D * .9 - rad * .3 + nah(rg, nv) * .22 + HORE * .25; ll = L * (1.08 - .38 * t) * rg.uniform(.8, 1.15, nv); tn = (ton[a] + t * .26 + mlady + rg.normal(0, .06, nv)).clip(0, 1)
+        t = j / (nl - 1); u = f0 + j * 2.4; rad = e1 * np.cos(u)[:, None] + e2 * np.sin(u)[:, None]; Q = P[a] - N[a] * L * .45 + D * (l * t)[:, None]; O = D * (.15 + .75 * t) + rad * (1.05 - .3 * t) - HORE * .12; NN = D * .9 - rad * .3 + nah(rg, nv) * .22 + HORE * .25; ll = L * (1.08 - .38 * t) * rg.uniform(.8, 1.15, nv); tn = (ton[a] + t * .18 + mlady + rg.normal(0, .06, nv)).clip(0, 1)
         for w, mm in ((~c, m), (c, mc)):
             if w.any(): listy(s, Q[w], NN[w], ll[w], ll[w] * W / L, mm, tn[w], rg, os_=O[w], zlom=.16, ohyb=.16, obly=L > .05)
-    k = len(b); hl = rg.exponential(L * .5, k).clip(0, L * 1.6); ll = L * rg.uniform(.75, 1.2, k); c = rg.random(k) < cerv * .35 if cerv else np.zeros(k, bool)
+    k = len(b); hl = rg.exponential(L * .5, k).clip(0, L * 1.6); ll = L * rg.uniform(.75, 1.2, k); c = rg.random(k) < cerv * (.45 + .6 * hh[b]) if cerv else np.zeros(k, bool)      # vrch a slnečná strana sú červené, dolu ostáva zelený základ (zhora by rovnaká zmes vyšla hnedá)
     for w, mm in ((~c, m), (c, mc)):
         if w.any(): listy(s, (P[b] - N[b] * hl[:, None])[w], (N[b] * .85 + nah(rg, k) * .65 + HORE * .35)[w], ll[w], ll[w] * W / L, mm, (ton[b] - hl / L * .16)[w].clip(0, 1), rg, zlom=.16, ohyb=.16, obly=L > .05)
 def zivy_plot(druh, tvar, v, W=1.14, H=1.43):
