@@ -67,5 +67,7 @@ export function preloz(o, z, P, j) {
 }
 export const hodiny = (H) => `<dl class="hod">${H.map((q) => `<div><dt>${h(q.n)}</dt><dd>${h(q.h).replace(/(\d) (Uhr|h)(?![a-z])/g, '$1\u{a0}$2')}</dd></div>`).join('')}</dl>`;
 export const program = (P) => `<ul class="prog">${P.akcie.map(([d, n]) => `<li><b>${h(d)}</b><span>${h(n)}</span></li>`).join('')}</ul>`;
+/** prvá suma v cene, aj keď má € až posledná: „72 / 89 €“ → „72 €“ */
+const prvaCena = (c) => { const m = /€/.test(c) && c.match(/\d+(?: \d{3})?(?:[.,]\d+)?(?=\s*(?:€|[/–-]\s*\d))/); return m ? m[0] + ' €' : c; };
 /** cena na karte ubytovania: prvá suma z položky cenníka */
-export const cenaZ = (C, id, j) => { for (const s of C.skupiny) for (const p of s.polozky) if (p.id === id) return (p.c.match(/[\d,.]+\s*€/) || [p.c]).map((s) => cenaJ(s, j).replace(/[,.]00/, ''))[0]; return ''; };
+export const cenaZ = (C, id, j) => { for (const s of C.skupiny) for (const p of s.polozky) if (p.id === id) return [prvaCena(p.c)].map((s) => cenaJ(s, j).replace(/[,.]00/, ''))[0]; return ''; };

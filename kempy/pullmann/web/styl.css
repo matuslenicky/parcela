@@ -51,6 +51,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .rezv { padding-top: clamp(26px, 2.8vw, 40px); text-align: center; } .rezv .tl { min-height: 58px; padding: 14px 46px; font-size: 1.18rem; } .rezv + .sek { padding-top: clamp(38px, 3.8vw, 56px); } @media (max-width: 640px) { .rezv .tl { display: flex; } }
 
 /* novinky */
+.oznam p, .nk h3, .nk p, .nc h2, .nc p { overflow-wrap: anywhere; } .oznam p, .oznam p span, .nov > *, .nc > * { min-width: 0; }   /* dlhá adresa v texte sa zalomí, neroztiahne stránku na telefóne */
 .nov { display: grid; grid-template-columns: 1.34fr 1fr 1fr; gap: clamp(18px, 2.2vw, 30px); } .nk { position: relative; } .nk-f { display: block; border-radius: var(--r2); overflow: hidden; background: var(--soft); height: clamp(200px, 19.5vw, 284px); } .nk img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--plynule); } .nk:hover img { transform: scale(1.03); }
 .nk time { display: block; margin-top: 14px; color: var(--ink2); font-size: .97rem; } .nk h3 { margin-top: 3px; } .nk h3 a { text-decoration: none; } .nk h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r2); } .nk:hover h3 a { text-decoration: underline; } .nk p { margin-top: 6px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .nk:first-child h3 { font-size: 1.5rem; }
 

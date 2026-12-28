@@ -46,7 +46,7 @@ const prvaVeta = (t) => { const r = t.trim().split('\n')[0], m = r.match(/^.*?[^
 function navrhNadpisu(t) { const v = bezBodky(prvaVeta(t)); return v.length <= 70 ? v : ''; }
 /** text tak, ako pôjde na web: veta, ktorá je už v nadpise, sa pod ním neopakuje */
 function textNaWeb(n) { const v = prvaVeta(n.text); return odseky(v && bezBodky(v) === bezBodky(n.nadpis) ? n.text.trim().slice(v.length) : n.text); }
-function noveId(nadpis) { let z = nadpis.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, ''); if (!/^[a-z]/.test(z)) z = 'novinka' + (z && '-' + z); let id = z, i = 2; while (S.novinky.some((n) => n.id === id)) id = z + '-' + i++; return id; }
+function noveId(nadpis) { let z = nadpis.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, ''); if (!/^[a-z]/.test(z)) z = 'novinka' + (z && '-' + z); let id = z, i = 2; while (/^(menu|obsah|t-bloky|z-.*)$/.test(id) || S.novinky.some((n) => n.id === id)) id = z + '-' + i++; return id; }
 const UKAZ = { c: new URL(WEB, document.baseURI).href, l: '', jazyk: 'sk' };
 const STYL_NAHLADU = '.sp{margin:0 0 18px;padding:10px 16px;background:#f3f6f4;color:#51605a;font:600 15px/1.4 var(--txt)}.ob+.sp{margin-top:34px}#x{padding-bottom:34px}.bn h3 a,.bn h2,.bt p{color:#8d9b95!important}.nc-f button{pointer-events:none}';
 /** karta na úvode a celá novinka tak, ako ich kreslí web */

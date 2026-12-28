@@ -118,15 +118,17 @@ export const povedz = (t) => { const e = $('#ticho'); e.textContent = ''; setTim
 let zavriOkno = null, poSpat = null; if (history.state?.okno) { const z = { ...history.state }; delete z.okno; history.replaceState(z, ''); }   // obnovená stránka: okno už otvorené nie je
 addEventListener('popstate', () => { if (history.state?.okno) return; const f = poSpat || zavriOkno; poSpat = zavriOkno = null; f?.(); });
 export function okno({ nadpis, telo, dole = '', trieda = '' }) {
-  const d = D.createElement('dialog'), navrat = D.activeElement; let stlacene = null; d.className = 'ok ' + trieda; d.setAttribute('aria-labelledby', 'ok-n');
+  const d = D.createElement('dialog'), navrat = D.activeElement; let stlacene = null, otvorene = 0; d.className = 'ok ' + trieda; d.setAttribute('aria-labelledby', 'ok-n');
   vloz(d, `<form method="dialog" novalidate><div class="ok-h"><h2 id="ok-n" tabindex="-1" autofocus>${nadpis}</h2><button type="button" class="kr" data-zavri aria-label="Zavrieť">${zn('krizik')}</button></div><div class="ok-t">${telo}</div>${dole ? `<div class="ok-d">${dole}</div>` : ''}</form>`);
   const hodnoty = () => JSON.stringify($$('input, textarea', d).map((e) => e.value)), prve = hodnoty();
-  const otvor = () => { d.classList.remove('von'); D.body.append(d); d.showModal(); history.pushState({ ...history.state, okno: 1 }, ''); zavriOkno = odidi; };
+  const otvor = () => { otvorene = performance.now(); d.classList.remove('von'); D.body.append(d); d.showModal(); history.pushState({ ...history.state, okno: 1 }, ''); zavriOkno = odidi; };
   const zavri = () => new Promise((ok) => { if (d.classList.contains('von')) return; d.classList.add('von'); setTimeout(() => {
     d.close(); d.remove(); if (navrat?.isConnected) navrat.focus({ preventScroll: true }); if (!history.state?.okno) { zavriOkno = null; ok(); return; } poSpat = ok; history.back(); setTimeout(() => { if (poSpat === ok) { poSpat = zavriOkno = null; ok(); } }, 500);
   }, KLUD.matches ? 0 : 170); });
   /* zavreté krížikom, ťuknutím vedľa, klávesom Esc alebo tlačidlom Späť: čo bolo vyplnené, sa dá ešte vrátiť */
   async function odidi() { const vyplnene = hodnoty() !== prve; await zavri(); if (vyplnene) hlas('Okno sa zavrelo, nič sa neuložilo.', { spat: otvor, lenTu: true }); }
+  /* druhý klik dvojkliku, ktorým sa okno otvorilo: nesmie ho hneď zavrieť ani trafiť tlačidlo v ňom (klávesnica má detail 0) */
+  d.addEventListener('click', (e) => { if (e.detail && e.timeStamp - otvorene < 400) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   d.addEventListener('cancel', (e) => { e.preventDefault(); odidi(); }); d.addEventListener('pointerdown', (e) => { stlacene = e.target; }); d.addEventListener('click', (e) => { if ((e.target === d && stlacene === d) || e.target.closest('[data-zavri]')) odidi(); }); otvor();
   return { d, zavri };
 }

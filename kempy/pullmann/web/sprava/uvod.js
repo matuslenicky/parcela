@@ -31,6 +31,6 @@ ${riadok('vikendy', 'kalendar', 'Víkendy s programom', vikendyTeraz())}</sectio
 </div>
 <p class="uv-k"><button type="button" class="tl" data-vrat>${zn('vratit')}Vrátiť ukážku na začiatok</button></p>`);
   const prep = $('.prep', el), stav = () => { const o = S.oznam; prep.setAttribute('aria-checked', String(o.zobrazit)); $('.okno', el).classList.toggle('svieti', o.zobrazit); $('.okno-o a', el).tabIndex = o.zobrazit ? 0 : -1; $('[data-stav]', el).textContent = o.zobrazit ? 'Práve svieti na webe' : 'Na webe teraz nie je'; }; stav();
-  prep.addEventListener('click', async () => { const o = !S.oznam.zobrazit; if (await zapis('oznam', { ...S.oznam, zobrazit: o }, o ? 'Oznam svieti na webe.' : 'Oznam je skrytý.', { spat: false })) stav(); });
+  prep.addEventListener('click', async (e) => { if (e.detail > 1) return; const o = !S.oznam.zobrazit; if (o && !S.oznam.text.trim()) { obrazovka.chod('#/oznam'); hlas('Oznam je prázdny, najprv napíšte vetu.', { lenTu: false }); return; } if (await zapis('oznam', { ...S.oznam, zobrazit: o }, o ? 'Oznam svieti na webe.' : 'Oznam je skrytý.', { spat: false })) stav(); });
   el.addEventListener('click', (e) => { const v = e.target.closest('[data-viac]'); if (v) moznostiNovinky(v); if (e.target.closest('[data-odznova]')) { const zal = R.novinky.nova; delete R.novinky.nova; odloz(true); obrazovka.chod('#/nova'); hlas('Predošlá rozpísaná novinka je zahodená.', { spat: () => { R.novinky.nova = zal; odloz(true); obrazovka.chod('#/nova'); obrazovka.prekresli(); } }); } });
 }
