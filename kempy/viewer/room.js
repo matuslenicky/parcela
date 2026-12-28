@@ -73,7 +73,7 @@ export function createRoom(o) {
     : '<div class="c3r-bar"><button type="button" class="c3r-back">' + ico('back') + '<span>' + L('Späť do kempu') + '</span></button>'
     + '<div class="c3r-title"><strong></strong><span></span></div><button type="button" class="btn btn-sign c3r-done">' + L('Hotovo') + '</button></div>'
     + '<div class="c3r-tool" hidden role="group" aria-label="' + L('Vybraná vec') + '"><div class="c3r-th"><strong></strong><span class="chip"></span></div><p class="c3r-why"></p>'
-    + '<div class="c3r-acts"><button type="button" data-a="rotr" aria-label="' + L('Otočiť o 90 stupňov') + '">' + ico('rotr') + '</button>'
+    + '<div class="c3r-acts"><button type="button" data-a="rotl" aria-label="' + L('Otočiť doľava o 15 stupňov') + '">' + ico('rotl') + '</button><button type="button" data-a="rotr" aria-label="' + L('Otočiť doprava o 15 stupňov') + '">' + ico('rotr') + '</button>'
     + '<button type="button" data-a="flip" aria-label="' + L('Dať na druhú stranu') + '">' + ico('flip') + '</button>'
     + '<button type="button" data-a="bin" aria-label="' + L('Odstrániť z parcely') + '">' + ico('bin') + '</button></div></div>'
     + '<div class="c3r-panel"><button type="button" class="c3r-grip" aria-expanded="true" aria-label="' + L('Katalóg vecí: zbaliť alebo rozbaliť') + '"><span></span></button><div class="c3r-tabs" role="group" aria-label="' + L('Čo chcete pridať') + '"></div><div class="c3r-subs" role="group" aria-label="' + L('Druh') + '"></div><div class="c3r-cards"></div></div>'
@@ -276,7 +276,7 @@ export function createRoom(o) {
       const over = !sel.bad && bigOf(sel), tight = !sel.bad && !over && tightOf(sel), chip = tool.querySelector('.chip'); chip.textContent = L(sel.bad ? 'Nezmestí sa' : over ? 'Malá parcela' : tight ? 'Zmestí sa, ťažko sa cúva' : 'Zmestí sa'); chip.className = 'chip ' + (sel.bad ? 'no' : over || tight ? 'wait' : 'ok');
       tool.querySelector('.c3r-why').textContent = sel.bad || over || (tight ? L('Sem s ním zacúvate len s moverom.') : num(sel.e.L) + ' × ' + num(sel.e.W) + ' m' + (sel.host ? ' · ' + L('pripojené: {n}', { n: L(sel.host.e.n) }) : ''));
       tool.querySelector('[data-a="flip"]').hidden = !sel.host;
-      tool.querySelector('[data-a="rotr"]').hidden = !!sel.host;
+      tool.querySelectorAll('[data-a="rotl"], [data-a="rotr"]').forEach((b) => { b.hidden = !!sel.host; });
     }
     tabsEl.querySelector('[data-t="kit"]').textContent = onWord() + (items.length ? ' (' + items.length + ')' : '');
     if (tab === 'kit') renderCards();
@@ -341,14 +341,21 @@ export function createRoom(o) {
   function act(a) {
     if (a === 'undo') { if (undo) { rebuild(undo); undo = null; select(null); changed(); } return; }
     if (!sel) return; if (EASY && a === 'rotr' && sel.host) a = 'flip'; const q = { rot: sel.rot, side: sel.side, x: sel.x, z: sel.z, slide: sel.slide }, it = sel;
-    if (a === 'rotl' || a === 'rotr') { if (sel.host) return; sel.rot += (a === 'rotr' ? 1 : -1) * Math.PI / 2; keepIn(sel); }
+    if (a === 'rotl' || a === 'rotr') {
+      if (sel.host) return; const s = a === 'rotr' ? 1 : -1, KROK = Math.PI / 12, otoc = () => { sel.rot = Math.round((sel.rot + s * KROK) / KROK) * KROK; keepIn(sel); };   // po 15°, vždy v násobkoch voči parcele: rovno sa vec dá vrátiť presne
+      otoc(); if (EASY) for (let i = 1; i < 12 && !validate(); i++) { sel.x = q.x; sel.z = q.z; otoc(); }   // Recepcia: šikmo sa vec nezmestí, skúsi sa najbližší uhol, v ktorom áno
+    }
     else if (a === 'flip') { sel.side = -sel.side; keepIn(sel); }
     else if (a === 'bin') { const e = sel.e; undo = EASY ? pack() : null; removeItem(sel); say(L('{n} odstránené.', { n: nameOf(e) })); }
     if (a === 'bin' && tool.contains(document.activeElement)) { const b = tabsEl.querySelector('[aria-pressed="true"]') || $('.c3r-done'); if (b) b.focus({ preventScroll: true }); }   // tlačidlá odstránenej veci zmiznú: klávesnica pokračuje v katalógu, nie od začiatku stránky
     if (EASY && a !== 'bin' && !validate()) { Object.assign(it, q); seat(it); items.filter((c) => c.host === it).forEach(seat); note(L('Na otočenie tu nie je miesto.')); }
     changed();
   }
-  tool.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) act(b.dataset.a); });
+  /* podržané tlačidlo otáčania opakuje kroky, kým ho človek nepustí */
+  let drzT = 0, drzal = false; const pusti = () => { clearTimeout(drzT); if (drzal) setTimeout(() => { drzal = false; }, 80); };
+  tool.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('[data-a="rotl"], [data-a="rotr"]'); if (!b || ev.button > 0) return; clearTimeout(drzT); drzal = false; const dalej = () => { if (!active || !sel || sel.host) return; drzal = true; act(b.dataset.a); drzT = setTimeout(dalej, 130); }; drzT = setTimeout(dalej, 380); });
+  ['pointerup', 'pointercancel', 'blur'].forEach((n) => window.addEventListener(n, pusti)); tool.addEventListener('pointerleave', pusti);
+  tool.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (!b) return; if (drzal) { drzal = false; return; } act(b.dataset.a); });
   if (!EASY) $('.c3r-back').addEventListener('click', () => o.exit(false));
   $('.c3r-done').addEventListener('click', () => {
     if (!validate()) { const b = items.find((it) => it.bad); select(b); const t = P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.'); note(t); say(t); return; }

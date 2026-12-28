@@ -688,6 +688,18 @@ function mount(host, api) {
   /* 2D ťuknuté počas príletu k parcele alebo sťahovania záberu: vykoná sa hneď, ako to pôjde (predtým sa ťuknutie stratilo) */
   let tiltT = 0;
   function tiltSoon(top, n) { clearTimeout(tiltT); if (!PH || mode !== 'room') return; PH.tiltTo(top).then((ok) => { if (!ok && n > 0 && mode === 'room' && PH.top !== top) tiltT = setTimeout(() => tiltSoon(top, n - 1), 200); }); }
+  /* podržané tlačidlo otáča plynulo, kým ho človek nepustí, a obraz ostane presne tam; krátky ťuk otočí o kúsok */
+  function podrz(el, smie) {
+    let tm = 0, raf = 0, ide = false, bol = false;
+    const stoj = () => { clearTimeout(tm); if (!ide) return; ide = false; cancelAnimationFrame(raf); PH.rotEnd(true); setTimeout(() => { bol = false; }, 80); };
+    el.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button'), s = b && { l: 1, r: -1 }[b.dataset.v || b.dataset.t]; if (!s || e.button > 0 || !smie()) return; stoj(); PH.warm();
+      tm = setTimeout(() => { if (!smie() || !PH.rotStart()) return; ide = bol = true; const t0 = performance.now(), go = () => { if (!ide) return; if (!smie()) { stoj(); return; } PH.rotMove(s * (performance.now() - t0) * 0.055); raf = requestAnimationFrame(go); }; go(); }, 300);
+    });
+    ['pointerup', 'pointercancel', 'blur'].forEach((n) => window.addEventListener(n, stoj)); el.addEventListener('pointerleave', stoj); el.addEventListener('contextmenu', (e) => { if (ide) e.preventDefault(); });
+    el.addEventListener('click', (e) => { if (bol) { bol = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+  podrz(viewCtl, () => mode === 'room' && PH && PH.on && PH.place === roomId && !phLive);
   viewCtl.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || mode !== 'room') return;
     if (PH && PH.on && PH.place === roomId && !phLive) {   // zábery: otočenie na susedný záber, 2D = záber zhora (17. 12. 2026: žiadne živé 3D)
@@ -911,6 +923,7 @@ function mount(host, api) {
   zinEl.addEventListener('click', () => (phOn() ? PH.zoomTo(1.45, selAt()) : zoom(0.7))); zoutEl.addEventListener('click', () => (phOn() ? PH.zoomTo(0.69, selAt()) : zoom(1.4)));
   /* otočenie prehľadu zo záberov tlačidlami; stav (2D/3D, čo sa dá) sa zosúladí každý snímok, lebo sa mení aj ťahom */
   const turnEl = $('.c3-turn'); let turnSig = '';
+  if (turnEl) podrz(turnEl, () => phOn() && mode === 'map');
   if (turnEl) turnEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !phOn() || b.disabled) return; PH.warm(); if (b.dataset.t === 'top') PH.tiltTo(!PH.top); else PH.rotate(b.dataset.t === 'l' ? 1 : -1); const u = WHOLE && UNITS.find((q) => q.sel); if (u) reach(u.id); });   // po otočení ostane vybrané miesto na obraze
   function syncTurn() {
     if (mode === 'room' && PH && PH.on && PH.place === roomId && !phLive && (topBtn.textContent === '3D') !== PH.top) syncView(PH.top);   // izba: nápis 2D/3D podľa záberu
