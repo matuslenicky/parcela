@@ -11,6 +11,9 @@ RS = 2.0; ROZCHOD = .95; SEVER = 37.0                         # koľaje sú 0,95
 SVIEZA, DATELINA, SVETLA, LUKA, KLASY, BREH = '#5e7239', '#536a35', '#76874a', '#5d7139', '#768146', '#4c6031'
 m_ = lambda p: ((p[0] - 2160) / 10, -(p[1] - 1800) / 10)      # px podkladu -> metre scény
 def lin(h): c = [int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4)]; return np.array([x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c], F4)
+KON = None                                                    # severný koniec koľají na voľnom státí (y); posledných päť metrov sa koľaje strácajú v tráve, nekončia hranou ani oblúkom
+def koniec(T): return float(T['kol'][-3 if T['cyklo'] else -1][0][1]) if len(T['kol']) else None
+def vytrat(x, y): return 0 if KON is None else ss(np.asarray(y) - KON, -5.0, -.4) * (np.abs(np.asarray(x) + 24.4) < 4) * (np.asarray(y) < 0)
 def ss(x, a, b): t = np.clip((np.asarray(x, F4) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def oblo(pts, n=3):                                           # otvorená čiara: z lomov oblúky, konce ostanú na mieste
     for _ in range(n): pts = [pts[0]] + [q for a, b in zip(pts[:-1], pts[1:]) for q in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))] + [pts[-1]]
@@ -127,8 +130,7 @@ def sdf(M, T):
             else: E = kresli(tt)
             D = np.minimum(D, rozmaz(E, sig / M.k))
         return D
-    kol = kresli([('c', q, 0) for q in T['kol']]); y_ = float(T['kol'][-3 if T['cyklo'] else -1][0][1]) if len(T['kol']) else 0
-    kon = (np.abs(M.X[None, :] + 24.4) < 4) & (M.Y[:, None] < 0); kol = np.where(kon, kol + 4 * ss(M.Y[:, None] - y_, -.55, -.35), kol).astype(F4)      # koľaje na voľnom státí sa v tráve stratia, nekončia oblúkom
+    kol = kresli([('c', q, 0) for q in T['kol']]);
     strk = skupiny(T['strk'][:1]); strk = np.maximum(strk, -kresli(T['klin'])); strk = np.minimum(np.minimum(strk, skupiny(T['strk'][1:])), kresli(T['strk_von']))
     E = kresli(T['mapa']); h = M.prazdna(); M.poly(h, T['kemp']); asf = np.minimum(skupiny(T['asf']), np.maximum(E, -h))      # vnútri kempu platí náš plán, nie mapa ulíc
     ch = None

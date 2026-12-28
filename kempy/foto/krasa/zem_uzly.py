@@ -112,7 +112,10 @@ def zem(m, mapa):
     """Celá zem jedným materiálom: trávnik a na ňom podľa mapy vzdialeností štrk s roztrhaným okrajom, dve koľaje so zeleným pásom, dlažba a asfalt. mapa = 'kemp' | 'okolie'."""
     nt, V, von = ocisti(m); ro = lambda s, *q: K.rozsah(nt, s, *q); s = obr(nt, OBR[mapa], (uvk if mapa == 'kemp' else uvo)(nt, V)); r_, g_, b_ = rgb(nt, s.outputs['Color']); d = lambda q: O_(nt, 'MULTIPLY_ADD', q, 4.0, -2.0); dG, dA, dD, dK = d(r_), d(g_), d(b_), O_(nt, 'MULTIPLY', s.outputs['Alpha'], 4.0)
     nA, nB = K.sum_(nt, V, 1.5, 3, .6), K.sum_(nt, V, 11.0, 3, .65); hr = O_(nt, 'ADD', O_(nt, 'SUBTRACT', nA, .5), O_(nt, 'MULTIPLY_ADD', nB, .5, -.25)); okr = lambda q, k, w=.03: ro(O_(nt, 'MULTIPLY_ADD', hr, k, q), -w, w, 1, 0); S = travnik(nt, V)
-    sir = O_(nt, 'MULTIPLY_ADD', K.sum_(nt, V, .33, 2), .34, .19); kol = O_(nt, 'SUBTRACT', O_(nt, 'ABSOLUTE', O_(nt, 'SUBTRACT', dK, ZMA.ROZCHOD)), sir); dS = O_(nt, 'MINIMUM', dG, kol)
+    sir = O_(nt, 'MULTIPLY_ADD', K.sum_(nt, V, .33, 2), .34, .19); kol = O_(nt, 'SUBTRACT', O_(nt, 'ABSOLUTE', O_(nt, 'SUBTRACT', dK, ZMA.ROZCHOD)), sir)
+    if mapa == 'kemp' and ZMA.KON is not None:                # koniec koľají na voľnom státí: zužujú sa a po piatich metroch zmiznú v tráve
+        X, Y, _ = xyz(nt, V); kol = O_(nt, 'MULTIPLY_ADD', O_(nt, 'MULTIPLY', ro(Y, ZMA.KON - 5.0, ZMA.KON - .4, 0, .8), O_(nt, 'MULTIPLY', O_(nt, 'LESS_THAN', O_(nt, 'ABSOLUTE', O_(nt, 'ADD', X, 24.4)), 4.0), O_(nt, 'LESS_THAN', Y, 0.0))), 1.0, kol)
+    dS = O_(nt, 'MINIMUM', dG, kol)
     gs, rs, ns, ls = strk(nt, V); gs = nas(nt, gs, ro(O_(nt, 'MULTIPLY_ADD', hr, .5, dS), -.34, .02, 1.03, .86)); pre = O_(nt, 'MULTIPLY', ro(O_(nt, 'MULTIPLY_ADD', nB, .6, nA), .84, .94, 0, .7), ro(dS, -.4, -.05, .1, 1))      # pri okraji cez štrk miestami prerastá tráva
     S = mixs(nt, O_(nt, 'MULTIPLY', okr(dS, .5, .045), O_(nt, 'SUBTRACT', 1.0, pre)), S, dif(nt, gs, ns))
     c, r, n, l = dlazba(nt, mapuj(nt, V, 1, rot=math.radians(8)), vzor='tehla'); S = mixs(nt, okr(dD, .08, .012), S, prin(nt, c, r, n, l))

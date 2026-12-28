@@ -15,7 +15,7 @@ def tr_prekazky(x0, y0, R):
     return BVHTree.FromPolygons(VV, FF) if FF else None
 def tr_postav():
     R = O['radius']; x0, y0 = CAMXY[0], CAMXY[1]; rg = np.random.default_rng(int(abs(x0) * 13 + abs(y0) * 7) + 3); r = int(R) + 1; gx, gy = math.floor(x0) - r, math.floor(y0) - r; N_ = 2 * r + 1; e = (np.arange(N_ * 4) + .5) * .25; X, Y = np.meshgrid(gx + e, gy + e); d = np.hypot(X - x0, Y - y0)
-    m = [ZMA.vzorka(q, X, Y) for q in ZEM['m']]; vk = (X > ZMA.KX0) & (X < ZMA.KX0 + ZMA.KROZ) & (Y < ZMA.KY1) & (Y > ZMA.KY1 - ZMA.KROZ); strk = np.minimum(m[0], np.abs(m[3] - ZMA.ROZCHOD) - .37); pev = np.minimum(np.minimum(strk + .04, m[1] - .14), m[2] - .10)      # metre od pevného povrchu
+    m = [ZMA.vzorka(q, X, Y) for q in ZEM['m']]; vk = (X > ZMA.KX0) & (X < ZMA.KX0 + ZMA.KROZ) & (Y < ZMA.KY1) & (Y > ZMA.KY1 - ZMA.KROZ); strk = np.minimum(m[0], np.abs(m[3] - ZMA.ROZCHOD) - .37 + .8 * ZMA.vytrat(X, Y)); pev = np.minimum(np.minimum(strk + .04, m[1] - .14), m[2] - .10)      # metre od pevného povrchu
     z = zm_z(X, Y); luka = ZMA.vzorka(ZEM['luka'], X, Y, ZMA.OX0, ZMA.OY1, ZMA.OROZ) / 255; von = ZMA.vzorka(VON, X, Y, -216.0, 180.0, 440.0); ok = vk & (d < R) & (pev > rg.uniform(-.08, .06, X.shape)) & (z > -1.5)
     for b in D.get('buildings', []):                          # pôdorysy budov
         q = [P(p) for p in b['pts']] if b.get('poly') else None

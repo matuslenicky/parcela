@@ -144,9 +144,9 @@ def zm_postav():
     kol = bpy.data.collections['02 Cesty a plochy']; osm = os.path.join(KEMPY, '_src', slug, 'osm_local.json'); osm = json.load(open(osm, encoding='utf-8')) if os.path.exists(osm) else None
     M = ZMA.vyrob(D, osm, RIEKA, os.path.join(HERE, 'out', 'krasa', 'zem-masky.npz')); ZEM = {'m': [ZMA.metre(M['kemp'], i) for i in range(4)], 'luka': M['ton'][..., 3]}
     for k in ('kemp', 'okolie', 'ton'): ZU.OBR[k] = zm_obraz('zem ' + k, M[k])
-    ZU.zem(GRASS_GROUND, 'kemp'); okol = bpy.data.materials.new('foto trava okolie'); ZU.zem(okol, 'okolie'); me = bpy.data.objects['teren foto'].data; me.materials[1] = okol; c = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('center', c); c = c.reshape(-1, 3)
+    T = ZMA.tvary(D, osm); ZMA.KON = ZMA.koniec(T); ZU.zem(GRASS_GROUND, 'kemp'); okol = bpy.data.materials.new('foto trava okolie'); ZU.zem(okol, 'okolie'); me = bpy.data.objects['teren foto'].data; me.materials[1] = okol; c = np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('center', c); c = c.reshape(-1, 3)
     me.polygons.foreach_set('material_index', (~((c[:, 0] > ZMA.KX0) & (c[:, 0] < ZMA.KX0 + ZMA.KROZ) & (c[:, 1] < ZMA.KY1) & (c[:, 1] > ZMA.KY1 - ZMA.KROZ))).astype(np.int32)); me.update()
-    T = ZMA.tvary(D, osm); PR = [M['presne'][..., i] for i in range(4)]
+    PR = [M['presne'][..., i] for i in range(4)]
     for a in D.get('areas', []):                              # asfalt, štrk a ihrisko maľuje zem podľa plynulých máp, dlažby sú jedna spoločná sieť so vzorom a obrubou
         if a['kind'] in ('gravel', 'play', 'asphalt', 'paved'): zm_zmaz('plocha ' + a['name'])
     for r_ in D.get('roads', []): zm_zmaz('cesta ' + r_['name'])
