@@ -1,9 +1,9 @@
 # Slnko a výrez máp tieňov (spúšťa detaily.py, len pri --tiene, ešte pred postavením stromov): ktoré stromy vôbec dočiahnu tieňom do mapy.
 # Ostatné sa nestavajú: zo 6 331 stromov v okolí ich na kemp tieni zlomok a výpočet sa zmestí do pamäte aj popri inej práci. Náhodné čísla sa míňajú rovnako, scéna sa inak nemení.
 OUTT = os.path.abspath(O['tiene']); os.makedirs(OUTT, exist_ok=True)
-DT = json.load(open(os.path.join(CAMPDIR, 'camp.json'), encoding='utf-8')); SUNC, ST, OT = DT['sun'], DT['pxPerM'], DT['origin']
-bx, by = [(p[0] - OT[0]) / ST for p in DT['boundary']], [-(p[1] - OT[1]) / ST for p in DT['boundary']]
-CT = ((min(bx) + max(bx)) / 2, (min(by) + max(by)) / 2); STRANA = math.ceil(max(max(bx) - min(bx), max(by) - min(by)) + 24); REST = int(O.get('tres') or 2048)
+DT = json.load(open(os.path.join(CAMPDIR, 'camp.json'), encoding='utf-8')); SUNC, ST_, OT_ = DT['sun'], DT['pxPerM'], DT['origin']
+bx_, by_ = [(p[0] - OT_[0]) / ST_ for p in DT['boundary']], [-(p[1] - OT_[1]) / ST_ for p in DT['boundary']]      # mená s podčiarknutím: beží v tom istom priestore mien ako scéna (ST = stavebnica stromov)
+CT = ((min(bx_) + max(bx_)) / 2, (min(by_) + max(by_)) / 2); STRANA = math.ceil(max(max(bx_) - min(bx_), max(by_) - min(by_)) + 24); REST = int(O.get('tres') or 2048)
 def slnko_h(h):                                               # ten istý výpočet ako sunAt() v prehliadke: výška a azimut (v osiach scény, vrátane pootočenia plánu) v stupňoch
     g = 2 * math.pi / 365 * (SUNC['doy'] - 1 + (h - 12) / 24); la = math.radians(SUNC['lat'])
     de = .006918 - .399912 * math.cos(g) + .070257 * math.sin(g) - .006758 * math.cos(2 * g) + .000907 * math.sin(2 * g) - .002697 * math.cos(3 * g) + .00148 * math.sin(3 * g)
