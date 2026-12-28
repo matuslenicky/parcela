@@ -20,6 +20,7 @@ for d in [PODLA[m] for m in sys.argv[1:]] or D:                 # poradie podľa
     # prehľad: každý záber vo vlastnom Blenderi (pamäť po prvom zábere ostáva obsadená a diely v jednom behu zastavila poistka)
     # miesta: po 2 záberoch na jeden Blender (17. 12.: odložené odšumenie a orezanie mimo kamery, špička ~5,3 GB, no po každom zábere
     # ostane v procese o ~0,5 GB viac; pri 4 záberoch by posledný narazil na poistku). NA_BEH mení počet.
+    if not prehlad and os.environ.get('VZORKY'): L['zabery'] = [{**z, 'samples': int(os.environ['VZORKY'])} for z in L['zabery']]      # VZORKY=10: menej vzoriek pri miestach (čas záberu im je takmer úmerný)
     zz = [z for z in L['zabery'] if z['meno'] in zost]; n = int(os.environ.get('NA_PREHLAD', '1')) if prehlad else int(os.environ.get('NA_BEH', '2')); behy = []
     for i in range(0, len(zz), n):
         kus = zz[i:i + n]; tag = '%s-%s' % (d['meno'], kus[0]['meno'])
