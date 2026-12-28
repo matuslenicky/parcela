@@ -12,7 +12,7 @@ sc.view_layers[0].use_pass_z = True; cam.data.sensor_fit = 'VERTICAL'; cam.data.
 # Odložené odšumenie (predvolené): Cycles renderuje bez odšumovača, uloží šum s pomocnými vrstvami (albedo, normály) a scénu z pamäte pustí;
 # ten istý OIDN s nastaveniami scény potom odšumí uložený obrázok. Špička pamäte záberu miesta 6,3 -> 5,1 GB, medzi zábermi ~2,5 GB namiesto ~5 GB.
 ODLOZ_ = bool(Z_.get('odlozit', True))
-r.use_persistent_data = bool(Z_.get('drz', not ODLOZ_))         # držať scénu medzi zábermi len pri odšumovaní počas renderu (pri odloženom by s ním sedela v pamäti)
+r.use_persistent_data = os.environ.get('DRZ') == '1' or bool(Z_.get('drz', not ODLOZ_))         # držať scénu medzi zábermi len pri odšumovaní počas renderu (pri odloženom by s ním sedela v pamäti)
 DENOISE_ = cy.use_denoising
 if ODLOZ_ and DENOISE_: sc.view_layers[0].cycles.denoising_store_passes = True; sc.view_layers[0].use_pass_vector = True    # samostatný odšumovač Cycles vyžaduje aj vrstvu pohybu (statická scéna: nulová)
 # Orezanie mimo kamery (predvolené): vetvičky túj, lístie kríkov a trsy trávy mimo záberu a ďalej než 8 m od kamery sa do Cycles nenačítajú

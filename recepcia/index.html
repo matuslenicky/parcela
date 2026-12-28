@@ -418,6 +418,7 @@ svg { display: block; flex: none; }
 .opts { display: grid; gap: 8px; }
 .opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border: 0; border-radius: 14px; background: var(--fill); text-align: left; font-size: 1.125rem; font-weight: 700; line-height: 1.3; transition: transform .22s var(--ease), background-color .2s; }
 .opt small { display: block; font-weight: 400; font-size: var(--fs-text); line-height: 1.4; color: var(--muted); }
+.opt[disabled] { opacity: .45; cursor: default; }
 .opt:active { transform: scale(.98); transition-duration: .1s; }
 @media (hover: hover) { .opt:hover { background: var(--fill-2); } }
 
@@ -939,7 +940,7 @@ svg { display: block; flex: none; }
 /* TLAČ: papier na pult. Kalendár na šírku so všetkými miestami a s dňami na každej strane, zoznamy celé. Pásy majú obrys, takže dĺžku pobytu vidieť aj bez tlače pozadia. */
 @media print {
   html, body { background: #fff; }
-  .note, .rail, .toast, .sheet, .tools, .bar .search, .bar-x, .bar .btn, .cal-more, .more, .d-more, .d-actions, .free, .job-a .btn, .todo .btn, .pay .btn, .legend span:last-child { display: none !important; }
+  .note, .rail, .toast, .sheet, .tools, .bar .search, .bar-x, .bar .btn, .cal-more, .more, .d-more, .d-actions, .card:has(> .free), .job-a .btn, .todo .btn, .pay .btn, .legend span:last-child { display: none !important; }
   .app, .main, .view, .split { display: block !important; height: auto !important; min-height: 0 !important; }
   .main:has(> .bar[data-view="dopyty"]) { height: auto !important; }
   .view { padding: 0 !important; }
@@ -1569,7 +1570,7 @@ const overdue = r => owes(r) && r.from < TODAY;
 const openMoney = r => r.status === 'schvalene' && (overdue(r) || !!payDiff(r));   // má doplatiť alebo dostať peniaze, aj keď už odišiel
 /* potvrdenie: r.conf = čo stálo v poslednom potvrdení ('' = žiadne ešte neodišlo); keď sa pobyt odvtedy zmenil, Recepcia ponúkne poslať nové. Rezervácie bez r.conf sú staršie, tie sa nepýtajú. */
 const confSig = r => JSON.stringify([r.from, r.to, r.unit, r.adults, r.kids, !!r.pet, quote(r).total]);
-const needConf = r => r.status === 'schvalene' && !!r.email && r.to > TODAY && r.conf !== undefined && r.conf !== confSig(r);
+const needConf = r => r.status === 'schvalene' && !!r.email && r.to > TODAY && r.conf !== undefined && r.conf !== confSig(r) && (!!r.conf || r.from >= TODAY);   // kto už mal prísť a potvrdenie nedostal, tomu ho netreba pripomínať
 function confLost(x, was, had) { if (x.conf === undefined && x.status === 'schvalene' && (!had || confSig(x) !== was)) x.conf = had ? was : ''; }   // was = podoba pred zmenou, had = hosť mal e-mail už predtým
 const counts = () => ({
   wait: DB.res.filter(r => r.status === 'caka' && !r.asked).length,   // na tieto čaká odpoveď recepcie
@@ -2029,11 +2030,11 @@ function detail(r) {
     const c = clashOf(Object.assign({}, r, { unit: r.offer.unit }));
     h += '<p class="alert info">' + ic('send') + '<span><b>Hosťovi ste ponúkli miesto ' + esc(r.offer.unit) + '</b> (' + stamp(r.offer.at) + '). ' + (c ? esc(clashTxt(Object.assign({}, r, { unit: r.offer.unit }), c)) + ' Ponúknite mu iné, alebo ostane na pôvodnom mieste.' : 'Keď odpovie, že súhlasí, presuňte ho. Kým neodpovie, nič ďalšie netreba.') + '</span></p><div class="d-more">' + (c ? '' : '<button class="btn btn-sm" type="button" data-c3move="' + r.id + '">Hosť súhlasí, presunúť na ' + esc(r.offer.unit) + '</button>') + '<button class="btn btn-soft btn-sm" type="button" data-c3drop="' + r.id + '">Chce ostať na ' + esc(r.unit) + '</button></div>';
   }
-  if (needConf(r)) h += '<p class="alert info">' + ic('mail') + '<span><b>' + (r.conf ? 'Hosť má potvrdenie na pôvodné údaje.</b> Pobyt sa odvtedy zmenil, pošlite mu nové.' : 'Hosť ešte nemá potvrdenie.</b> Dostane v ňom termín, miesto, cenu a odkaz na cestu k miestu.') + '</span><button class="btn btn-sm" type="button" data-act="potvrdit" data-id="' + r.id + '">Poslať potvrdenie</button></p>';
   if (needInv(r) && !payDiff(r)) h += '<p class="alert info">' + ic('doc') + '<span><b>' + (r.reinv ? 'Opravte hosťovi faktúru.</b> Bola vystavená na inú sumu, pobyt teraz stojí ' + money(quote(r).total) + '.' : 'Vystavte hosťovi faktúru.</b> Pobyt je zaplatený (' + METHODS[r.paid.m].toLowerCase() + ', ' + money(quote(r).total) + ').') + '</span><button class="btn btn-sm" type="button" data-act="faktura" data-id="' + r.id + '">' + (r.reinv ? 'Faktúra je opravená' : 'Faktúra je vystavená') + '</button></p>';
   if (r.refund) h += '<p class="alert">' + ic('cash') + '<span><b>Hosť mal zaplatené ' + money(r.refund) + '.</b> ' + (r.storno ? 'Pobyt je zrušený' : 'Dopyt je zamietnutý') + ', peniaze mu vráťte podľa storno podmienok kempu.</span><button class="btn btn-sm" type="button" data-act="vratene" data-id="' + r.id + '">Peniaze vrátené</button></p>';
-  const diff = payDiff(r);
+  const diff = r.status === 'zamietnute' ? 0 : payDiff(r);   // zrušený hosť už nič nedopláca, vracia sa mu to, čo zaplatil
   if (diff) h += '<p class="alert info">' + ic('cash') + '<span><b>' + (diff > 0 ? 'Hosť má doplatiť ' + money(diff) : 'Hosťovi treba vrátiť ' + money(-diff)) + '.</b> ' + (r.paid.part ? 'Pobyt stojí ' : 'Po úprave stojí pobyt ') + money(q.total) + ', zaplatené bolo ' + money(r.paid.sum) + '.</span><button class="btn btn-sm" type="button" data-act="vyrovnat" data-id="' + r.id + '">' + (diff > 0 ? 'Doplatené' : 'Vrátené') + '</button></p>';
+  if (needConf(r)) h += '<p class="alert info">' + ic('mail') + '<span><b>' + (r.conf ? 'Hosť má potvrdenie na pôvodné údaje.</b> Pobyt sa odvtedy zmenil, pošlite mu nové.' : 'Hosť ešte nemá potvrdenie.</b> Dostane v ňom termín, miesto, cenu a odkaz na cestu k miestu.') + '</span><button class="btn btn-sm" type="button" data-act="potvrdit" data-id="' + r.id + '">Poslať potvrdenie</button></p>';
   h += '<dl class="facts"><div><dt>Termín</dt><dd>' + fmtRange(r.from, r.to, true) + '<small>' + nightsTxt(nightsOf(r)) + ', príchod ' + DOW[dow(r.from)] + (ARRIVE[r.arrive] ? ' ' + ARRIVE[r.arrive] : '') + '</small></dd></div>' +
     '<div><dt>Miesto</dt><dd><span class="d-unit">' + esc(unitTxt(r.unit)) + (!T.zone && r.status !== 'zamietnute' ? '<button class="link" type="button" data-c3="' + r.id + '">Pozrieť v 3D</button>' : '') + '</span><small>' + (T.lodge ? T.size : esc(T.name) + ' · ' + T.size) + '</small></dd></div>' +
     '<div><dt>Posádka</dt><dd>' + crewTxt(r) + (r.vehicle ? '<small>' + esc(r.vehicle) + '</small>' : '') + '</dd></div>' +
@@ -2523,8 +2524,11 @@ document.addEventListener('pointerdown', e => { unpress(); if (e.pointerType !==
 ['pointerup', 'pointercancel', 'dragend', 'blur'].forEach(n => window.addEventListener(n, unpress, true));
 function badges() { const n = counts().wait; $$('[data-badge]').forEach(b => { b.dataset.n = n; b.textContent = n; b.setAttribute('aria-label', ', na odpoveď čaká ' + n); }); }
 /* tlač: kalendár je na šírku, ostatné na výšku; pri tlači rezervácií sa vypíše celý zoznam, nie len prvých 40 */
-const pgS = document.head.appendChild(document.createElement('style')); let printing = false;
-function forPrint(on) { if (on === printing) return; printing = on; if (ui.view === 'dopyty' && (on ? !ui.more : ui.printMore)) { ui.more = ui.printMore = on; render(); } }
+const pgS = document.head.appendChild(document.createElement('style')); let printing = false, printPh = false;   // printPh: tlačí sa z telefónu; papier je široký ako počítač, ale zoznam pri tom nesmie sám otvoriť prvého hosťa
+function forPrint(on) {
+  if (on === printing) return; printPh = window.innerWidth <= 760; printing = on;
+  if (ui.view === 'dopyty' && (on ? !ui.more : ui.printMore)) { const k = ui.keepSel; ui.more = ui.printMore = on; if (printPh) ui.keepSel = true; render(); ui.keepSel = k; }
+}
 window.addEventListener('beforeprint', () => forPrint(true)); window.addEventListener('afterprint', () => forPrint(false)); window.matchMedia('print').addEventListener('change', e => forPrint(e.matches));
 function render(moved) {
   if (press) { late = { moved: moved || !!(late && late.moved) }; return; }
@@ -2696,11 +2700,20 @@ sheet.addEventListener('click', e => { const x = e.target.closest('[data-close]'
 })();
 /* dôvod, prečo sa nedá uložiť, musí byť celý vidieť medzi hlavičkou a spodnou lištou okna, aj keď sa na telefóne vysunie klávesnica */
 let errEl = null;
+function sheetGap() {   // odkiaľ pokiaľ je v okne naozaj vidieť
+  const f = $('.sh-foot', sheetIn), hd = $('.sh-head', sheetIn), b = sheetIn.getBoundingClientRect(), vv = window.visualViewport;
+  return [(hd && getComputedStyle(hd).position === 'sticky' ? hd.getBoundingClientRect().bottom : b.top) + 8, Math.min(f ? f.getBoundingClientRect().top : b.bottom, vv ? vv.offsetTop + vv.height : b.bottom) - 10];
+}
 function showErr(el) {
-  errEl = el; if (!el || !el.getClientRects().length) return;
-  const f = $('.sh-foot', sheetIn), hd = $('.sh-head', sheetIn), b = sheetIn.getBoundingClientRect(), r = el.getBoundingClientRect(), vv = window.visualViewport;
-  const top = (hd && getComputedStyle(hd).position === 'sticky' ? hd.getBoundingClientRect().bottom : b.top) + 8, low = Math.min(f ? f.getBoundingClientRect().top : b.bottom, vv ? vv.offsetTop + vv.height : b.bottom) - 10;
-  if (r.bottom > low) sheetIn.scrollTop += Math.min(r.bottom - low, r.top - top); else if (r.top < top) sheetIn.scrollTop -= top - r.top;
+  errEl = el; if (!el || !el.getClientRects().length) return; el.read = el.textContent;
+  const g = sheetGap(), r = el.getBoundingClientRect();
+  if (r.bottom > g[1]) sheetIn.scrollTop += Math.min(r.bottom - g[1], r.top - g[0]); else if (r.top < g[0]) sheetIn.scrollTop -= g[0] - r.top;
+}
+/* odkaz o zmene z druhej karty pribudol, kým bol formulár posunutý inde: prvé ťuknutie na uloženie ho najprv ukáže, nič sa ešte nezapíše */
+function unread(el) {
+  if (!el || el.hidden || el.read === el.textContent) return false;
+  const g = sheetGap(), r = el.getBoundingClientRect(); el.read = el.textContent;
+  if (r.top >= g[0] - 8 && r.bottom <= g[1] + 10) return false; showErr(el); return true;
 }
 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (sheet.open && errEl && sheetIn.contains(errEl)) showErr(errEl); });
 sheetIn.addEventListener('input', () => { errEl = null; });
@@ -2750,7 +2763,7 @@ function compose(r, kind, from, unit, adv) {   // unit a adv: ponuka z posudku m
     unit: offer ? unit || cmpPick(r, alts) : null };
   cmp.sig = resSig(r);
   const title = { schvalenie: 'Schváliť a odpovedať', ina: 'Ponúknuť iné miesto', zamietnutie: 'Zamietnuť dopyt', poznamka: 'Správa hosťovi', lepsie: 'Ponúknuť iné miesto', storno: 'Zrušiť rezerváciu', potvrdenie: 'Poslať potvrdenie', neprisiel: 'Hosť neprišiel' }[kind];
-  const send = sms ? { schvalenie: 'Schváliť', ina: 'Uložiť ponuku', zamietnutie: 'Zamietnuť', poznamka: 'Uložiť správu', lepsie: 'Uložiť ponuku', storno: 'Zrušiť rezerváciu', potvrdenie: 'Uložiť potvrdenie', neprisiel: 'Uvoľniť miesto' }[kind] : { potvrdenie: 'Odoslať potvrdenie', neprisiel: 'Odoslať a uvoľniť miesto', storno: 'Odoslať a zrušiť', schvalenie: 'Odoslať a schváliť', ina: 'Odoslať ponuku', zamietnutie: 'Odoslať a zamietnuť', poznamka: 'Odoslať správu', lepsie: 'Odoslať ponuku' }[kind];
+  const send = sms ? { schvalenie: 'Schváliť', ina: 'Uložiť ponuku', zamietnutie: 'Zamietnuť', poznamka: 'Uložiť správu', lepsie: 'Uložiť ponuku', storno: 'Zrušiť rezerváciu', potvrdenie: 'Uložiť potvrdenie', neprisiel: 'Uvoľniť miesto' }[kind] : { potvrdenie: 'Odoslať potvrdenie', neprisiel: 'Odoslať a uvoľniť', storno: 'Odoslať a zrušiť', schvalenie: 'Odoslať a schváliť', ina: 'Odoslať ponuku', zamietnutie: 'Odoslať a zamietnuť', poznamka: 'Odoslať správu', lepsie: 'Odoslať ponuku' }[kind];
   let h = '<form id="cmpForm" novalidate style="display:contents">' + head(title) + '<div class="sh-body">' + (d ? draftBar('Pokračujete v rozpísanej odpovedi.', moved && 'Rezervácia sa medzitým zmenila (' + moved + '). Skontrolujte, či text sedí.') : '');
   h += '<div class="sh-to"><div><b>' + esc(r.name) + '</b><br><span>' + (r.email ? mailHtml(r.email) : esc(r.phone || 'bez kontaktu')) + '</span></div>' + seg('cmplang', LANG_ORDER.map(y => [y, y.toUpperCase()]), cmp.lang, 'Jazyk odpovede') + '</div>';
   if (sms) h += '<p class="alert info">' + ic('phone') + '<span><b>Hosť nenechal e-mail.</b> Text si skopírujte do SMS alebo mu zavolajte, k rezervácii sa uloží rovnako.</span></p>';
@@ -2881,7 +2894,7 @@ sheetIn.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id 
 sheetIn.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'cmpForm' && cmp) {
-    sync(); if (!cmpSync()) { showErr($('#cGone')); return; }
+    sync(); if (!cmpSync()) { showErr($('#cGone')); return; } if (unread($('#cGone'))) return;
     const c = cmp, r = byId(c.id), l = cmpL(), subject = $('#cSub').value.trim(), body = $('#cBody').value.trim(), sms = !r.email;
     if (c.kind === 'poznamka' && !c.put.note && !c.dirty) { fieldErr('cNote', 'Napíšte správu pre hosťa.'); return; }
     if (!body) { fieldErr('cBody', 'Text je prázdny. Napíšte ho, alebo ho obnovte zo šablóny.'); return; }
@@ -2938,7 +2951,7 @@ function paySync() {
 sheetIn.addEventListener('input', e => { if (pay && e.target.id === 'pSum') { fieldErr('pSum', ''); payHint(); } });
 sheetIn.addEventListener('click', e => {
   const b = e.target.closest('[data-method]'); if (!b || !pay) return;   // dvojité ťuknutie zapíše platbu raz
-  sync(); if (!paySync()) { showErr($('#pSay')); return; }
+  sync(); if (!paySync()) { showErr($('#pSay')); return; } if (unread($('#pSay'))) return;
   const r = byId(pay.id), m = b.dataset.method, total = quote(r).total, sum = amount($('#pSum').value), rest = Math.round((total - sum) * 100) / 100;
   if (!(sum > 0)) { fieldErr('pSum', 'Napíšte sumu, napríklad 50.'); return; }
   if (sum > Math.max(total, pay.seen)) { fieldErr('pSum', 'Pobyt stojí ' + money(total) + ', viac sa zapísať nedá.'); return; }
@@ -3083,7 +3096,7 @@ sheetIn.addEventListener('click', e => {
 function paySeg(p) { $$('[data-seg="newpay"] button', sheetIn).forEach(b => b.setAttribute('aria-pressed', String(b === p))); const th = $('.seg-thumb', p.parentNode); if (th) { th.style.transition = RM() ? 'none' : 'transform .3s var(--ease), width .3s var(--ease)'; th.style.transform = 'translateX(' + p.offsetLeft + 'px)'; th.style.width = p.offsetWidth + 'px'; } }
 function saveNew(f) {
   if (!nw) return;
-  sync(); if (!formMerge()) { showErr($('#nGone')); return; }
+  sync(); if (!formMerge()) { showErr($('#nGone')); return; } if (unread($('#nGone'))) return;
   newRefresh();   // miesto mohol medzitým obsadiť alebo zatvoriť kolega: výber sa overí tesne pred zápisom
   const el = f.elements, me = nw.id ? byId(nw.id) : null, name = el.name.value.trim(), from = el.from.value, to = el.to.value, okD = from && to && to > from, unit = el.unit.value;
   const box = el.mail || el.reach, two = me ? { mail: el.mail.value.trim(), tel: el.tel.value.trim() } : splitReach(el.reach.value), mail = two.mail, tel = two.tel, badMail = (!!mail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) || tel.indexOf('@') > -1;
@@ -3308,7 +3321,7 @@ function resetDemo() {
   });
 }
 $('#reset').addEventListener('click', resetDemo);
-PHONE.addEventListener('change', () => render());
+PHONE.addEventListener('change', () => { if (!printing && !window.matchMedia('print').matches) render(); });
 
 load();
 try { if (localStorage.getItem(KEY)) occT = setTimeout(writeOcc, 600); else save(); } catch (e) { /* prehliadač s vypnutým úložiskom: ukážka beží, len sa nič neuloží */ }
