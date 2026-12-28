@@ -1,6 +1,6 @@
 // Správa webu kempu: prechádzanie medzi obrazovkami. Každá obrazovka je funkcia (miesto, časti adresy za názvom) a kreslí sa do <main>.
 import { KLUC } from '../obsah.js';
-import { $, $$, nacitajObsah, obrazovka, vloz, vratUkazku, zavriTu } from './zaklad.js';
+import { $, $$, R, nacitajObsah, obrazovka, vloz, vratUkazku, zavriTu } from './zaklad.js';
 import { uvod } from './uvod.js';
 import { zoznam, novaNovinka, upravNovinku, hotovo } from './novinky.js';
 import { oznam, fotky, hodiny, cennik, vikendy } from './casti.js';
@@ -28,7 +28,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-vrat]'))
 /* klávesnica na iPhone zakryje spodok stránky, tlačidlá dole sa posunú nad ňu */
 const vv = window.visualViewport, klav = () => { const k = innerHeight - vv.height - vv.offsetTop; document.documentElement.style.setProperty('--kb', (vv.scale < 1.02 && k > 120 ? Math.round(k) : 0) + 'px'); }; vv?.addEventListener('resize', klav); vv?.addEventListener('scroll', klav);
 /* to isté otvorené v druhom okne: úvod a zoznam sa obnovia samy */
-addEventListener('storage', async (e) => { if (e.key !== KLUC && e.key !== null) return; await nacitajObsah(); if (['', 'novinky'].includes(teraz?.kam)) obrazovka.prekresli(); });
+addEventListener('storage', async (e) => { if (e.key !== KLUC && e.key !== null) return; await nacitajObsah(); if (['', 'novinky'].includes(teraz?.kam) || (['oznam', 'hodiny', 'cennik'].includes(teraz?.kam) && !R[teraz.kam] && !document.querySelector('dialog[open]'))) obrazovka.prekresli(); });
 
 async function start() {
   try { await nacitajObsah(); } catch { vloz(main, '<div class="vw"><p class="cakam">Obsah webu sa nepodarilo načítať. Skontrolujte internet a skúste to znova.</p><p class="cakam"><button type="button" class="tl tl-p" onclick="location.reload()">Skúsiť znova</button></p></div>'); return; }

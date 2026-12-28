@@ -6,9 +6,9 @@ const KLUD = matchMedia('(prefers-reduced-motion: reduce)');
 /* ---- hlavička, menu, jazyk ---- */
 const pos = () => H.classList.toggle('dole', scrollY > 40); addEventListener('scroll', pos, { passive: true }); pos();
 /* Späť v telefóne zavrie, čo je otvorené nad stránkou (fotka, výlet, menu), a neodíde preč: kým je to otvorené, má v histórii vlastný krok */
-let zavriNad = null, potom = null; if (history.state?.nad) history.replaceState(null, ''); const po = () => { const f = potom; potom = null; f?.(); };
+let zavriNad = null, potom = null; if (history.state?.nad) { const y = history.state.y; history.replaceState(null, ''); history.scrollRestoration = 'auto'; if (y) addEventListener('load', () => setTimeout(() => scrollTo({ top: y, behavior: 'instant' }))); }   /* obnovená stránka s otvorenou kartou: karta sa zavrie, hosť ostane na svojom mieste */ const po = () => { const f = potom; potom = null; f?.(); };
 const nad = {
-  otvorene(zavri) { if (!zavriNad) { history.scrollRestoration = 'manual'; history.pushState({ nad: 1 }, ''); } zavriNad = zavri; },
+  otvorene(zavri) { if (!zavriNad) { history.scrollRestoration = 'manual'; history.pushState({ nad: 1, y: Math.round(scrollY) }, ''); } zavriNad = zavri; },
   zavrete(dalej) { const bolo = zavriNad && history.state?.nad; zavriNad = null; potom = dalej || null; if (!bolo) { po(); return; } history.back(); if (dalej) setTimeout(po, 500); },
 };
 addEventListener('popstate', () => {

@@ -20,7 +20,7 @@ for d in [PODLA[m] for m in sys.argv[1:]] or D:                 # poradie podľa
     # prehľad: každý záber vo vlastnom Blenderi (pamäť po prvom zábere ostáva obsadená a diely v jednom behu zastavila poistka)
     # miesta: po 2 záberoch na jeden Blender (17. 12.: odložené odšumenie a orezanie mimo kamery, špička ~5,3 GB, no po každom zábere
     # ostane v procese o ~0,5 GB viac; pri 4 záberoch by posledný narazil na poistku). NA_BEH mení počet.
-    zz = [z for z in L['zabery'] if z['meno'] in zost]; n = 1 if prehlad else int(os.environ.get('NA_BEH', '2')); behy = []
+    zz = [z for z in L['zabery'] if z['meno'] in zost]; n = int(os.environ.get('NA_PREHLAD', '1')) if prehlad else int(os.environ.get('NA_BEH', '2')); behy = []
     for i in range(0, len(zz), n):
         kus = zz[i:i + n]; tag = '%s-%s' % (d['meno'], kus[0]['meno'])
         jl = os.path.join(PO, tag + '.json'); os.makedirs(out, exist_ok=True); json.dump({**L, 'zabery': kus}, open(jl, 'w', encoding='utf-8'), indent=1)

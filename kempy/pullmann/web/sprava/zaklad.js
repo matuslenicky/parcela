@@ -50,7 +50,7 @@ export const R = (() => { try { return { novinky: {}, ...JSON.parse(localStorage
 let casR = 0;
 export function odloz(hned) { clearTimeout(casR); const f = () => { try { localStorage.setItem(KR, JSON.stringify(R)); } catch { /* plné úložisko: rozpísané ostane aspoň v pamäti */ } }; if (hned) f(); else casR = setTimeout(f, 200); }
 addEventListener('pagehide', () => odloz(true)); D.addEventListener('visibilitychange', () => { if (D.hidden) odloz(true); });
-const maRozpisane = () => Object.keys(R).some((k) => (k === 'novinky' ? Object.keys(R.novinky).length : k !== 'minule' && R[k]));
+const maRozpisane = () => Object.keys(R).some((k) => (k === 'novinky' ? Object.keys(R.novinky).length : k !== 'minule' && k !== 'zaklady' && R[k]));
 
 /* ---- obsah webu tak, ako je uložený ---- */
 export const S = {};
@@ -68,6 +68,17 @@ export async function nacitajObsah() {
 }
 /** zmenší a uloží fotku, vráti jej kľúč */
 export async function novaFotka(subor) { const k = await najviac(30000, O.pridajFotku(subor)); await pripravFotky([k]); return k; }
+/** čo je na webe práve teraz, aj keď to pred chvíľou uložilo druhé okno */
+export const naWebe = async (cast) => { try { return (await O.nacitaj(WEB, { surovy: true }))[cast]; } catch { return S[cast]; } };
+/** spojí dve úpravy toho istého obsahu: z = východisko, m = moje, o = druhé okno; čo som nezmenil ja, ostane podľa druhého okna */
+export function zluc(z, m, o) {
+  if (rovnake(m, z) || rovnake(m, o)) return o; if (rovnake(o, z)) return m;
+  const zoz = [z, m, o].every(Array.isArray), sId = (A) => A.every((q) => q && q.id);
+  if (zoz && [z, m, o].every(sId)) { const v = (A, id) => A.find((q) => q.id === id); return [...m.filter((q) => v(o, q.id) || !v(z, q.id) || !rovnake(q, v(z, q.id))).map((q) => (v(z, q.id) && v(o, q.id) ? zluc(v(z, q.id), q, v(o, q.id)) : q)), ...o.filter((q) => !v(m, q.id) && !v(z, q.id))]; }
+  if (zoz) return z.length === m.length && m.length === o.length ? m.map((q, i) => zluc(z[i], q, o[i])) : m;
+  if ([z, m, o].every((q) => q && typeof q === 'object' && !Array.isArray(q))) return Object.fromEntries([...new Set([...Object.keys(m), ...Object.keys(o)])].map((k) => [k, zluc(z[k], m[k], o[k])]).filter(([, v]) => v !== undefined));
+  return m;
+}
 /** uloží časť obsahu na web; veta sa ukáže dole aj s tlačidlom Vrátiť späť */
 export async function zapis(cast, hodnota, veta, { spat = true } = {}) {
   const pred = S[cast];

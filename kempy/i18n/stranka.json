@@ -123,6 +123,9 @@
   "Žiadosť odoslaná": ["Request sent", "Anfrage gesendet", "Prośba wysłana", "Žádost odeslána"],
   "Plná§ubytovňa": ["Full", "Voll", "Pełny", "Plná"],
   "Obsadená§chatka": ["Booked", "Belegt", "Zajęty", "Obsazená"],
+  "Malá pre vás§chatka": ["Too small for you", "Zu klein für Sie", "Za mały dla ciebie", "Malá pro vás"],
+  "Deň príchodu už prešiel": ["Your arrival day has passed", "Der Anreisetag ist schon vorbei", "Dzień przyjazdu już minął", "Den příjezdu už uplynul"],
+  "Vyberte nový termín. Čo ste už vyplnili, ostalo.": ["Please choose new dates. What you have already filled in is still here.", "Bitte wählen Sie einen neuen Zeitraum. Ihre Angaben sind noch da.", "Wybierz nowy termin. To, co już wpisano, zostało.", "Vyberte nový termín. Co jste už vyplnili, zůstalo."],
   "Voľná§chatka": ["Available", "Frei", "Wolny", "Volná"],
 
   "Plocha je v tomto termíne takmer plná a vopred nevieme s istotou povedať, či sa na ňu zmestíte. Recepcia vám odpíše podľa toho, koľko miesta na ploche naozaj je.": ["This area is almost full for your dates and we can’t say for sure in advance whether you’ll fit. Reception will reply depending on how much space is really left.", "Diese Fläche ist zu Ihrem Termin fast voll und wir können vorab nicht sicher sagen, ob Sie noch Platz finden. Die Rezeption antwortet Ihnen, je nachdem, wie viel Platz tatsächlich frei ist.", "W tym terminie pole jest prawie pełne i nie możemy z góry powiedzieć, czy się zmieścisz. Recepcja odpowie, gdy sprawdzi, ile miejsca naprawdę zostało.", "Plocha je v tomto termínu téměř plná a předem nedokážeme s jistotou říct, zda se na ni vejdete. Recepce vám odpoví podle toho, kolik místa na ploše opravdu je."],

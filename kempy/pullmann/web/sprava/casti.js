@@ -1,6 +1,6 @@
 // Oznam navrchu webu, fotky v galérii, hodiny, cenník a víkendy s programom.
 import { cennik as tabulky, hodiny as zoznamHodin, program as zoznamVikendov } from '../bloky.js';
-import { $, $$, S, R, WEB, TEL, DOTYK, KLUD, h, zn, vloz, src, kopia, rovnake, zapis, odloz, hlas, povedz, okno, nahlad, novaFotka, preskup, tahanie, pustanie, obrazovka, pocet, rozober, zloz } from './zaklad.js';
+import { $, $$, S, R, WEB, TEL, DOTYK, KLUD, h, zn, vloz, src, kopia, rovnake, zapis, naWebe, zluc, odloz, hlas, povedz, okno, nahlad, novaFotka, preskup, tahanie, pustanie, obrazovka, pocet, rozober, zloz } from './zaklad.js';
 
 const hlavicka = (nadpis, vpravo = '') => `<header class="vh"><a class="kr spat" href="#/" aria-label="Späť na úvod">${zn('vlavo')}</a><h1 tabindex="-1">${nadpis}</h1>${vpravo}</header>`;
 const ulozit = '<div class="akcie"><button type="button" class="tl" data-zahod>Zahodiť</button><button type="button" class="tl tl-p" data-uloz>Uložiť</button></div>';
@@ -8,10 +8,11 @@ const hosta = (co) => `<section class="ed-n" aria-labelledby="k-n"><h2 id="k-n">
 const dva = (n) => String(n).padStart(2, '0'), vyrastie = (t) => { if (CSS.supports('field-sizing', 'content')) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; };
 /** rozpísaná časť: kým sa neuloží, drží sa bokom a tlačidlá Zahodiť a Uložiť sú na očiach */
 function rozpis(el, cast) {
-  const N = R[cast] || kopia(S[cast]);
+  /* základ = ako vyzeral web, keď sa začalo písať; podľa neho sa pri uložení spozná, čo medzitým uložilo druhé okno */
+  const N = R[cast] || kopia(S[cast]); let zaklad = (R[cast] && R.zaklady?.[cast]) || kopia(S[cast]);
   const stav = () => { const zm = !rovnake(N, S[cast]); el.classList.toggle('bez-zmeny', !zm); $('[data-uloz]', el).disabled = !zm; };
-  const zmena = () => { if (rovnake(N, S[cast])) delete R[cast]; else R[cast] = N; odloz(); stav(); };
-  const uloz = async (veta) => { const ok = await zapis(cast, kopia(N), veta); if (ok) { delete R[cast]; odloz(true); stav(); } return ok; };
+  const zmena = () => { if (rovnake(N, S[cast])) { delete R[cast]; delete R.zaklady?.[cast]; } else { R[cast] = N; (R.zaklady ||= {})[cast] = zaklad; } odloz(); stav(); };
+  const uloz = async (veta) => { const web = await naWebe(cast), ine = !rovnake(web, zaklad); S[cast] = web; const ok = await zapis(cast, ine ? zluc(zaklad, kopia(N), web) : kopia(N), veta); if (ok) { delete R[cast]; delete R.zaklady?.[cast]; odloz(true); if (ine) obrazovka.prekresli('h1'); else { zaklad = kopia(S[cast]); stav(); } } return ok; };
   el.addEventListener('click', (e) => { if (!e.target.closest('[data-zahod]')) return; const zal = kopia(N); delete R[cast]; odloz(true); obrazovka.prekresli('h1'); hlas('Zmeny sú zahodené.', { spat: () => { R[cast] = zal; odloz(true); obrazovka.prekresli(); } }); }); stav();
   return { N, zmena, uloz };
 }
@@ -127,6 +128,7 @@ const prvaSuma = (s) => { const m = String(s || '').match(/\d+(?:,\d+)?/); retur
 /** čo sa na cene nezdá: { text, navrh } alebo null, keď je v poriadku; zdarma a podobné slová sú v poriadku */
 export function pozriCenu(v, predtym) {
   const s = String(v ?? '').trim().replace(/\s+/g, ' '); if (!s) return { text: 'Chýba cena.' }; if (PERCENTA.test(s) || SLOVA.test(s) || s === String(predtym ?? '').trim()) return null; if (!/\d/.test(s)) return { text: 'Toto nevyzerá ako cena. Napíšte sumu, napríklad 13,50 €, alebo slovo zdarma.' };
+  if (/^(?:od )?0+(?:[.,]0+)?\s*(?:€|eur[oa]?)?(?:\s*\/.*)?$/i.test(s)) return { text: 'Cena je nula. Ak je to naozaj bez platenia, napíšte slovo zdarma.', navrh: 'zdarma' };
   if (!DOBRA.test(s)) { const n = s.replace(/([\d.,])o/gi, (_, q) => q + '0').replace(/\s*(?:€|\beur[oa]?\b)/gi, ' €').replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d,\d)(?!\d)/g, (q) => q + '0').replace(/\s*[-–]\s*/g, ' – ').replace(/\s*\/\s*/g, ' / ').replace(/\s+/g, ' ').trim(); const navrh = [naSumu(n) || '', n, n + ' €'].find((o) => DOBRA.test(o)) || ''; return { text: 'Cena nevyzerá ako suma.' + (navrh ? '' : ' Napíšte ju napríklad takto: 13,50 €.'), navrh }; }
   const a = prvaSuma(s), b = prvaSuma(predtym); return a && b && (a > b * 3 || a < b / 3) ? { text: `Doteraz tu bolo ${predtym}. Je nová cena správna?` } : null;
 }
