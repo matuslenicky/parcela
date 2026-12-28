@@ -306,7 +306,7 @@ svg { display: block; flex: none; }
 }
 
 /* KALENDÁR: riadky miest, stĺpce dní; pobyt ide od popoludnia príchodu po dopoludnie odchodu */
-.cal { --dw: 56px; --lw: 92px; --rh: 46px; min-height: 300px; max-height: calc(100dvh - var(--note-h) - var(--bar-h) - 168px - var(--tabs-h)); overflow: auto; overscroll-behavior: contain; border-radius: 20px; background: var(--card); box-shadow: var(--sh-1); }
+.cal { --dw: 56px; --lw: 92px; --rh: 46px; min-height: 300px; max-height: calc(100dvh - var(--note-h) - var(--bar-h) - 168px - var(--tabs-h)); overflow: auto; overscroll-behavior: contain; scroll-padding: 64px 0 0 calc(var(--lw) + 8px); border-radius: 20px; background: var(--card); box-shadow: var(--sh-1); }
 .cal-grid { position: relative; min-width: calc(var(--lw) + var(--n) * var(--dw)); }
 .cal-top { display: contents; }   /* obal hlavičky je len pre tlač, tam sa hlavička opakuje na každej strane */
 .cal-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: var(--lw) repeat(var(--n), minmax(var(--dw), 1fr)); background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--hair); }
@@ -388,7 +388,7 @@ svg { display: block; flex: none; }
 /* PANEL (odpoveď, nová rezervácia, prijatie platby): na počítači príde sprava, na telefóne zdola a dá sa ťahať */
 .sheet { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(580px, 100vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: var(--card); color: var(--ink); box-shadow: var(--sh-3); border-radius: 26px 0 0 26px; overflow: hidden; --p: 0; }
 .sheet::backdrop { background: rgba(0, 0, 0, calc(var(--p, 1) * .36)); }
-.sheet-in { height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.sheet-in { height: 100%; scroll-padding: 76px 0 92px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
 .grip { display: none; }
 .sh-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 18px 16px 12px 24px; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .sh-head h2 { flex: 1; font-size: var(--fs-win); letter-spacing: -.026em; }
@@ -856,6 +856,26 @@ svg { display: block; flex: none; }
 @media (max-width: 359px) { :root { --fs-title: 1.375rem; --fs-head: 1.25rem; --fs-group: 1.125rem; --fs-name: 1.0625rem; } .bar { gap: 8px; } .bar-x .seg button { padding: 0 8px; } }   /* 320 px: o stupeň menšie nadpisy a mená, aby sa neorezali */
 @media (max-width: 359px) { .cal-nav:has(.k3-date) { flex-wrap: wrap; } }   /* 320 px: šípky s dátumom a „Dnes“ (333 px) sa do riadka nezmestia, „Dnes“ ide pod ne */
 @media (prefers-reduced-motion: reduce) { .k3-crew:active { transform: none !important; opacity: .72; } }
+/* veľmi malé okno (stránka zväčšená na 400 %): lišty sa posúvajú s obsahom, inak by na žiadosti neostalo miesto */
+@media (max-height: 360px) and (max-width: 539px) {
+  :root { --note-h: 0px !important; --bar-h: 0px; --tabs-h: 0px; }
+  .note, .bar, .rail, .d-head, .d-actions, .sh-head, .sh-foot, .cal-nav { position: static !important; }
+  .rail { box-shadow: none; padding: 4px 6px; } .nav-thumb { display: none; } .nav button[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .bar { flex-wrap: wrap; } .bar-title h1 { white-space: normal; } .sheet-in { scroll-padding: 8px 0; } .sh-foot { flex-wrap: wrap; }
+  .pane-detail { overflow-y: auto; } .cal { max-height: none; } .toast { bottom: 8px; }
+}
+/* Windows „Kontrastné motívy“: systém zahodí výplne aj tiene, z ktorých je tu stav prepínačov, vybraná voľba aj pás pobytu; kreslí ich okraj a farba zvýraznenia */
+@media (forced-colors: active) {
+  .btn, .seg, .opt, .card, .pane-detail, .chip, .stepper button, .search input, .field input, .field select, .field textarea, .sheet, .toast, .cal, .cal-bar { border: 1px solid; }
+  .seg-thumb, .nav-thumb { display: none; }
+  .seg button[aria-pressed="true"], .nav button[aria-current="page"], .opt[aria-pressed="true"], .row[aria-current="true"], .cal-day.today b { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: CanvasText; }
+  .seg button[aria-pressed="true"] *, .nav button[aria-current="page"] *, .row[aria-current="true"] * { color: HighlightText; }
+  .opt:has(input:checked) { border: 3px solid Highlight; }
+  .cal-bar.wait, .legend .l-wait { border: 2px dashed; } .cal-bar.paid, .legend .l-paid { border: 3px solid; } .cal-bar.shut, .legend .l-shut { border: 2px dotted; } .legend i { border: 1px solid; }
+  .sw input { border: 2px solid ButtonText; background: Canvas; } .sw input::after { top: 0; left: 0; background: ButtonText; box-shadow: none; }
+  .sw input:checked { forced-color-adjust: none; border-color: Highlight; background: Highlight; } .sw input:checked::after { background: HighlightText; }
+  .search input:focus { outline: 3px solid Highlight; }
+}
 /* TELEFÓN NALEŽATO: nízke okno (320 – 480 bodov na výšku). Ponuka stojí vľavo, aby výška ostala obsahu, pás ukážky odíde s obsahom, horná lišta je nižšia a hlavičky detailu
    a okien sa posúvajú s textom. Výrez a zaoblené rohy telefónu: ponuka, obsah, detail aj okná sa odsadia o env(safe-area-inset-*) (meta viewport má viewport-fit=cover). */
 @media (max-height: 480px) and (min-width: 540px) {
@@ -1009,6 +1029,7 @@ svg { display: block; flex: none; }
   <div class="sheet-in" id="sheetIn"></div>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<p class="sr" id="qSay" role="status"></p>
 
 <script src="spring.js"></script>
 <script>
@@ -2616,9 +2637,13 @@ function toastLift() {
   toastEl.style.setProperty('--lift', lift + 'px');
 }
 window.addEventListener('scroll', toastLift, { passive: true }); window.addEventListener('resize', toastLift);
-function hideToast() { toastEl.classList.remove('on'); tS.to(1); undoFn = toastGo = null; if (toastNext) { const n = toastNext; toastNext = ''; setTimeout(() => { if (!undoFn) toast(n); }, 350); } }
-toastEl.addEventListener('click', e => { if (e.target.id === 'undo' && undoFn) { const f = undoFn; hideToast(); f(); } else if (e.target.id === 'toastGo' && toastGo) { const g = toastGo[1]; hideToast(); g(); } });
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undoFn && undoZ && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); const f = undoFn; hideToast(); f(); } });
+function hideToast() { if (toastEl.contains(document.activeElement) && document.activeElement.matches(':focus-visible') && !hideToast.now) { clearTimeout(toastT); toastT = setTimeout(hideToast, 2000); return; }   /* kým na „Späť“ stojí klávesnica, oznam nezmizne */ toastEl.classList.remove('on'); tS.to(1); undoFn = toastGo = null; if (toastNext) { const n = toastNext; toastNext = ''; setTimeout(() => { if (!undoFn) toast(n); }, 350); } }
+const dropToast = () => { hideToast.now = true; hideToast(); hideToast.now = false; };
+toastEl.addEventListener('click', e => {
+  if (e.target.id === 'undo' && undoFn) { const f = undoFn, kb = !e.detail; dropToast(); f(); const n = kb && !$('#sheet').open && ((ui.view === 'dopyty' && $('#dTitle')) || $('.job-m, #jobsH, #title', document)); if (n) { if (!n.matches('button, a, [tabindex]')) n.tabIndex = -1; n.focus({ preventScroll: true }); } }   // klávesnica pokračuje pri vrátenom hosťovi, nie od začiatku stránky
+  else if (e.target.id === 'toastGo' && toastGo) { const g = toastGo[1]; dropToast(); g(); }
+});
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undoFn && undoZ && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); const f = undoFn; dropToast(); f(); } });
 /* zmena s možnosťou vrátiť. Zapisuje sa do čerstvého stavu z úložiska; „Späť“ vráti len to, čo urobil tento krok, a nič, čo medzitým prišlo z webu alebo z druhej karty.
    go(x) = čo ponúknuť v ozname ako ďalší krok. */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -2949,14 +2974,15 @@ function takePay(r, from) {
   let h = head('Prijať platbu') + '<div class="sh-body"><div class="sh-to"><div><b>' + esc(r.name) + '</b><br><span class="at">' + fmtRange(r.from, r.to) + ' · ' + esc(unitTxt(r.unit)) + '</span></div><b class="num sum">' + money(due) + '</b></div><p class="alert" id="pSay" role="alert" hidden></p>' + (inv ? '<p class="alert info" style="margin:0">' + ic('doc') + '<span>Hosť potrebuje faktúru, preto platí v hotovosti. Pri karte sa číslo faktúry nedá uviesť.</span></p>' : '') +
     '<div class="field"><label for="pSum">Koľko hosť platí (€)</label><input id="pSum" inputmode="decimal" autocomplete="off" value="' + plain(due) + '"><span class="err" id="pSumE" role="alert" hidden></span><span class="hint" id="pSumH"></span></div><p class="lab">Ako hosť zaplatil?</p><div class="opts">';
   (inv ? ['hotovost'] : ['hotovost', 'karta', 'prevod']).forEach((m, i) => { h += '<button class="opt" type="button" data-method="' + m + '" data-id="' + r.id + '"' + (i ? '' : ' data-focus') + '>' + ic(m === 'prevod' ? 'doc' : 'cash') + '<span>' + METHODS[m] + '<small>' + (m === 'hotovost' ? 'na recepcii' : m === 'karta' ? 'terminál na recepcii' : 'pripísané na účet kempu') + '</small></span></button>'; });
-  openSheet(h + '</div></div>', from); pay = { id: r.id, seen: due }; payHint();
+  openSheet(h + '</div></div>', from); pay = { id: r.id, seen: due, dal: plain(due) }; payHint();
 }
 function payHint() { const r = byId(pay.id), s = amount($('#pSum').value), rest = r ? Math.round((quote(r).total - s) * 100) / 100 : 0; $('#pSumH').textContent = s > 0 && rest > 0 ? 'Hosťovi ostane doplatiť ' + money(rest) + '.' : 'Keď platí len časť, prepíšte sumu. Zvyšok ostane ako „Doplatiť“.'; }
 /* cena sa zmenila alebo platbu medzitým zapísal kolega: panel to povie; false = platba sa zapísať nedá */
 function paySync() {
   if (!pay) return true;
   const r = byId(pay.id), box = $('#pSay'), why = r ? blockOf(r, 'platba') : 'Táto rezervácia už neexistuje.', total = r ? quote(r).total : 0; if (!box) return true;
-  const t = why || (total !== pay.seen ? 'Cena pobytu je po zmene od kolegu ' + money(total) + ', predtým bola ' + money(pay.seen) + '. Zapíše sa suma, ktorá je v poli.' : '');
+  const f = $('#pSum'), sam = f.value === pay.dal; if (r && !why && sam && plain(total) !== pay.dal) f.value = pay.dal = plain(total);   // sumu, ktorú recepčná neprepísala, treba držať rovnakú ako cenu hore
+  const t = why || (total !== pay.seen ? 'Cena pobytu je po zmene od kolegu ' + money(total) + ', predtým bola ' + money(pay.seen) + '. ' + (f.value === plain(total) ? 'V poli je už nová suma.' : 'Zapíše sa suma, ktorá je v poli.') : '');
   if (box.sig !== t) { box.sig = t; box.innerHTML = t ? ic('warn') + '<span><b>' + esc(t) + '</b></span>' : ''; box.hidden = !t; }
   if (r) $('.sh-to .sum', sheetIn).textContent = money(total);
   $$('[data-method]', sheetIn).forEach(b => { b.disabled = !!why; }); payHint(); return !why;
@@ -3240,7 +3266,7 @@ view.addEventListener('click', e => {
   if (d.go) { if (d.filter) ui.filter = d.filter; ui.sel = null; go(d.go); return; }
   if (d.more !== undefined) { ui.more = true; render(); return; }
   if (d.free) { newForm(d.free, TODAY, b); return; }
-  if (d.sel) { seen(byId(d.sel)); if (PHONE.matches) go('dopyty', d.sel); else { ui.sel = d.sel; history.replaceState(null, '', '#dopyty/' + d.sel); render(); const t2 = $('#detail'); if (t2) t2.scrollTop = 0; } return; }
+  if (d.sel) { seen(byId(d.sel)); if (PHONE.matches) go('dopyty', d.sel); else { ui.sel = d.sel; history.replaceState(null, '', '#dopyty/' + d.sel); render(); const t2 = $('#detail'); if (t2) t2.scrollTop = 0; if (!e.detail && $('#dTitle')) $('#dTitle').focus({ preventScroll: true }); } return; }   // z klávesnice rovno do detailu, nie cez celý zoznam (Esc sa vráti do zoznamu)
   if (d.open) { ui.filter = 'vsetky'; ui.q = ''; $('#q').value = ''; seen(byId(d.open)); go('dopyty', d.open); return; }
   if (d.back !== undefined) { if (history.state && history.state.in) history.back(); else go('dopyty', null, true); return; }
   if (d.cal) { const r = byId(d.cal); ui.calType = 'all'; ui.calStart = addDays(r.from, -((dow(r.from) + 6) % 7)); go('kalendar'); requestAnimationFrame(() => { const bar2 = $('.cal-bar[data-open="' + r.id + '"]'); if (bar2) { bar2.scrollIntoView({ block: 'center', inline: 'center' }); bar2.focus({ preventScroll: true }); } }); return; }
@@ -3320,8 +3346,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && c3full) se
 $('#barX').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b && b.dataset.v !== ui.calMode) go('kalendar', b.dataset.v === '3d' ? '3d' : null, true); });
 /* kalendár z klávesnice: šípky posúvajú, bunky dňa sú dostupné tabulátorom cez pásy pobytov */
 view.addEventListener('keydown', e => { if (e.target.id === 'cal' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.target.scrollLeft += e.key === 'ArrowRight' ? 120 : -120; e.preventDefault(); } });
-let qT = 0;
-$('#q').addEventListener('input', e => { ui.q = e.target.value; clearTimeout(qT); qT = setTimeout(() => { if (ui.q.trim()) ui.filter = 'vsetky'; ui.more = false; if (ui.view !== 'dopyty') { if (!ui.q.trim()) return; ui.sel = null; go('dopyty'); $('#q').focus({ preventScroll: true }); } else render(); }, 120); });
+/* Esc v detaile na počítači: späť na vybraný riadok zoznamu */
+view.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || PHONE.matches || ui.view !== 'dopyty' || !e.target.closest('#detail') || $('dialog[open]', document)) return; const b = ui.sel && $('[data-sel="' + ui.sel + '"]', view); if (b) b.focus(); });
+let qT = 0, qSayT = 0;
+function qSay() { clearTimeout(qSayT); qSayT = setTimeout(() => { if (!ui.q.trim() || ui.view !== 'dopyty') return; const n = $$('[data-sel]', view).length; $('#qSay').textContent = n ? 'Rezervácie, nájdených hostí: ' + n + '.' : 'Hľadaniu nič nezodpovedá.'; }, 500); }   // čítačka obrazovky: čo hľadanie našlo
+$('#q').addEventListener('input', e => { ui.q = e.target.value; clearTimeout(qT); qT = setTimeout(() => { if (ui.q.trim()) ui.filter = 'vsetky'; ui.more = false; if (ui.view !== 'dopyty') { if (!ui.q.trim()) return; ui.sel = null; go('dopyty'); $('#q').focus({ preventScroll: true }); } else render(); qSay(); }, 120); });
 $('#add').addEventListener('click', e => newForm('', '', e.currentTarget));
 function resetDemo() {
   const keep = [KEY, INBOX].map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } }), was = (sync(), JSON.stringify(DB)), dr = drafts, ids0 = new Set();

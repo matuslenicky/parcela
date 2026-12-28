@@ -543,6 +543,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 .c3r-cards.kit ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .c3r-cards.kit li { display: flex; align-items: center; gap: 6px; border-radius: 16px; overflow: hidden; background: var(--paper); box-shadow: var(--sh-1); }
 .c3r-cards.kit li.on { box-shadow: 0 0 0 2px var(--cta), var(--sh-1); }
+/* rámik klávesnice patrí riadku, na ktorom stojí: vnútri, aby ho okraj riadka neodrezal; vybraná vec ho vtedy nemá */
+.c3r-cards.kit li button:focus-visible { outline-offset: -3px; border-radius: 14px; } .c3r-cards.kit:has(button:focus-visible) li.on:not(:focus-within) { box-shadow: 0 0 0 1px var(--hair), var(--sh-1); }
 .c3r-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 4px 6px 6px; border: 0; background: transparent; color: var(--ink); text-align: left; }
 .c3r-pick img { width: 64px; height: 44px; border-radius: 10px; background: #eeeeee; flex: none; }
 .c3r-pick span { display: grid; min-width: 0; line-height: 1.25; }
@@ -842,6 +844,21 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .pill:focus-visible, .kind:focus-visible, .srt button:focus-visible, .sunb:focus-visible { outline-width: 3px; }   /* obrys karty nesmie stenčiť rámik fokusu z 3 px na 1 px */
   .panel { outline: 2px solid var(--ink); }
 }
+/* stránka zväčšená na 400 % (okno 320 × 256 až 384 × 182): dva stĺpce sa nezmestia, mapa je hore a celá stránka sa posúva */
+@media (max-height: 400px) and (max-width: 540px) and (orientation: landscape) {
+  html { height: auto; overflow: hidden auto; } body { display: block; height: auto; overflow: visible; }
+  .hd { flex-wrap: wrap; } .hd, .hd > * { min-width: 0; }
+  .app { display: block; padding: 0; } .stage { height: max(58vh, 220px); border-radius: 0; } .app:has(.c3.rooming) .stage { height: 100dvh; }
+  .panel, .pane, .pane-bd { display: block; height: auto; max-height: none; overflow: visible; } .pane-bd > * + * { margin-top: 12px; }
+  .pane-ft { position: sticky; bottom: 0; z-index: 3; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 4px 10px; } .pane-ft .total { font-size: .8125rem; } .pane-ft .total b { font-size: 1.0625rem; } .pane-ft .btn { min-height: 44px; padding: 0 14px; }
+  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vsw { left: 6px; top: 6px; max-width: calc(100% - 12px); } .vsw button { padding: 0 9px; font-size: .8125rem; }
+}
+/* zväčšená stránka na počítači: katalóg vecí sa posúva celý aj so záložkami, inak z neho ostane prúžok */
+@media (max-height: 400px) and (hover: hover) and (pointer: fine) {
+  .c3r-panel { overflow-y: auto; overscroll-behavior: contain; } .c3r-cards, .c3r-cards:not(.kit) { flex: none; overflow: visible; max-height: none; }
+}
+@media (max-height: 400px) and (max-width: 540px) and (orientation: landscape) { .c3r { grid-template-columns: minmax(170px, 52%) minmax(0, 1fr); } .c3r-cards, .c3r-cards:not(.kit) { grid-template-columns: minmax(0, 1fr); } .c3r-bar { padding: 2px 6px; gap: 6px; } .c3r-title span { display: none; } }
 /* Windows „Kontrastné motívy“ (forced-colors): prehliadač zahodí tiene a farebné výplne, z ktorých je tu obrys kariet a tlačidiel, vybraný stav,
    prepínač aj pás termínu v kalendári (bez tohto bloku boli neviditeľné). Kreslí ich skutočný okraj a systémová farba zvýraznenia. */
 @media (forced-colors: active) {
@@ -1030,7 +1047,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     }
     [one, two].forEach(function (sel) {
       var kb = false; sel.value = LANG;   /* šípky na zatvorenom výbere (Chrome na Windows) menia hodnotu hneď: stránka sa prepne až po Enter alebo odchode z výberu (WCAG 3.2.2) */
-      sel.addEventListener('keydown', function (e) { kb = !e.altKey && /^(Arrow|Home|End|Page)/.test(e.key); if (e.key === 'Enter') { kb = false; go(sel.value); } });
+      sel.addEventListener('keydown', function (e) { kb = !e.altKey && /^(Arrow|Home|End|Page)/.test(e.key); if (e.key === 'Enter') { kb = false; go(sel.value); } if (e.key === 'Escape') { kb = false; sel.value = LANG; now.textContent = LANG.toUpperCase(); } });
       sel.addEventListener('pointerdown', function () { kb = false; });
       sel.addEventListener('change', function () { now.textContent = sel.value.toUpperCase(); if (!kb) go(sel.value); });
       sel.addEventListener('blur', function () { kb = false; go(sel.value); });
@@ -2101,6 +2118,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     if (t.id === 'mover') { state.mover = t.checked; update(); return; }
     if (t.id === 'rVeh') { veh = t.value; if (veh) mark(t, ''); lenPaint(); update(); }
   });
+  pane.addEventListener('focusin', function (e) { var b = e.target; if (b.closest && b.closest('.srt') && b.matches(':focus-visible')) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });   // pás volieb: zameraná voľba musí byť vidieť celá
   pane.addEventListener('toggle', function (e) {
     var t = e.target; if (!t.classList || !t.classList.contains('bill-d')) return; var fm = state.step === 'form', fresh = t.open && !(fm ? draft.billF : state.bill); if (fm) draft.billF = t.open; else state.bill = t.open;   /* v žiadosti si pamätá vlastné otvorenie, prekreslenie po načítaní 3D ho nezavrie */
     if (fresh) t.scrollIntoView({ block: 'nearest', behavior: RM.matches ? 'auto' : 'smooth' });   // rozpis ceny sa po otvorení posunie nad pätu, neostane pod ňou
@@ -2412,8 +2430,8 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     cal.focus = n; if (nd.getMonth() !== cal.m.getMonth() || nd.getFullYear() !== cal.m.getFullYear()) cal.m = new Date(nd.getFullYear(), nd.getMonth(), 1);
     drawCal(); calFocus();
   });
-  calPrev.addEventListener('click', function () { cal.m = new Date(cal.m.getFullYear(), cal.m.getMonth() - 1, 1); cal.focus = ''; drawCal(); });
-  calNext.addEventListener('click', function () { cal.m = new Date(cal.m.getFullYear(), cal.m.getMonth() + 1, 1); cal.focus = ''; drawCal(); });
+  calPrev.addEventListener('click', function () { cal.m = new Date(cal.m.getFullYear(), cal.m.getMonth() - 1, 1); cal.focus = ''; drawCal(); if (calPrev.disabled) calNext.focus(); });   // vypnuté tlačidlo by stratilo zameranie klávesnice
+  calNext.addEventListener('click', function () { cal.m = new Date(cal.m.getFullYear(), cal.m.getMonth() + 1, 1); cal.focus = ''; drawCal(); if (calNext.disabled) calPrev.focus(); });
   function calSet() { if (!cal.b || state.dated && cal.a === state.from && cal.b === state.to) return; state.dated = true; setDates(cal.a, cal.b); update(); }
   calOk.addEventListener('click', function () { if (!cal.b) return; var f = cal.then; cal.then = null; calSet(); dlgDate.close(); if (f) f(); });
   dlgDate.addEventListener('close', function () { cal.then = null; calSet(); cal.a = cal.b = ''; });   // vybraný príchod aj odchod platí, aj keď hosť okno zavrie krížikom, ťuknutím vedľa, Esc alebo tlačidlom Späť

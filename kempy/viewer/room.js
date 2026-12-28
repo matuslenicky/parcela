@@ -81,6 +81,9 @@ export function createRoom(o) {
   host.appendChild(ui);
   const $ = (s) => ui.querySelector(s), tool = $('.c3r-tool'), cards = $('.c3r-cards'), tabsEl = $('.c3r-tabs'), subsEl = $('.c3r-subs'), panel = $('.c3r-panel');
   const say = (t) => { $('.c3r-say').textContent = ''; setTimeout(() => { $('.c3r-say').textContent = t; }, 30); };
+  /* čítačka: keď sa vec posunutím alebo otočením prestane (alebo začne) zmestiť, povie to; pri ťahaní až po zastavení */
+  let jIt = null, jBad = false, jT = 0;
+  const judge = (it, long) => { const b = !!(it && it.bad); clearTimeout(jT); if (!it || it !== jIt) { jIt = it; jBad = b; return; } if (b !== jBad) jT = setTimeout(() => { jBad = b; if (sel === it) say(L(it.e.n) + ': ' + (b ? L('Nezmestí sa') + '. ' + (typeof it.bad === 'string' ? it.bad + ' ' : '') + long : L('Zmestí sa'))); }, 500); };
   const slim = matchMedia('(max-width: 400px)'), narrow = matchMedia('(max-width: 760px), (orientation: portrait) and (max-width: 1024px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* katalóg na telefóne = spodný list s úchytom (apple-design): ťuknutím alebo ťahom sa zbalí na riadok záložiek a uvoľní pohľad na parcelu.
@@ -266,7 +269,7 @@ export function createRoom(o) {
     $('.c3r-title span').textContent = size != null ? size : (P.zone ? L('miesto cca') + ' ' : '') + num(P.w) + ' × ' + num(P.h) + ' m' + (items.length ? ' · ' + L('zabraté {a} z {b} m²', { a: Math.round(used), b: Math.round(P.w * P.h) }) : '');
     const big = ok && items.some(bigOf), done = $('.c3r-done'), long = !items.length ? TX.none : ok ? (big ? L('Hotovo') : TX.fits) : nP(bad, '{n} vec sa nezmestí|{n} veci sa nezmestia|{n} vecí sa nezmestí').replace('{n}', bad);
     done.textContent = slim.matches ? (!items.length ? (TX.noneShort || L('Preskočiť')) : ok ? (TX.fitsShort || L('Hotovo')) : nP(bad, '{n} sa nezmestí|{n} sa nezmestia|{n} sa nezmestí').replace('{n}', bad)) : long;   // úzky telefón: krátky text v jednom riadku, celý ostáva v aria-label
-    done.setAttribute('aria-label', long);
+    done.setAttribute('aria-label', long); judge(sel, long);
     done.setAttribute('aria-disabled', ok ? 'false' : 'true'); done.classList.toggle('bad', !ok);
     if (sel) {
       tool.querySelector('strong').textContent = L(sel.e.n);
@@ -348,7 +351,7 @@ export function createRoom(o) {
   tool.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) act(b.dataset.a); });
   if (!EASY) $('.c3r-back').addEventListener('click', () => o.exit(false));
   $('.c3r-done').addEventListener('click', () => {
-    if (!validate()) { const b = items.find((it) => it.bad); select(b); note(P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.')); return; }
+    if (!validate()) { const b = items.find((it) => it.bad); select(b); const t = P.zone ? L('Zostava sa na miesto {w} × {h} m celá nezmestí. Posuňte veci alebo niečo odstráňte, väčšie miesto dohodnete s recepciou.', { w: num(P.w), h: num(P.h) }) : L('Zostava sa na túto parcelu celá nezmestí. Posuňte veci, niečo odstráňte, alebo sa vráťte do kempu a skúste väčšiu parcelu.'); note(t); say(t); return; }
     o.exit(true);
   });
   /* gesto dvoma prstami, ktorého druhý prst leží na ovládači (main.js): rozrobené ťahanie veci alebo katalógu jedným prstom sa zruší */
