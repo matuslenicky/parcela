@@ -1602,6 +1602,7 @@ function tagsOf(r, mode) {
     if (r.asked) t.push(['inv', 'send', 'Ponúknuté ' + r.asked.unit + ', čaká sa na hosťa']);
     if (past(r)) t.push(['off', 'clock', 'Termín už prešiel']);
     else if (zoneFullFor(r)) t.push(['bad', 'warn', 'Plocha je plná']);
+    else if (tooLong(r, r.unit)) t.push(['bad', 'warn', 'Dlhé na túto parcelu']);
     else if (c) t.push(['bad', 'warn', c.shut ? 'Miesto je zatvorené' : c.full ? 'Málo voľných lôžok' : 'Termín sa prekrýva']);
     if (asksFit(r)) t.push(['inv', 'inbox', 'Pýta sa, či sa na plochu zmestí']);
     if (rival) t.push(['inv', 'inbox', rival.status === 'caka' ? 'To isté miesto chce aj ' + surname(rival) : 'Miesto ste ponúkli: ' + surname(rival)]);
@@ -1887,7 +1888,13 @@ function go(v, id, replace) {
   const h = '#' + v + (id ? '/' + id : '');
   if (h === location.hash) { render(); return; }
   history[replace ? 'replaceState' : 'pushState'](replace ? history.state : { in: 1 }, '', h);   // in: sem sa prišlo v aplikácii, šípka späť môže ísť o krok späť
-  parseHash(); render(true);
+  parseHash(); render(true); atDetail(id);
+}
+/* otvorený hosť: klávesnica pokračuje v jeho detaile a v nízkom okne je hneď vidieť aj lišta s tlačidlami */
+function atDetail(id) {
+  if (ui.view !== 'dopyty' || !id) return; const t = $('#dTitle'), d = $('#detail');
+  if (t && document.activeElement === document.body) t.focus({ preventScroll: true });
+  if (d && innerHeight <= 480 && getComputedStyle(d).position === 'sticky') d.scrollIntoView({ block: 'end' });
 }
 /* počítač: adresa drží práve ukázaný dopyt (po schválení sa ukáže ďalší), aby obnovenie stránky neotvorilo iného hosťa */
 function syncHash() {
@@ -1929,16 +1936,20 @@ const seen = r => { if (r) { sync(); r = byId(r.id); } if (r && r.fresh) { delet
 
 /* ---------- DNES: čo treba urobiť, zoradené podľa toho, čo horí ---------- */
 /* schválenie jedným ťuknutím: potvrdenie zo šablóny odíde v jazyku hosťa, omyl vráti „Späť“ v ozname. Kto chce text zmeniť, má „Upraviť odpoveď“ v detaile. */
-function approve(r) {
+function approve(r, b) {
   const why = blockOf(r, 'schvalenie'); if (why) { render(); toast(why); return; }
+  if (drafts['cmp:' + r.id + ':schvalenie']) { compose(r, 'schvalenie', b); return; }   // rozpísaná odpoveď (napríklad kód od brány) sa nesmie potichu zahodiť: otvorí sa na dokončenie
   const lang = mailLang(r), sms = !r.email, note = r.noteSent ? '' : (r.staffNote || '').trim(), t = tplText('schvalenie', lang), o = { note };   // poznámka, ktorá už raz odišla (napríklad s ponukou iného miesta), sa do potvrdenia neopakuje
   const mail = Object.assign({ t: NOW, k: 'mail', name: TPL.schvalenie.name, subject: fillTpl(t.s, r, lang, o), body: fillTpl(t.b, r, lang, o) }, sms ? { sms: true } : {});
   if (needSk(lang)) mail.sk = skMail('schvalenie', r, { note: note && r.staffNoteSk || note }, lang);
   change(r, sms ? r.name + ': schválené. Hosť nemá e-mail, dajte mu vedieť telefonicky.' : r.name + ': schválené, potvrdenie odchádza hosťovi' + ({ cs: ' v' + NB + 'češtine', en: ' v' + NB + 'angličtine', de: ' v' + NB + 'nemčine', pl: ' v' + NB + 'poľštine' }[lang] || '') + '.', x => { x.status = 'schvalene'; delete x.asked; x.events.push({ t: NOW, k: 'schvalene' }, mail); if (note) x.noteSent = NOW; if (!sms) x.conf = confSig(x); });
-  if (document.activeElement === document.body) { const n = $('.job [data-act]', view) || $('.d-actions .btn, #jobsH', view); if (n) n.focus({ preventScroll: true }); }
+  /* fokus nikdy na tlačidlo, ktoré niečo zapisuje: náhodný medzerník by schválil ďalšieho hosťa alebo prijal platbu */
+  if (document.activeElement === document.body) { const n = (ui.view === 'dopyty' && $('#dTitle')) || $('.job-m, #jobsH', view); if (n) n.focus({ preventScroll: true }); }
 }
+/* na jedno ťuknutie sa neschvaľuje, keď sa hosť pýta, či sa zmestí, keď je plocha plná alebo je vozidlo na parcelu dlhé: najprv detail s vysvetlením */
+const needLook = r => asksFit(r) || (r.status === 'caka' && !past(r) && (zoneFullFor(r) || tooLong(r, r.unit)));
 function jobHtml(r) {
-  const old = past(r), cl = !old && clashOf(r), msg = r.source !== 'telefon' && (noteSk(r) || r.note), ok = r.asked ? 'Hosť súhlasí' : 'Schváliť', ask = asksFit(r) && !cl;   // na otázku, či sa hosť zmestí, sa neodpovedá jedným ťuknutím: najprv detail s obsadenosťou plochy
+  const old = past(r), cl = !old && clashOf(r), msg = r.source !== 'telefon' && (noteSk(r) || r.note), ok = r.asked ? 'Hosť súhlasí' : 'Schváliť', ask = needLook(r) && !cl;
   return '<li class="job"><button class="job-m" type="button" data-open="' + r.id + '"><span class="job-h"><b>' + esc(r.name) + '</b><i>' + ago(r.created) + '</i></span><span>' + fmtRange(r.from, r.to) + ' · ' + nightsTxt(nightsOf(r)) + ' · ' + esc(unitTxt(r.unit)) + '</span><span>' + crewTxt(r) + (r.vehicle ? ' · ' + esc(r.vehicle) : '') + '</span>' + (msg ? '<span class="job-q">„' + esc(msg) + '“</span>' : '') + rowTags(r) + '</button>' +
     '<div class="job-a"><b class="num">' + money(quote(r).total) + '</b><button class="btn" type="button" ' + (ask ? 'data-open="' + r.id + '" aria-label="Odpovedať: ' + esc(r.name) + '">Odpovedať</button></div></li>' : 'data-act="' + (old ? 'zamietnut' : cl ? 'ina' : 'ok') + '" data-id="' + r.id + '" aria-label="' + (old ? 'Zamietnuť: ' : cl ? 'Ponúknuť iné miesto: ' : ok + ': ') + esc(r.name) + '">' + (old ? 'Zamietnuť' : cl ? 'Ponúknuť iné' : ok) + '</button></div></li>');
 }
@@ -2027,6 +2038,7 @@ function detail(r) {
   if (rival) h += '<p class="alert info">' + ic('inbox') + '<span><b>' + (rival.status === 'caka' ? 'O ' + (T.lodge ? 'chatku' : 'parcelu ' + esc(r.unit)) + ' žiada v tomto termíne aj ' + esc(rival.name) + '.</b> Schváliť sa dá len jedna žiadosť, druhému hosťovi ponúknete iné miesto.' : (T.lodge ? 'Chatku' : 'Parcelu ' + esc(r.unit)) + ' ste v tomto termíne ponúkli aj hosťovi ' + esc(rival.name) + '.</b> Ešte neodpovedal. Ak tu schválite túto žiadosť, ponuka mu prestane platiť.') + '</span></p>';
   if (asksFit(r)) h += '<p class="alert' + (zoneFullFor(r) ? '' : ' info') + '">' + ic(zoneFullFor(r) ? 'warn' : 'inbox') + '<span><b>Hosť sa pýta, či sa na plochu ' + esc(r.unit) + ' ešte zmestí.</b> Obsadená je na ' + zonePeak(r.unit, r.from, r.to, r) + ' % a táto posádka potrebuje asi ' + crewM2(r) + ' m² z ' + ZONE_M2[r.unit] + ' m². Overte si miesto priamo v kempe a až potom žiadosť schváľte.</span></p>';
   else if (T.zone && r.status === 'caka' && !past(r) && zoneFullFor(r)) h += '<p class="alert">' + ic('warn') + '<span><b>' + esc(unitTxt(r.unit)) + ' je v tomto termíne plná.</b> Obsadená je na ' + zonePeak(r.unit, r.from, r.to, r) + ' % a táto posádka potrebuje asi ' + crewM2(r) + ' m².</span></p>';
+  if (r.status === 'caka' && !past(r) && !clash && tooLong(r, r.unit)) h += '<p class="alert">' + ic('warn') + '<span><b>Vozidlo je na toto miesto dlhé' + (vehLen(r) ? ' (' + m1(vehLen(r)) + NB + 'm)' : '') + '.</b> ' + esc(vehOn(r, r.unit).text) + ' Ponúknite hosťovi iné miesto, alebo sa s ním najprv dohodnite.</span></p>';
   if (offered(r)) {
     const c = clashOf(Object.assign({}, r, { unit: r.offer.unit }));
     h += '<p class="alert info">' + ic('send') + '<span><b>Hosťovi ste ponúkli miesto ' + esc(r.offer.unit) + '</b> (' + stamp(r.offer.at) + '). ' + (c ? esc(clashTxt(Object.assign({}, r, { unit: r.offer.unit }), c)) + ' Ponúknite mu iné, alebo ostane na pôvodnom mieste.' : 'Keď odpovie, že súhlasí, presuňte ho. Kým neodpovie, nič ďalšie netreba.') + '</span></p><div class="d-more">' + (c ? '' : '<button class="btn btn-sm" type="button" data-c3move="' + r.id + '">Hosť súhlasí, presunúť na ' + esc(r.offer.unit) + '</button>') + '<button class="btn btn-soft btn-sm" type="button" data-c3drop="' + r.id + '">Chce ostať na ' + esc(r.unit) + '</button></div>';
@@ -2181,7 +2193,7 @@ function altFor(r, unit, why) {
   return { unit, t, why, total, diff: Math.round((total - quote(r).total) * 100) / 100, less: SERV[t] < SERV[UNIT[r.unit].t] };
 }
 /* karavan alebo obytné auto, ktoré na miesto nepustí ani web pre hostí: takú parcelu Recepcia neradí ani neponúka */
-const tooLong = (r, id) => { const k = kitKind(r, 'k'), o = kitKind(r, 'o'), f = vehFit(id, stayWith(r) || (k ? 'karavan' : o ? 'obytne' : ''), vehLen(r) || ((k || o || [])[2] || 0)); return !!f && f.no; };
+const vehOn = (r, id) => { const k = kitKind(r, 'k'), o = kitKind(r, 'o'); return vehFit(id, stayWith(r) || (k ? 'karavan' : o ? 'obytne' : ''), vehLen(r) || ((k || o || [])[2] || 0)); }, tooLong = (r, id) => { const f = vehOn(r, id); return !!f && f.no; };
 function advise(r) {
   if (advMemo.has(r.id)) return advMemo.get(r.id);
   const own = fitOn(r, r.unit); if (!own) return null;
@@ -3151,7 +3163,7 @@ function saveNew(f) {
   }, offerConf);
 }
 /* jedno pole na telefón aj e-mail: časť so zavináčom je e-mail, zvyšok telefón */
-function splitReach(s) { const m = /[^\s,;]*@[^\s,;]*/.exec(s), cut = x => x.replace(/^[\s,;/]+|[\s,;/]+$/g, '').replace(/\s{2,}/g, ' '); return m ? { mail: m[0], tel: cut(s.replace(m[0], ' ')) } : { mail: '', tel: cut(s) }; }
+function splitReach(s) { const m = /[^\s,;/|]*@[^\s,;/|]*/.exec(s), cut = x => x.replace(/^[\s,;:./|]+|[\s,;:./|]+$/g, '').replace(/\s{2,}/g, ' '); return m ? { mail: m[0].replace(/^[.:]+|[.:]+$/g, ''), tel: cut(s.replace(m[0], ' ')) } : { mail: '', tel: cut(s) }; }
 
 /* zatvorenie miesta: oprava, údržba, koniec sezóny. Naraz sa dá zatvoriť aj celá skupina parciel alebo celý kemp. */
 let shutF = null;
@@ -3200,6 +3212,8 @@ function saveShut(f) {
 /* ====================================================================================================
    Udalosti
    ==================================================================================================== */
+/* podržaný Enter: kláves sa opakuje a po prekreslení by stlačil ďalšie tlačidlo (schválil ďalších hostí, zapísal platbu), preto platí len prvé stlačenie; krokovanie počtov a dní sa opakovať smie */
+document.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button, a, summary') && !e.target.closest('[data-step], [data-calmove], [data-daymove], .c3')) { e.preventDefault(); e.stopPropagation(); } }, true);
 /* Po prvom kliku sa zoznam prekreslí alebo sa otvorí panel a pod myšou je iné tlačidlo. Druhá polovica dvojkliku by schválila ďalšieho hosťa, zapísala platbu alebo vrátila prepínač späť, preto neplatí.
    Rovnako neplatí klik tesne po tom, čo nová žiadosť z webu posunula riadky pod prstom. Opakovať sa dá len krokovanie (počet osôb, týždeň, deň) a tlačidlá 3D plánu. */
 const clk = { t: -1e9, x: 0, y: 0 }; let labelFor = null;
@@ -3254,7 +3268,7 @@ view.addEventListener('click', e => {
   if (d.c3) { const r = byId(d.c3); ui.calDay = r.from <= TODAY && TODAY < r.to ? TODAY : r.from; ui.calType = 'all'; ui.c3Sel = r.unit; ui.c3Pref = r.id; go('kalendar', '3d'); c3Fly(r.unit); return; }
   if (d.act) {
     const r = current(d.id, { ok: 'schvalenie', schvalit: 'schvalenie', ina: 'ina', zamietnut: 'zamietnutie', povodne: 'povodne', platba: 'platba', storno: 'storno', neprisiel: 'neprisiel', napisat: 'poznamka', potvrdit: 'potvrdenie' }[d.act]); if (!r) return;
-    if (d.act === 'ok') approve(r);
+    if (d.act === 'ok') approve(r, b);
     else if (d.act === 'schvalit') compose(r, 'schvalenie', b);
     else if (d.act === 'ina') compose(r, clashOf(r) ? 'ina' : 'lepsie', b);   // voľné miesto: hosťovi sa nepíše, že je obsadené
     else if (d.act === 'upravit') newForm('', '', b, r);
