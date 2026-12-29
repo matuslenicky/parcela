@@ -305,7 +305,10 @@ uniform vec3 uVahy;
 uniform vec2 uRes;
 void main() {
   vec2 s = gl_FragCoord.xy / uRes; vec4 a = texture2D(uA, s), b = texture2D(uB, s), c = texture2D(uC, s);
-  vec3 d = vec3(texture2D(uDA, s).r, texture2D(uDB, s).r, texture2D(uDC, s).r), z = 1.0 / max(1.0 - d, vec3(1e-6)), w = vec3(a.a, b.a, c.a) * uVahy;
+  vec3 d = vec3(texture2D(uDA, s).r, texture2D(uDB, s).r, texture2D(uDC, s).r), z = 1.0 / max(1.0 - d, vec3(1e-6)), al = vec3(a.a, b.a, c.a), pot = vec3(1.0);
+  /* koruna, ktorá je len v jednom zo záberov (v druhom ju render skryl alebo je mimo neho): kde druhý záber spoľahlivo vidí za ňu, platí on, a to celou plochou. Predtým z toho ostali kusy lístia na tráve */
+  for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) if (i != j && uVahy[j] > 0.0 && al[i] > 0.0 && al[j] > 0.5 && z[j] > z[i] * 1.03) pot[i] *= 1.0 - smoothstep(0.12, 0.3, uVahy[j] / (uVahy[i] + uVahy[j]));
+  vec3 w = al * max(pot, vec3(0.001)) * uVahy;
   float m = max(w.x, max(w.y, w.z)); int i = w.x >= m ? 0 : w.y >= m ? 1 : 2; float zn = i == 0 ? z.x : i == 1 ? z.y : z.z;
   vec3 k = w * max(1.0 - smoothstep(vec3(0.004), vec3(0.012), abs(z - zn) / max(z, vec3(zn))), smoothstep(vec3(0.8), vec3(1.0), w / max(m, 1e-9)));
   gl_FragDepth = i == 0 ? d.x : i == 1 ? d.y : d.z;
@@ -1079,7 +1082,7 @@ export function createPhotos(o) {
     crop: () => { measure(); const v = viewNow(); if (!st.P.ov) { const w = windowOf(st.F, st.uc, st.vc), b = bare(); return { ok: w.x + b.x0 > -1 && w.x + b.x1 < st.F + 1 && w.y + b.y0 > -1 && w.y + b.y1 < st.F + 1, F: st.F, fit: st.fit }; } const c = cropOf(v), w = windowOf(st.F, st.uc, st.vc, v); return { ...c, F: st.F, lo: limits(v)[0], u: [w.x / st.F, (w.x + vw.cw) / st.F], v: [1 - (w.y + seen()) / st.F, 1 - w.y / st.F] }; },
     state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
       moving: !!st.tr || !!st.drag || !!st.tilt || !!st.wait, tr: !!st.tr, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
-    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); tie.forEach((s) => { if (s.t) s.t.dispose(); }); tie.clear(); [rtA, rtB].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); back.material.dispose(); [relA, relB, filA, filB].forEach((m) => m.material.dispose()); },
+    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); tie.forEach((s) => { if (s.t) s.t.dispose(); }); tie.clear(); [rtA, rtB, rtC].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); [backMat, slozMat, lucMat].forEach((m) => m.dispose()); [relA, relB, filA, filB].forEach((m) => m.material.dispose()); },
   };
   if (window.__SKUSKA) { window.__PH = api; window.__uhol = (d, t) => { const P = st.P; st.tr = null; st.a = angOf(P, 0) + d; st.t = t || 0; const n = near2(P, st.a); return Promise.all([get(P.caps[n.a].name), get(P.caps[n.b].name), get(P.top.name)]).then(() => { settle(); return [P.id, n.a, n.b, n.w]; }); }; window.__svizny = () => [svizny, meraj]; }
   return api;

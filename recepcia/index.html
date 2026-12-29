@@ -665,16 +665,28 @@ svg { display: block; flex: none; }
   .c3r-card {flex: 0 0 150px;}
   .c3r-cards.kit {overflow-y: auto; max-height: 28dvh;}
   .c3r-tool {margin: 0 8px 8px; padding: 8px 8px 8px 14px; gap: 2px 10px; border-radius: 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center;}
-  .c3r-th {grid-column: 1; justify-content: flex-start; min-width: 0;}
+  .c3r-th {grid-column: 1; flex-wrap: wrap; justify-content: flex-start; gap: 2px 8px; min-width: 0;}   /* štítok ide pod názov, vedľa troch tlačidiel by názov zmizol */
   .c3r-th strong {min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9375rem; line-height: 1.2;}
-  .c3r-th .chip {flex: none;}
+  .c3r-th .chip {flex: 0 1 auto; min-height: 0; padding: 2px 8px; font-size: .75rem; line-height: 1.35; white-space: normal;}
   .c3r-why {grid-column: 1; grid-row: 2; font-size: .875rem;}
   .c3r-acts {grid-column: 2; grid-row: 1 / span 2; gap: 6px;}
   .c3r-acts button {width: 44px; height: 44px;}
   .c3r-acts [data-a="bin"] {margin-left: 0;}
+  .c3r-tool:has(.chip.ok) { grid-template-columns: auto minmax(0, 1fr) auto; }   /* keď sa vec zmestí, štítok a rozmer sú vedľa seba: karta ostane nízka a nezakryje vec na prednom okraji */
+  .c3r-tool:has(.chip.ok) .c3r-th { display: contents; }
+  .c3r-tool:has(.chip.ok) .c3r-th strong { grid-column: 1 / span 2; grid-row: 1; }
+  .c3r-tool:has(.chip.ok) .c3r-th .chip { grid-column: 1; grid-row: 2; justify-self: start; }
+  .c3r-tool:has(.chip.ok) .c3r-why { grid-column: 2; }
+  .c3r-tool:has(.chip.ok) .c3r-acts { grid-column: 3; }
   .c3r-hint {margin: 66px 8px 8px; font-size: .875rem;}
   .c3r-tool:not([hidden]) ~ .c3r-hint:not(.warn) {display: none;}
   .tour:has(.c3.rooming) .tour-bar {display: none;}
+}
+@media (max-width: 520px) {   /* „12 × 7,5 m · zabraté 28 z 90 m²“ sa vedľa tlačidla „2 sa nezmestia“ orezávalo: vlastný riadok lišty, ako na webe pre hostí */
+  .c3r-bar {flex-wrap: wrap; row-gap: 2px;}
+  .c3r-title {display: contents;}
+  .c3r-title strong {flex: 1 1 0; min-width: 0;}
+  .c3r-title span {order: 1; flex: 0 0 100%; padding-left: 52px;}
 }
 .c3-seg, .c3-stack, .c3-fwd, .c3-sun, .c3-go select {background: color-mix(in srgb, var(--paper) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); border-color: color-mix(in srgb, var(--line) 60%, transparent);}
 .c3-stack button {background: transparent;}

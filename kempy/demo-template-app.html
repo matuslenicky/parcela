@@ -558,7 +558,8 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 .c3r-src a { color: inherit; }
 .c3r-tool { grid-area: tool; align-self: end; justify-self: center; margin: 0 12px 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 18px; width: auto; min-width: min(320px, calc(100% - 24px)); max-width: min(520px, calc(100% - 24px)); padding: 8px 10px 8px 18px; border-radius: 22px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-2); }
 .c3r-tool[hidden] { display: none; }
-.c3r-th { grid-column: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.c3r-th { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }   /* keď sa štítok vedľa názvu nezmestí, ide pod neho, nie cez tlačidlá */
+.c3r-th .chip { flex: 0 1 auto; white-space: normal; }
 .c3r-th strong { font-size: 1.0625rem; line-height: 1.25; letter-spacing: -.012em; }
 .c3r-why { grid-column: 1; grid-row: 2; margin: 0; color: var(--muted); font-size: .875rem; }
 .c3r-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
@@ -585,13 +586,19 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
   .c3r-card b, .c3r-card i { flex: none; }
   .c3r-cards.kit { overflow-y: auto; max-height: 28dvh; }
   .c3r-tool { margin: 0 8px 8px; padding: 8px 8px 8px 14px; gap: 2px 10px; border-radius: 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }   /* na telefóne jeden nízky riadok, aby nezakrýval parcelu */
-  .c3r-th { grid-column: 1; justify-content: flex-start; min-width: 0; }
+  .c3r-th { grid-column: 1; flex-wrap: wrap; justify-content: flex-start; gap: 2px 8px; min-width: 0; }   /* vedľa troch tlačidiel ostane názvu málo miesta: štítok ide pod neho (29. 12. 2026, pri „Zmestí sa, ťažko sa cúva“ názov zmizol celý) */
   .c3r-th strong { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9375rem; line-height: 1.2; }   /* „Stredná obytná dodávka“ sa do jedného riadka nezmestí */
-  .c3r-th .chip { flex: none; }
+  .c3r-th .chip { flex: 0 1 auto; padding: 2px 8px; font-size: .75rem; line-height: 1.35; white-space: normal; }
   .c3r-why { grid-column: 1; grid-row: 2; font-size: .8125rem; }
   .c3r-acts { grid-column: 2; grid-row: 1 / span 2; gap: 6px; }
   .c3r-acts button { width: 44px; height: 44px; }
   .c3r-acts [data-a="bin"] { margin-left: 0; }
+  .c3r-tool:has(.chip.ok) { grid-template-columns: auto minmax(0, 1fr) auto; }   /* keď sa vec zmestí, štítok a rozmer sú vedľa seba: karta ostane nízka a nezakryje vec na prednom okraji */
+  .c3r-tool:has(.chip.ok) .c3r-th { display: contents; }
+  .c3r-tool:has(.chip.ok) .c3r-th strong { grid-column: 1 / span 2; grid-row: 1; }
+  .c3r-tool:has(.chip.ok) .c3r-th .chip { grid-column: 1; grid-row: 2; justify-self: start; }
+  .c3r-tool:has(.chip.ok) .c3r-why { grid-column: 2; }
+  .c3r-tool:has(.chip.ok) .c3r-acts { grid-column: 3; }
   .c3r-hint { margin: 66px 8px 8px; font-size: .8125rem; }   /* pod ovládačom slnka */
   .c3-sun[style*="display: none"] ~ .c3r .c3r-hint { margin-top: 8px; }   /* jednoduchý náhľad (view: 'top') ovládač slnka nemá (main.js ho skryje cez style): nápoveď nemá čo obchádzať a neleží cez parcelu */
   .c3r-tool:not([hidden]) ~ .c3r-hint:not(.warn) { display: none; }   /* pri vybranej veci má miesto parcela, nie nápoveď */
@@ -603,11 +610,17 @@ dialog.mid { inset: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(1
 @media (min-width: 761px) and (max-height: 480px) {   /* telefón na šírku (844 × 390): katalóg je vľavo a parcele ostáva pás 464 × 268 px. Vysoká karta veci (137 px) s nápoveďou (58 px) ho zakryli, z parcely bolo vidno 44 px a pridaná vec bola pod kartou. Platí to isté čo na telefóne na výšku: nízka karta, pri vybranej veci bez nápovede, bez hornej lišty prehliadky */
   .c3r-tool { margin: 0 8px 8px; padding: 8px 8px 8px 14px; gap: 2px 10px; border-radius: 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .c3r-th { grid-column: 1; justify-content: flex-start; min-width: 0; }
-  .c3r-th .chip { flex: none; }
+  .c3r-th .chip { padding: 2px 8px; font-size: .75rem; line-height: 1.35; }
   .c3r-why { grid-column: 1; grid-row: 2; font-size: .8125rem; }
   .c3r-acts { grid-column: 2; grid-row: 1 / span 2; gap: 6px; }
   .c3r-acts button { width: 44px; height: 44px; }
   .c3r-acts [data-a="bin"] { margin-left: 0; }
+  .c3r-tool:has(.chip.ok) { grid-template-columns: auto minmax(0, 1fr) auto; }   /* keď sa vec zmestí, štítok a rozmer sú vedľa seba: karta ostane nízka a nezakryje vec na prednom okraji */
+  .c3r-tool:has(.chip.ok) .c3r-th { display: contents; }
+  .c3r-tool:has(.chip.ok) .c3r-th strong { grid-column: 1 / span 2; grid-row: 1; }
+  .c3r-tool:has(.chip.ok) .c3r-th .chip { grid-column: 1; grid-row: 2; justify-self: start; }
+  .c3r-tool:has(.chip.ok) .c3r-why { grid-column: 2; }
+  .c3r-tool:has(.chip.ok) .c3r-acts { grid-column: 3; }
   .c3r-tool:not([hidden]) ~ .c3r-hint:not(.warn) { display: none; }
   .tour:has(.c3.rooming) .tour-bar { display: none; }
 }

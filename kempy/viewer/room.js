@@ -80,6 +80,7 @@ export function createRoom(o) {
     + '<p class="c3r-hint"></p><p class="sr c3r-say" role="status"></p>';
   host.appendChild(ui);
   const $ = (s) => ui.querySelector(s), tool = $('.c3r-tool'), cards = $('.c3r-cards'), tabsEl = $('.c3r-tabs'), subsEl = $('.c3r-subs'), panel = $('.c3r-panel');
+  new ResizeObserver(() => ui.style.setProperty('--karta', tool.offsetHeight + 'px')).observe(tool);   // výška karty vybranej veci: o toľko vyššie stojí na telefóne ovládač pohľadu (main.js)
   const say = (t) => { $('.c3r-say').textContent = ''; setTimeout(() => { $('.c3r-say').textContent = t; }, 30); };
   /* čítačka: keď sa vec posunutím alebo otočením prestane (alebo začne) zmestiť, povie to; pri ťahaní až po zastavení */
   let jIt = null, jBad = false, jT = 0;
