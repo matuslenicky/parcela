@@ -54,7 +54,9 @@ def zabery():
     if os.path.exists(OB):
         o = json.load(open(os.path.splitext(OB)[0] + '.json', encoding='utf-8'))
         M['obloha'] = {'img': 'obloha.hdr', 'E': o['slnko']['E'], 'rgb': o['slnko']['rgb'], 'ev': 0.4, 'k': 1}
-if not LEN_T: zabery()
+if not LEN_T:
+    zabery()
+    import male; print('malých nových', male.urob(DST, male.mena(M))); M['male'] = male.S   # malé verzie všetkých smerov: otáčanie nečaká na sieť
 # nastavenie času: mapy tieňov na zemi (tiene.py) -> fotky/tiene/*.webp; v opise ich poloha, hodiny a podiel tieňa na každom mieste (v %)
 TS, TD = os.environ.get('TIENE') or os.path.join(HERE, 'out', 'tiene'), os.path.join(DST, 'tiene')
 if all(os.path.exists(os.path.join(TS, f)) for f in ('tiene.json', 'zaklad.png', 'obloha.png')):

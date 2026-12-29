@@ -390,9 +390,9 @@ export function createPhotos(o) {
       const bl = await new Promise((r) => c.toBlob(r)), b = await createImageBitmap(bl, BMP); g.clearRect(0, 0, 1, 2); g.drawImage(b, 0, 0); return g.getImageData(0, 0, 1, 1).data[2] > 200;
     } catch (e) { return false; }
   })();
-  const pull = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error('záber ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), BMP)); t.flipY = false; return t; };
-  function texLoad(url, color) {
-    return bmpOk.then((yes) => (yes ? pull(url) : new Promise((ok, no) => loader.load(url, ok, undefined, no)))).then((t) => new Promise((ok, no) => {
+  const pull = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error('záber ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), BMP)); t.flipY = false; return t; };
+  function texLoad(url, color, signal) {
+    return bmpOk.then((yes) => (yes ? pull(url, signal) : new Promise((ok, no) => loader.load(url, ok, undefined, no)))).then((t) => new Promise((ok, no) => {
       try {
         t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter;
         t.generateMipmaps = color; t.minFilter = color ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = color ? aniso : 1;
@@ -402,24 +402,45 @@ export function createPhotos(o) {
   }
   /* grafická karta drží len posledné zábery: miest (~11 MB), smerov prehľadu (~22 MB) a podrobných dielov (~22 MB) */
   const store = new Map(), cpu = new Map(); let tick = 0;
-  const KEEP = { p: coarse ? 6 : 12, o: coarse ? 3 : 6, t: coarse ? 4 : 8 };
+  const KEEP = { p: coarse ? 5 : 9, o: coarse ? 3 : 4, t: coarse ? 4 : 6, m: coarse ? 24 : 45 };
+  /* Malé verzie (fotky/m, mená s vlnovkou): všetky smery miesta naraz, asi 0,5 MB. Otáčanie s nimi nikdy nečaká na sieť ani neostane na roztiahnutom zábere;
+     ostrý záber sa stiahne pre smer, na ktorom obraz zastal, a sám ho vymení (29. 12. 2026: „nestíha sa to načítať a zostane to rozmazané“). */
+  const MALE = !!man.male, maly = (name) => '~' + name;
   const OVN = new Set(OVR.caps.map((c) => c.name));
-  const poolOf = (name) => (OVN.has(name) ? 'o' : /^kemp\d?-\d\d$/.test(name) ? 't' : 'p');
+  const poolOf = (name) => (name[0] === '~' ? 'm' : OVN.has(name) ? 'o' : /^kemp\d?-\d\d$/.test(name) ? 't' : 'p');
   function get(name, height = true) {
-    let s = store.get(name);
+    let s = store.get(name); if (s && s.err && performance.now() > s.err) { store.delete(name); s = null; }
     if (!s) {
-      s = { name, used: ++tick, pool: poolOf(name) };
-      s.p = Promise.all([texLoad(BASE + name + '.' + EXT, true), height ? texLoad(BASE + name + '.v.png', false) : null]).then(([col, hgt]) => { s.col = col; s.hgt = hgt; s.ok = true; return s; });
-      s.p.catch(() => { if (store.get(name) === s) store.delete(name); });
+      s = { name, used: ++tick, pool: poolOf(name), ctl: typeof AbortController === 'function' ? new AbortController() : null }; const sig = s.ctl ? s.ctl.signal : undefined, m = name[0] === '~' ? BASE + 'm/' + name.slice(1) : null;
+      /* ostrý obraz sa ukáže hneď, ako dorazí: kým sa sťahuje jeho mapa výšok (pri celom kempe je dvakrát väčšia než obraz), poslúži výška z malej verzie (cudzia = požičaná) */
+      const vys = () => texLoad(m ? m + '.v.webp' : BASE + name + '.v.png', false, sig), hp = height ? vys() : Promise.resolve(null); hp.catch(() => {});
+      s.p = texLoad(m ? m + '.webp' : BASE + name + '.' + EXT, true, sig).then((col) => {
+        s.col = col; const z = height && !m ? have(maly(name)) : null; if (!z) return hp.then((h) => { s.hgt = h; s.ok = true; return s; });
+        s.hgt = z.hgt; s.cudzia = true; s.ok = true;
+        const dopln = (h) => { if (store.get(name) !== s) { h.dispose(); return; } s.hgt = h; s.cudzia = false; }; hp.then(dopln, () => { setTimeout(() => { if (store.get(name) === s) vys().then(dopln, () => {}); }, 3000); });
+        return s;
+      });
+      s.p.catch(() => { s.err = performance.now() + 1000; });   // výpadok: o sekundu sa smie skúsiť znova (obraz v pokoji si záber pýta, kým ho nemá)
       store.set(name, s);
       const old = [...store.values()].filter((x) => x.ok && x.pool === s.pool).sort((a, b) => a.used - b.used);
-      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name)) continue; [x.col, x.hgt].forEach((t) => { if (!t) return; forget(t); t.dispose(); if (t.image && t.image.close) t.image.close(); }); store.delete(x.name); cpu.delete(x.name); }
+      while (old.length > KEEP[s.pool]) { const x = old.shift(); if (inUse(x.name) || (x.pool === 'm' && (store.get(x.name.slice(1)) || {}).cudzia)) continue; [x.col, x.cudzia ? null : x.hgt].forEach((t) => { if (!t) return; forget(t); t.dispose(); if (t.image && t.image.close) t.image.close(); }); store.delete(x.name); cpu.delete(x.name); }
     }
-    s.used = ++tick; return s.p;
+    s.pre = false; s.used = ++tick; return s.p;
   }
   /* materiály si pamätajú posledné zábery aj vtedy, keď ich práve nekreslia: odkaz na uvoľnený záber sa zmaže, inak by ho karta chcela nahrať znova */
   function forget(t) { [back, relA, relB, filA, filB].forEach((m) => { const u = m.material.uniforms; for (const n in u) if (u[n] && u[n].value === t) u[n].value = null; }); }
   const have = (name) => { const s = store.get(name); return s && s.ok ? s : null; };
+  const best = (name) => have(name) || have(maly(name));      // čo sa dá hneď kresliť: ostrý záber, inak jeho malá verzia
+  const rych = (name) => (best(name) ? Promise.resolve(best(name)) : MALE ? get(maly(name)).catch(() => get(name)) : get(name));
+  const brzo = (name) => {                                     // príchod na miesto: ostrý záber; keď nie je do 0,3 s, stačí malý a ostrý sa doplní
+    const f = get(name); if (!MALE || have(name)) return f;
+    return new Promise((ok, no) => { let z = 0; const zle = (e) => { if (++z > 1) no(e); }; f.then(ok, zle); setTimeout(() => { if (!have(name)) get(maly(name)).then(ok, zle); }, 300); });
+  };
+  const dopredu = (name) => { const s0 = store.get(name), p = get(name), s = store.get(name); if (s !== s0) s.pre = true; return p; };   // len do zásoby: dá sa zrušiť
+  /* cieľ pohybu: ostrý záber sa začne sťahovať hneď a sťahovanie do zásoby (preletené smery) sa zastaví, aby mu nebralo sieť */
+  function ciel(cap) {
+    store.forEach((s, n) => { if (s.pre && !s.ok && !s.err && s.ctl && n !== cap.name) { store.delete(n); s.ctl.abort(); } }); get(cap.name).catch(() => {});
+  }
 
   /* výšky záberov prehľadu aj v pamäti procesora: ťuk trafí to, čo je na obraze (strecha chatky, nie trávnik pod ňou).
      Ak sa obraz nedá prečítať (stránka otvorená z disku), nedá sa ani nahrať do WebGL: prehliadka ostane živá. */
@@ -429,7 +450,7 @@ export function createPhotos(o) {
     const img = s.hgt.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const g = cv.getContext('2d', { willReadFrequently: true }); if (!s.hgt.flipY) g.setTransform(1, 0, 0, -1, 0, h); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4];
-    c = { a, w, h }; cpu.set(cap.name, c); return c;
+    c = { a, w, h }; if (!s.cudzia) cpu.set(cap.name, c); return c;
   }
 
   /* ---------- nastavenie času */
@@ -621,9 +642,9 @@ export function createPhotos(o) {
     if (T) {
       const t = clamp((performance.now() - T.t0) / T.dur, 0, 1), m = T.flat ? 0 : T.mix(t); let cap = (m < 0.5 ? T.ca : T.cb) || T.ca || OV;
       if (T.aAt && !T.flat) { const n = near2(st.P, T.aAt(T.lin ? t : ease(t))); cap = st.P.caps[n.w < 0.5 ? n.a : n.b]; }
-      return { pose: st.last || poseNow(), cap, s: have(cap.name) };
+      return { pose: st.last || poseNow(), cap, s: best(cap.name) };
     }
-    measure(); const cap = capNow(); return { pose: poseNow(), cap, s: have(cap.name) };
+    measure(); const cap = capNow(); return { pose: poseNow(), cap, s: best(cap.name) };
   }
   /* prelet medzi prehľadom a miestom: vzdialenosť od miesta sa mení geometricky (miesto rastie rovnomerne, nie až na konci), smer sa otáča po guli */
   function zoomArc(C, A, B) {
@@ -654,7 +675,7 @@ export function createPhotos(o) {
       if (sig !== st.wsize && !(st.tr && !st.tr.goal)) { const was = +String(st.wsize || '').split('x')[1] || 0, near = !was || Math.abs(was - seen()) < 60; st.wsize = sig; const v = viewNow(), f = wholeWin(v, limits(v)[0]); winTo(f.F, f.uc, f.vc, near, 320); }   // malý posun (list pod prstom) hneď, veľký plynulo
     }
     if (!zahriate && !P.ov && !st.tr && !st.wait) zahrej();
-    if (!st.tr && !st.drag && !st.tilt && P.ov && between() && (!st.wait || now > late)) land();   // obraz v pokoji medzi zábermi: dobehne na najbližší presný
+    if (!st.tr && !st.drag && !st.tilt && between() && (!st.wait || now > late)) land();   // obraz v pokoji medzi zábermi: dobehne na najbližší presný
     const T = st.tr;
     if (T) {
       const t = calm.matches ? 1 : clamp((now - T.t0) / T.dur, 0, 1), e = T.lin ? t : ease(t);
@@ -666,15 +687,16 @@ export function createPhotos(o) {
       return;
     }
     putPose(poseNow());
-    if (st.t >= 1 && P.top) { const s = have(P.top.name); if (s) { single(P.top, s); return; } get(P.top.name); }
-    else if (!P.ov && (st.t > 0 ? !!P.top : onCap(P, st.a) == null)) { drawMid(P, st.a, st.t, !!st.drag || !!st.tilt || (coarse && !!dayT)); return; }   // miesto stojí alebo sa otáča medzi zábermi
+    st.ostri = false; const cisty = (cap) => { const s = best(cap.name); if (!have(cap.name)) { st.ostri = true; get(cap.name).catch(() => {}); } if (s) single(cap, s); return !!s; };   // obraz v pokoji je vždy skutočný záber; kým sa ostrý sťahuje, stojí jeho malá verzia
+    if (st.t >= 1 && P.top) { if (cisty(P.top)) return; }
+    else if (!P.ov && (st.t > 0 ? !!P.top : onCap(P, st.a) == null)) { const g = st.drag || st.tilt; drawMid(P, st.a, st.t, !(g && now - g.tm > 180) || (coarse && !!dayT)); return; }   // miesto sa otáča medzi zábermi; keď prst zastane, obraz sa zloží presne
     else if (st.t > 0 && P.top) {        // náklon: záber na kruhu a záber zhora z kamery na oblúku medzi nimi
       const ca = P.caps[nearestK(P, st.tilt ? st.tilt.aRing : st.a)];
-      drawPair(ca, have(ca.name), P.top, have(P.top.name), smooth(0.15, 0.85, st.t)); return;
+      drawPair(ca, best(ca.name), P.top, best(P.top.name), smooth(0.15, 0.85, st.t)); return;
     } else {                             // na kruhu: presný záber, medzi zábermi dva najbližšie
-      const n = near2(P, st.a), sa = have(P.caps[n.a].name);
-      if (n.w === 0) { if (sa) { single(P.caps[n.a], sa); return; } get(P.caps[n.a].name); }
-      else { drawPair(P.caps[n.a], sa, P.caps[n.b], have(P.caps[n.b].name), n.w); return; }
+      const n = near2(P, st.a);
+      if (n.w === 0) { if (cisty(P.caps[n.a])) return; }
+      else { drawPair(P.caps[n.a], best(P.caps[n.a].name), P.caps[n.b], best(P.caps[n.b].name), n.w); return; }
     }
     drawPair(OV, have(OV.name), null, null, 0);
   }
@@ -713,11 +735,11 @@ export function createPhotos(o) {
   }
   function drawMid(P, a, t, hyb) {
     const n = near2(P, a), all = [[P.caps[n.a], (1 - n.w) * (1 - t)], [P.caps[n.b], n.w * (1 - t)], [P.top, t]].filter((q) => q[0] && q[1] > 0.002), L = [];
-    all.forEach(([cap, w]) => { const s = have(cap.name); if (s && s.hgt) L.push([cap, s, w]); else get(cap.name).catch(() => {}); });
+    all.forEach(([cap, w]) => { const s = best(cap.name); if (s && s.hgt) L.push([cap, s, w]); else rych(cap.name).catch(() => {}); });
     if (!L.length) { const c = all[0][0]; drawPair(c, null, null, null, 0); return; }
     if (hyb && !svizny) {
       const c = t > 0 && P.top ? P.caps[n.w < 0.5 ? n.a : n.b] : P.caps[n.a], d = t > 0 && P.top ? P.top : n.w ? P.caps[n.b] : null, w = t > 0 ? smooth(0.15, 0.85, t) : n.w;
-      drawPair(c, have(c.name), d, d && have(d.name), w); return;
+      drawPair(c, best(c.name), d, d && best(d.name), w); return;
     }
     targets(); sync(); if (L.length > 2 && !rtC) rtC = mkRt();
     const sig = [rtA.width, rtA.height, ...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, SU.uSun.value, SU.uSMix.value, SU.uSA.value && SU.uSA.value.id, SU.uSB.value && SU.uSB.value.id, ...SU.uSkyT.value.toArray(), ...SU.uAll.value.toArray(), ...L.map((q) => q[1].col.id)].join(), v = slozMat.uniforms, RT = [rtA, rtB, rtC];
@@ -762,7 +784,7 @@ export function createPhotos(o) {
   function winTo(F, uc, vc, jump, dur, done) {   // posun a priblíženie toho istého pohľadu (kamera stojí, obraz je stále presný)
     if (jump || calm.matches) { st.tr = null; st.F = F; st.uc = uc; st.vc = vc; settle(); if (done) done(); return; }
     const cur = current(), keep = { F: st.F, uc: st.uc, vc: st.vc }; st.F = F; st.uc = uc; st.vc = vc; const b = poseNow(), end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, keep);
-    const c = capNow(); run({ dur, flat: true, goal: end, a: cur.pose, b, ca: c, sa: have(c.name), done: () => { Object.assign(st, end); if (done) done(); } });
+    const c = capNow(); run({ dur, flat: true, goal: end, a: cur.pose, b, ca: c, sa: best(c.name), done: () => { Object.assign(st, end); if (done) done(); } });
   }
   function corners(P, list) {            // rohy miesta a výška vecí na ňom
     const pts = list || [[P.c.x - 5, P.c.z - 5], [P.c.x + 5, P.c.z - 5], [P.c.x + 5, P.c.z + 5], [P.c.x - 5, P.c.z + 5]];
@@ -784,12 +806,17 @@ export function createPhotos(o) {
     return best;
   }
   function nearestK(P, a) { let best = P.ring[0], bd = 1e9; P.ring.forEach((k) => { const d = Math.abs(wrap(a - angOf(P, k))); if (d < bd) { bd = d; best = k; } }); return best; }
-  function preload(P, k) {               // susedné zábery a záber zhora dopredu, aby otáčanie a náklon nečakali; druhí susedia až po nich (rýchly ťah prejde aj 100°)
-    const i = P.ring.indexOf(k), n = P.ring.length, near = (ds) => ds.filter((d) => i >= 0 && n > Math.abs(d)).map((d) => get(P.caps[P.ring[(i + d + n * 4) % n]].name));
-    const first = near([1, -1]); if (P.top) first.push(get(P.top.name));
-    if (!(coarse && P.ov)) Promise.allSettled(first).then(() => { if (st.P === P && nearestK(P, st.a) === k) near([2, -2]); });   // prehľad na telefóne nie: záber má ~22 MB
+  function dookola(P) { return MALE ? Promise.allSettled(P.ring.map((q) => P.caps[q]).concat(P.top || []).map((c) => (have(c.name) ? null : get(maly(c.name))))) : Promise.resolve(); }   // malé verzie všetkých smerov
+  const naZaber = (a) => a + wrap(angOf(st.P, nearestK(st.P, a)) - a);   // azimut najbližšieho skutočného záberu, bez otočky dookola
+  function preload(P, k) {               // najprv malé zábery dookola (otáčanie potom na nič nečaká), potom ostrý na obraze, susedné a zhora; druhí susedia až po nich
+    const i = P.ring.indexOf(k), n = P.ring.length, near = (ds) => ds.filter((d) => i >= 0 && n > Math.abs(d)).map((d) => dopredu(P.caps[P.ring[(i + d + n * 4) % n]].name)), tu = () => st.P === P && !st.tr && !st.drag && nearestK(P, st.a) === k;
+    dookola(P).then(() => get((st.t >= 1 && P.top ? P.top : P.caps[k]).name)).then(() => {
+      if (!tu()) return; const first = near([1, -1]); if (P.top) first.push(dopredu(P.top.name));
+      if (!(coarse && P.ov)) Promise.allSettled(first).then(() => { if (tu()) near([2, -2]); });   // prehľad na telefóne nie: záber má ~22 MB
+    }).catch(() => {});
   }
   function inUse(name) {                 // textúra, ktorá sa práve kreslí alebo hneď bude (nesmie sa uvoľniť)
+    if (name[0] === '~') name = name.slice(1);
     const T = st.tr; if (T && ((T.ca && T.ca.name === name) || (T.cb && T.cb.name === name) || (T.ks && T.ks.some((k) => st.P.caps[k].name === name)))) return true;
     if (st.path && st.path.includes(name)) return true;
     const P = st.P, n = near2(P, st.a); if (P.caps[n.a].name === name || P.caps[n.b].name === name || (P.top && P.top.name === name) || name === OV.name) return true;
@@ -807,13 +834,13 @@ export function createPhotos(o) {
   const between = () => (st.t > 0 ? st.t < 1 : onCap(st.P, st.a) == null);
   function land() {
     const P = st.P, a0 = st.a, t0 = st.t; let k = null, bd = 1e9;
-    P.ring.forEach((q) => { const d = Math.abs(wrap(a0 - angOf(P, q))); if (d < bd && have(P.caps[q].name)) { bd = d; k = q; } });
-    const up = t0 > 0 && !!P.top && !!have(P.top.name) && (k == null || t0 > 0.5);
-    if (k == null && !up) { if (performance.now() > retry) { retry = performance.now() + 1500; get(P.caps[nearestK(P, a0)].name); } return; }   // v pamäti nie je žiadny: skúša sa sťahovať ďalej
+    P.ring.forEach((q) => { const d = Math.abs(wrap(a0 - angOf(P, q))); if (d < bd && best(P.caps[q].name)) { bd = d; k = q; } });
+    const up = t0 > 0 && !!P.top && !!best(P.top.name) && (k == null || t0 > 0.5);
+    if (k == null && !up) { if (performance.now() > retry) { retry = performance.now() + 1500; rych(P.caps[nearestK(P, a0)].name).catch(() => {}); } return; }   // v pamäti nie je žiadny: skúša sa sťahovať ďalej
     const A = anchor(); st.seq++; st.wait = 0;
     if (!(t0 > 0)) { spinRun(k, a0 + wrap(angOf(P, k) - a0), A); return; }
     const t1 = up ? 1 : 0, q = k == null ? nearestK(P, a0) : k, a1 = up ? a0 : angOf(P, q), aAt = (t) => (up ? a0 : a1 + wrap(a0 - a1) * t / t0), c = P.caps[q];
-    run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca: c, sa: have(c.name), cb: P.top, sb: P.top && have(P.top.name),
+    run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca: c, sa: best(c.name), cb: P.top, sb: P.top && best(P.top.name),
       pose: (e) => { const t = lerp(t0, t1, e); return poseAt(aAt(t), t, A); }, mix: (t) => smooth(0.15, 0.85, lerp(t0, t1, ease(t))),
       done: () => { st.t = t1; st.a = a1; st.k = q; follow(viewNow(), A); if (!t1) preload(P, q); } });
   }
@@ -822,16 +849,16 @@ export function createPhotos(o) {
     const P = st.P, a0 = st.a; let a1 = a0 + wrap(angOf(P, k) - a0); if (dir > 0 && a1 < a0 - 1e-3) a1 += 360; if (dir < 0 && a1 > a0 + 1e-3) a1 -= 360;
     A = A || anchor(); const ks = ringPath(P, a0, a1), my = ++st.seq;
     st.path = ks.map((q) => P.caps[q].name); st.wait = my; st.want = { my, P, k, A, a1 }; const end = () => { if (st.wait === my) st.wait = 0; };
-    late = performance.now() + WAIT;
-    return Promise.all(ks.map((q) => get(P.caps[q].name))).then(() => {
+    late = performance.now() + WAIT; ciel(P.caps[k]);
+    return Promise.all(ks.map((q) => rych(P.caps[q].name))).then(() => {
       end(); if (my !== st.seq || st.P !== P || st.t > 0 || st.drag || st.tilt) return;
       spinRun(k, a1, A);
     }, end);
   }
   function spinRun(k, a1, A) {           // samotný dobeh po kruhu; záber po ceste, ktorý ešte nie je v pamäti, zastúpi jeho sused
     const P = st.P, a0 = st.a, n0 = near2(P, a0), ca = P.caps[n0.w < 0.5 ? n0.a : n0.b], ks = ringPath(P, a0, a1); measure(); st.k = k;
-    const aAt = (e) => lerp(a0, a1, e), pair = (q) => [P.caps[q], have(P.caps[q].name)];
-    run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), k, A, a1, ks, aAt, ca, sa: have(ca.name), cb: P.caps[k], sb: have(P.caps[k].name),
+    const aAt = (e) => lerp(a0, a1, e), pair = (q) => [P.caps[q], best(P.caps[q].name)];
+    run({ dur: clamp(Math.abs(a1 - a0) * 10, 240, 760), k, A, a1, ks, aAt, ca, sa: best(ca.name), cb: P.caps[k], sb: best(P.caps[k].name),
       pose: (e) => poseAt(aAt(e), 0, A), mix: (t) => smooth(0.1, 0.9, t),
       draw: (e) => { const n = near2(P, aAt(e)); drawPair(...pair(n.a), ...(n.w ? pair(n.b) : [null, null]), n.w); },
       done: () => { st.a = angOf(P, k); follow(P.caps[k], A); preload(P, k); } });
@@ -839,33 +866,33 @@ export function createPhotos(o) {
   /* miesto: pohyb na ľubovoľný uhol a1 a náklon t1; dobeh po ťahu (v = stupne za sekundu) nadviaže na rýchlosť prsta. Chýbajúce zábery sa počkajú najviac WAIT ms */
   function glide(a1, t1, A, v) {
     const P = st.P, a0 = st.a, t0 = st.t; A = A || anchor(); if (t0 >= 1 && t1 >= 1) { rollTo(a1, A); return Promise.resolve(true); }
-    const ks = ringPath(P, a0, a1), my = ++st.seq, cs = ks.map((k) => P.caps[k]).concat(Math.max(t0, t1) > 0 && P.top ? [P.top] : []), chyba = cs.filter((c) => !have(c.name)), pohyb = Math.max(Math.abs(a1 - a0) * 11, Math.abs(t1 - t0) * 800);
-    st.path = cs.map((c) => c.name); st.k = nearestK(P, a1);
+    const ks = ringPath(P, a0, a1), my = ++st.seq, cs = ks.map((k) => P.caps[k]).concat(Math.max(t0, t1) > 0 && P.top ? [P.top] : []), chyba = cs.filter((c) => !best(c.name)), pohyb = Math.max(Math.abs(a1 - a0) * 11, Math.abs(t1 - t0) * 800);
+    st.path = cs.map((c) => c.name); st.k = nearestK(P, a1); ciel(t1 >= 1 && P.top ? P.top : P.caps[st.k]);
     const ide = () => {
       if (st.wait === my) st.wait = 0; if (my !== st.seq || st.P !== P || st.drag || st.tilt) return false; measure();
       const o3 = (e) => 1 - Math.pow(1 - e, 3), q = v ? o3 : (e) => e, aAt = (e) => lerp(a0, a1, q(e)), tAt = (e) => lerp(t0, t1, q(e)), c0 = P.caps[nearestK(P, a0)];
-      run({ dur: v ? clamp(3000 * Math.abs(a1 - a0) / Math.max(1, Math.abs(v)), 200, 900) : clamp(pohyb, 240, 900), lin: !!v, k: st.k, A, a1, t1, ks, aAt, tAt, ca: c0, sa: have(c0.name), cb: P.top, sb: P.top && have(P.top.name), mix: (t) => tAt(t),
-        pose: (e) => poseAt(aAt(e), tAt(e), A), draw: (e) => { const t = tAt(e), s = t >= 1 && have(P.top.name); if (s) single(P.top, s); else drawMid(P, aAt(e), t, true); },
+      run({ dur: v ? clamp(3000 * Math.abs(a1 - a0) / Math.max(1, Math.abs(v)), 200, 900) : clamp(pohyb, 320, 900), lin: !!v, k: st.k, A, a1, t1, ks, aAt, tAt, ca: c0, sa: best(c0.name), cb: P.top, sb: P.top && best(P.top.name), mix: (t) => tAt(t),
+        pose: (e) => poseAt(aAt(e), tAt(e), A), draw: (e) => { const t = tAt(e), s = t >= 1 && best(P.top.name); if (s) single(P.top, s); else drawMid(P, aAt(e), t, true); },
         done: () => { st.a = a1; st.t = t1; follow(viewNow(), A); preload(P, nearestK(P, a1)); } });
       return true;
     };
     if (!chyba.length) return Promise.resolve(ide());
     st.wait = my; st.want = { my, P, k: st.k, A, a1, t1 }; late = performance.now() + WAIT;
-    return Promise.race([Promise.all(chyba.map((c) => get(c.name))), new Promise((r) => setTimeout(r, 1200))]).then(ide, ide);
+    return Promise.race([Promise.all(chyba.map((c) => rych(c.name))), new Promise((r) => setTimeout(r, 1200))]).then(ide, ide);
   }
   function rollTo(a1, A) {               // zhora: pootočenie obrazu (presné, kamera stojí v oku záberu)
     const P = st.P, a0 = st.a; A = A || anchor(); const c = P.top, aAt = (e) => lerp(a0, a1, e); st.seq++;
-    run({ dur: clamp(Math.abs(a1 - a0) * 8, 200, 600), flat: true, A, a1, aAt, ca: c, sa: have(c.name), pose: (e) => poseAt(aAt(e), 1, A), done: () => { st.a = a1; follow(viewNow(), A); } });
+    run({ dur: clamp(Math.abs(a1 - a0) * 8, 200, 600), flat: true, A, a1, aAt, ca: c, sa: best(c.name), pose: (e) => poseAt(aAt(e), 1, A), done: () => { st.a = a1; follow(viewNow(), A); } });
   }
   function tiltGo(t1) {                  // dobeh náklonu na kruh (0) alebo zhora (1); zhora nadol sa natočenie stočí k najbližšiemu záberu na kruhu
     const P = st.P; if (!P.top) return Promise.resolve(false);
     const g = st.tilt || { aTop: st.a, aRing: st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a, A: anchor() }; st.tilt = null;
     const t0 = st.t, k = nearestK(P, g.aRing), ca = P.caps[k], aAt = (t) => lerpA(g.aRing, g.aTop, t), my = ++st.seq;
     st.wait = my; st.want = { my, P, tilt: true }; late = performance.now() + WAIT; const end = () => { if (st.wait === my) st.wait = 0; return false; };
-    return Promise.all([get(ca.name), get(P.top.name)]).then(() => {
+    ciel(t1 >= 1 ? P.top : ca); return Promise.all([rych(ca.name), rych(P.top.name)]).then(() => {
       end(); if (my !== st.seq || st.P !== P || st.drag || st.tilt) return false;
       measure(); st.t = t0;
-      run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca, sa: have(ca.name), cb: P.top, sb: have(P.top.name),
+      run({ dur: clamp(Math.abs(t1 - t0) * 800, 260, 800), ca, sa: best(ca.name), cb: P.top, sb: best(P.top.name),
         pose: (e) => { const t = lerp(t0, t1, e); return poseAt(aAt(t), t, g.A); }, mix: (t) => smooth(0.15, 0.85, lerp(t0, t1, ease(t))),
         done: () => { st.t = t1; st.a = aAt(t1); st.k = k; follow(viewNow(), g.A); if (!t1) preload(P, k); } });
       return true;
@@ -876,7 +903,7 @@ export function createPhotos(o) {
      po stranách by chýbal a doplnil by ho roztiahnutý okraj. */
   function swap(k, t) {
     const P = st.P, c = t ? P.top : P.caps[k], my = ++st.seq, end = () => { if (st.wait === my) st.wait = 0; return false; }; st.wait = my; st.want = { my, P, k };
-    return get(c.name).then(() => {
+    return brzo(c.name).then(() => {
       end(); if (my !== st.seq || st.P !== P) return false;
       cut(() => { st.tr = null; st.t = t; st.k = k; st.a = angOf(P, k); measure(); settle(); }); if (!t) preload(P, k); return true;
     }, end);
@@ -899,10 +926,10 @@ export function createPhotos(o) {
         /* obraz stiahnutý cez fetch sa prečítať dá, výšky do pamäte procesora sa preto pripravia až vo voľnej chvíli */
         const bm = have(OV.name).hgt.flipY === false; if (bm) (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { if (have(OV.name)) cpuOf(OV); }, { timeout: 8000 });
         try { if (!bm && !cpuOf(OV)) throw new Error('výšky prehľadu'); } catch (e) { console.warn('fotky kempu:', e && e.message); return null; }
-        st.on = true; back.visible = true; return true;
+        st.on = true; back.visible = true; setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { if (st.on) dookola(OVR); }, { timeout: 6000 }), 900); return true;
       }, (e) => { console.warn('fotky kempu: záber prehľadu sa nenačítal', (e && e.message) || ''); return false; });
     },
-    get waiting() { return !!st.wait; },                   // čaká sa na sťahovanie záberu
+    get waiting() { return !!st.wait || (!!st.ostri && !st.tr && !st.drag && !st.tilt); },   // čaká sa na sťahovanie záberu alebo na jeho ostrú verziu
     /* susedné smery a záber zhora sa sťahujú až pri prvom dotyku plátna (prvé načítanie stránky ostáva ľahké) */
     warm() { if (st.on && !st.warm) { st.warm = true; preload(st.P, onCap(st.P, st.a) != null ? onCap(st.P, st.a) : nearestK(st.P, st.a)); } },
     show(on) { back.visible = !!on && st.on; if (!on) { st.tr = null; st.drag = null; st.tilt = null; } },
@@ -948,7 +975,7 @@ export function createPhotos(o) {
       let t1 = 0;
       if (k == null) { if (turned) { k = nearestK(P, st.a); if (st.t >= 1 && P.top) t1 = 1; } else k = bestK(P, st.corners); }
       const a1 = t1 ? st.a : angOf(P, k), tc = t1 ? P.top : P.caps[k];
-      return get(tc.name).then((s) => {
+      return brzo(tc.name).then(() => {
         if (!st.on || go !== st.go) return false;
         measure(); const cur = current(), was = { P: st.P, k: st.k, a: st.a, t: st.t, F: st.F, uc: st.uc, vc: st.vc };
         if (fromOv) st.ov = { a: st.a, t: st.t };
@@ -979,14 +1006,15 @@ export function createPhotos(o) {
       st.F = opt.wide ? 0 : f.F * (opt.zoom || 1); st.uc = f.uc; st.vc = f.vc; poseNow(v); const end = { F: st.F, uc: st.uc, vc: st.vc }; Object.assign(st, midS); st.whole = !!(opt.wide && MUST); st.wsize = wsig();
       if (opt.jump || calm.matches) { Object.assign(st, end); return; }
       const go = () => { cut(() => { st.tr = null; Object.assign(st, midS); }); winTo(end.F, end.uc, end.vc, false, 520); };
-      if (have(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); const g = () => { if (st.P === OVR) go(); }; get(oc.name).then(g, g); }
+      if (best(oc.name)) go(); else { run({ dur: 1e9, flat: true, a: cur.pose, b: cur.pose, ca: cur.cap, sa: cur.s }); const g = () => { if (st.P === OVR) go(); }; rych(oc.name).then(g, g); }
     },
     /* otočenie o jeden záber (dir > 0: kamera ide doľava, ako „Otočiť pohľad doľava“); zhora pootočenie o 45° */
     rotate(dir) {
       const P = st.P; if (!st.on || st.drag || st.tilt || (st.t > 0 && st.t < 1)) return;   // náklon (aj čakajúci na záber zhora) sa nepreruší
       if (!P.ov) {                         // miesto: o 30° ďalej, ďalší klik počas pohybu pokračuje od cieľa
         if (st.drag || st.tilt || (st.tr && !st.tr.aAt)) return; const w = st.wait && st.want && st.want.my === st.wait && st.want.P === P && st.want.a1 != null ? st.want : null, T = st.tr ? halt() : w, a = T ? T.a1 : st.a, t1 = T && T.t1 != null ? T.t1 : st.t;
-        glide(a + (dir > 0 ? 30 : -30), t1, T ? T.A : null); return;
+        if (t1 >= 1) { glide(a + (dir > 0 ? 30 : -30), 1, T ? T.A : null); return; }
+        const i = P.ring.indexOf(nearestK(P, a)), q = angOf(P, P.ring[(i + (dir > 0 ? 1 : -1) + P.ring.length) % P.ring.length]); if (P.ring.length > 1) glide(a + (dir > 0 ? fwd(q - a) : -fwd(a - q)), 0, T ? T.A : null); return;   // o jeden skutočný záber ďalej
       }
       const w = !st.tr && st.wait && st.want && st.want.my === st.wait && st.want.P === P ? st.want : null;   // čaká sa na sťahovanie záberov
       if (w && w.tilt) return;             // čakajúci náklon sa nepreruší
@@ -1000,13 +1028,13 @@ export function createPhotos(o) {
       spinTo(P.ring[(i + (dir > 0 ? 1 : -1) + P.ring.length) % P.ring.length], dir);
     },
     /* náklon tlačidlom: zhora (true) alebo šikmo (false) */
-    tiltTo(top) { if (!st.on || st.tr || st.drag || st.tilt || !st.P.top) return Promise.resolve(false); if ((st.t >= 1) === !!top) return Promise.resolve(true); if (!st.P.ov) return glide(st.a, top ? 1 : 0); return tiltGo(top ? 1 : 0); },
+    tiltTo(top) { if (!st.on || st.tr || st.drag || st.tilt || !st.P.top) return Promise.resolve(false); if ((st.t >= 1) === !!top) return Promise.resolve(true); if (!st.P.ov) return glide(top ? st.a : naZaber(st.a), top ? 1 : 0); return tiltGo(top ? 1 : 0); },
     /* plus a mínus: priblíženie s bodom at = [x, z] v strede voľnej časti; ďalšie ťuknutie počas pohybu pokračuje od cieľa */
     zoomTo(f, at) {
       if (!st.on || (st.tr && !st.tr.goal)) return; measure(); const v = viewNow(), [lo, hi] = limits(v), g = st.tr ? st.tr.goal : st, [u, q] = at && st.P.ov ? uvOf(v, new THREE.Vector3(at[0], 0, at[1])) : [g.uc, g.vc];
       st.whole = false; winTo(clamp(g.F * f, lo, hi), u, q, false, 280);
     },
-    front: (id) => { const P = PL[id]; return get(P.caps[P.ring.includes(0) ? 0 : P.ring[0]].name); },   // záber miesta spredu, dopredu do pamäte
+    front: (id) => { const P = PL[id]; return brzo(P.caps[P.ring.includes(0) ? 0 : P.ring[0]].name); },   // záber miesta spredu, dopredu do pamäte
     get busy() { return api.moving || !!dayT; }, get turning() { return !!st.wait || !!st.drag || !!st.tilt || (!!st.tr && !st.tr.goal); },
     zoom(f, cx, cy) {                    // priblíženie okolo bodu plátna (css px); bez bodu okolo stredu voľnej časti
       if (!st.on || st.tr) return; st.whole = false; measure();
@@ -1042,14 +1070,14 @@ export function createPhotos(o) {
     rotMove(deg) {
       const g = st.drag; if (!g) return; const P = st.P, now = performance.now(), a = g.a0 + deg;
       g.v = lerp(g.v, (a - st.a) / Math.max(8, now - g.tm) * 1000, 0.5); g.tm = now; st.a = a;
-      if (st.t < 1) { const n = near2(P, a); [n.a, n.b].forEach((k) => { if (!have(P.caps[k].name)) get(P.caps[k].name); }); }
+      if (st.t < 1) { const n = near2(P, a); [n.a, n.b].forEach((k) => { rych(P.caps[k].name).catch(() => {}); }); }
       follow(viewNow(), g.A);
     },
     rotEnd(stoj) {                       // stoj = pustené tlačidlo: bez dobehu
       const g = st.drag; if (!g) return; st.drag = null; const v = !stoj && performance.now() - g.tm < 120 ? g.v : 0;
       const a = st.a + clamp(v * 0.22, -50, 50);   // rýchly ťah dobehne ďalej
       if (st.t >= 1) { if (Math.abs(a - st.a) > 0.5) rollTo(a, g.A); return; }
-      if (!st.P.ov) { if (Math.abs(a - st.a) > 0.5) glide(a, st.t, g.A, v); else { st.k = nearestK(st.P, st.a); preload(st.P, st.k); } return; }   // miesto ostane presne tam, kde ho hosť pustil
+      if (!st.P.ov) { const a1 = naZaber(a), t1 = st.t > 0.5 ? 1 : 0; glide(t1 ? st.a : a1, t1, g.A, !t1 && !st.t && v * (a1 - st.a) > 0 && Math.abs(v) > 40 ? v : 0); return; }   // miesto dobehne na najbližší skutočný záber: medzi zábermi je obraz dopočítaný a koruny pri kamere sa rozťahovali
       spinTo(nearestK(st.P, a), 0, g.A);
     },
     /* náklon ťahom: d = zmena náklonu od začiatku ťahu (+1 = celý náklon k pohľadu zhora); po pustení dobehne hore alebo dole */
@@ -1057,14 +1085,14 @@ export function createPhotos(o) {
       const P = st.P; if (!st.on || st.tr || st.drag || !P.top) return false;
       if (P.ov && st.t <= 0 && onCap(P, st.a) == null) return false;
       const aRing = P.ov && st.t >= 1 ? angOf(P, nearestK(P, st.a)) : st.a;
-      st.seq++; st.tilt = { t0: st.t, aTop: st.a, aRing, A: anchor(), v: 0, tm: performance.now() }; get(P.top.name); get(P.caps[nearestK(P, aRing)].name); return true;
+      st.seq++; st.tilt = { t0: st.t, aTop: st.a, aRing, A: anchor(), v: 0, tm: performance.now() }; [P.top, P.caps[nearestK(P, aRing)]].forEach((c) => { rych(c.name).catch(() => {}); }); return true;
     },
     tiltMove(d) {
       const g = st.tilt; if (!g) return; const now = performance.now(), t = clamp(g.t0 + d, 0, 1);
       g.v = lerp(g.v, (t - st.t) / Math.max(8, now - g.tm) * 1000, 0.5); g.tm = now; st.t = t; st.a = lerpA(g.aRing, g.aTop, t);
       follow(viewNow(), g.A);
     },
-    tiltEnd() { const g = st.tilt; if (!g) return; const fast = performance.now() - g.tm < 120 ? g.v * 0.25 : 0; if (!st.P.ov) { st.tilt = null; const t = clamp(st.t + fast, 0, 1), t1 = t < 0.12 ? 0 : t > 0.88 ? 1 : t; if (Math.abs(t1 - st.t) > 0.004) glide(st.a, t1, g.A); return; } tiltGo(st.t + fast > 0.5 ? 1 : 0); },
+    tiltEnd() { const g = st.tilt; if (!g) return; const fast = performance.now() - g.tm < 120 ? g.v * 0.25 : 0; if (!st.P.ov) { st.tilt = null; const t1 = st.t + fast > 0.5 ? 1 : 0; glide(t1 ? st.a : naZaber(st.a), t1, g.A); return; } tiltGo(st.t + fast > 0.5 ? 1 : 0); },
     /* staré mená (ťah v pohľade na miesto), dx v css px */
     dragStart() { return api.rotStart(); }, dragMove(dx) { if (st.drag) api.rotMove(dx * 150 / Math.max(420, vw.cw)); }, dragEnd() { api.rotEnd(); },
     preloadPlace(id, list) { const P = PL[id]; if (P && st.on) { measure(); get(P.caps[bestK(P, list)].name); } },
@@ -1082,7 +1110,7 @@ export function createPhotos(o) {
     crop: () => { measure(); const v = viewNow(); if (!st.P.ov) { const w = windowOf(st.F, st.uc, st.vc), b = bare(); return { ok: w.x + b.x0 > -1 && w.x + b.x1 < st.F + 1 && w.y + b.y0 > -1 && w.y + b.y1 < st.F + 1, F: st.F, fit: st.fit }; } const c = cropOf(v), w = windowOf(st.F, st.uc, st.vc, v); return { ...c, F: st.F, lo: limits(v)[0], u: [w.x / st.F, (w.x + vw.cw) / st.F], v: [1 - (w.y + seen()) / st.F, 1 - w.y / st.F] }; },
     state: () => ({ on: st.on, kind: st.P.ov ? 'o' : 'p', id: st.P.ov ? null : st.P.id, k: st.k, a: Math.round(st.a * 10) / 10, t: +st.t.toFixed(3), F: Math.round(st.F), uc: +st.uc.toFixed(3), vc: +st.vc.toFixed(3),
       moving: !!st.tr || !!st.drag || !!st.tilt || !!st.wait, tr: !!st.tr, top: st.t >= 1, ring: st.P.ring.slice(), canTilt: !!st.P.top, loaded: [...store.values()].filter((s) => s.ok).map((s) => s.name) }),
-    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt) s.hgt.dispose(); } }); store.clear(); cpu.clear(); tie.forEach((s) => { if (s.t) s.t.dispose(); }); tie.clear(); [rtA, rtB, rtC].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); [backMat, slozMat, lucMat].forEach((m) => m.dispose()); [relA, relB, filA, filB].forEach((m) => m.material.dispose()); },
+    dispose() { store.forEach((s) => { if (s.ok) { s.col.dispose(); if (s.hgt && !s.cudzia) s.hgt.dispose(); } }); store.clear(); cpu.clear(); tie.forEach((s) => { if (s.t) s.t.dispose(); }); tie.clear(); [rtA, rtB, rtC].forEach((r) => { if (r) { r.depthTexture.dispose(); r.dispose(); } }); grid.dispose(); back.geometry.dispose(); [backMat, slozMat, lucMat].forEach((m) => m.dispose()); [relA, relB, filA, filB].forEach((m) => m.material.dispose()); },
   };
   if (window.__SKUSKA) { window.__PH = api; window.__uhol = (d, t) => { const P = st.P; st.tr = null; st.a = angOf(P, 0) + d; st.t = t || 0; const n = near2(P, st.a); return Promise.all([get(P.caps[n.a].name), get(P.caps[n.b].name), get(P.top.name)]).then(() => { settle(); return [P.id, n.a, n.b, n.w]; }); }; window.__svizny = () => [svizny, meraj]; }
   return api;

@@ -1949,10 +1949,11 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     });
   }
   function soloOff() { if (view3d && ready3d && view3d.state && view3d.state().solo) view3d.hideUnit(true); }
+  function closeUp(p) { return !!(p && view3d && ready3d && view3d.hasShot && view3d.hasShot(p.id)); }   // má miesto vlastné zábery zblízka (chatka ich má, ubytovňa sa ukáže v celom kempe)
   /* plátno pri vybranom mieste: zblízka so zostavou hosťa (záber spredu, číslo parcely sa číta rovno), alebo celý kemp s vyznačeným miestom */
   function place3d() {
     var p = byId(state.sel); if (!view3d || !ready3d || !p || view3d.state().room.active) return;
-    if (p.unit === 'lodge') { soloOff(); view3d.focusUnit(p.id); }
+    if (p.unit === 'lodge' && !closeUp(p)) { soloOff(); view3d.focusUnit(p.id); }
     else if (state.where) { soloOff(); frame3d(true); }
     else if (view3d.state().solo !== p.id) view3d.showUnit(p.id, { k: 0 });
   }
@@ -1976,7 +1977,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   function selectUnit(id, fromPanel, at) {   // at = návrh iného termínu alebo miesta: Späť vráti na miesto aj termín, pri ktorom ho hosť dostal
     var p = byId(id); if (!p || catKey(p) == null) return;
     if (at) state.came = at; else cameFrom(); pickPlace(p); state.hold = null; state.quick = false; state.step = 'unit'; sheetOpen(); update();
-    if (fromPanel || p.unit !== 'lodge') place3d();
+    if (fromPanel || p.unit !== 'lodge' || closeUp(p)) place3d();
   }
   function setCat(k) {
     if (k == null || (CATS.indexOf(k) < 0 && k !== ZCAT && !LODGE_T[k])) return;
@@ -2686,7 +2687,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   var visN = 0;
   function paintVis() { var c = api3d.cover(), n = Math.round(c ? c.top - stageEl.getBoundingClientRect().top : stageEl.clientHeight); if (n !== visN) { visN = n; stageEl.style.setProperty('--vis', n + 'px'); stageEl.classList.toggle('low', n < 140); } }   // koľko plátna je vidieť nad listom
   function paintView() {
-    var p = byId(state.sel), at = p && p.unit !== 'lodge' && (state.step === 'stay' || STEPS.indexOf(state.step) > 1), on = at && ready3d && !!view3d && (state.step === 'unit' || state.step === 'stay' || !sheetOn());
+    var p = byId(state.sel), at = p && (p.unit !== 'lodge' || closeUp(p)) && (state.step === 'stay' || STEPS.indexOf(state.step) > 1), on = at && ready3d && !!view3d && (state.step === 'unit' || state.step === 'stay' || !sheetOn());
     vsw.hidden = !on; if (on) vsw.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-w') === '1') === state.where)); });
     if (ready3d) return;
     var show = at && !state.where && hasPic(p); still.hidden = !show; if (!show) return;
