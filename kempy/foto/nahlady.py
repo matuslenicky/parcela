@@ -4,7 +4,7 @@
 import json, os, numpy as np
 from PIL import Image, ImageDraw
 import pohlady as p
-HERE = os.path.dirname(os.path.abspath(__file__)); DST = os.path.join(os.path.dirname(HERE), 'pullmann', 'fotky'); OUT = os.path.join(DST, 'n'); REZ = os.path.join(HERE, 'out', 'rez')
+HERE = os.path.dirname(os.path.abspath(__file__)); DST = os.path.join(os.path.dirname(HERE), 'pullmann', 'fotky'); OUT = os.path.join(DST, 'n'); REZ = os.environ.get('ZDROJ') or os.path.join(HERE, 'out', 'rez')
 F = json.load(open(os.path.join(DST, 'fotky.json'), encoding='utf-8')); os.makedirs(OUT, exist_ok=True)
 C = json.load(open(os.path.join(os.path.dirname(HERE), 'pullmann', 'camp.json'), encoding='utf-8')); O, S = C['origin'], C['pxPerM']                     # rohy parciel ako na mape (camp.json)
 def rohy(q):

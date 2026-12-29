@@ -2,11 +2,12 @@
 #   python kempy/foto/publikuj.py            (spúšťa sa z koreňa repozitára; dá sa púšťať opakovane, prevádza len nové a zmenené zábery)
 #   LEN_TIENE=1 … publikuj.py                (len hodinové mapy tieňov a podiely na miestach; zaklad a obloha musia sedieť s tieňom na záberoch, tie ostávajú)
 #   CIEL=<priečinok fotky inej pracovnej kópie>, TIENE=<priečinok s mapami>, ZDROJ=<priečinok so zábermi>
-# Farba ide do WebP (KVALITA, predvolene 82), mapa výšok ostáva 8-bitové PNG (bezstratovo, z nej sa počíta hĺbka a reliéf).
+# Farba ide do WebP (KVALITA, predvolene 82), mapa výšok ostáva 8-bitové PNG (z nej sa počíta hĺbka a reliéf; vysky.py vyhladí len šum trávy).
 # fotky.json = opis kamier z pohlady.py + čo je naozaj hotové (have pri miestach, diely prehľadu); build-viewer.js ho vloží do camp3d.js.
 # Zverejňujú sa len moje rendre, nikdy fotky používateľa ani zábery z dronu.
 import json, os, sys
 from PIL import Image
+import vysky as vysky_png
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.environ.get('ZDROJ') or os.path.join(HERE, 'out', 'rez'); DST = os.environ.get('CIEL') or os.path.join(ROOT, 'kempy', 'pullmann', 'fotky'); LEN_T = os.environ.get('LEN_TIENE') == '1'; MAN = os.path.join(HERE, 'out', 'pohlady', 'fotky.json')
 Q = int(os.environ.get('KVALITA', 82))
@@ -22,7 +23,7 @@ def prevod(meno, vysky=True):
     if novsi(a, b): Image.open(a).convert('RGB').save(b, 'WEBP', quality=Q, method=6); nove += 1
     if vysky:
         a, b = os.path.join(SRC, meno + '.v.png'), os.path.join(DST, meno + '.v.png')
-        if novsi(a, b): Image.open(a).convert('L').save(b, 'PNG', optimize=True)
+        if novsi(a, b): vysky_png.uloz(a, b)
 
 def zabery():
     global P, SM, miesta, caka

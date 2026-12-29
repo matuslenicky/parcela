@@ -882,13 +882,14 @@ function mount(host, api) {
   }
   /* myš nad miestom, ktoré sa dá otvoriť: ruka ako nad tlačidlom */
   let hovAt = 0, hovOn = false; const hov = (on) => { if (on !== hovOn) { hovOn = on; renderer.domElement.style.cursor = on ? 'pointer' : ''; } };
-  renderer.domElement.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !NOCARD) return; if (e.buttons || !phOn() || mode !== 'map' || solo || PH.moving) { hov(false); return; }
-    const t = performance.now(); if (t - hovAt < 50) return; hovAt = t;
+  let hovT = 0; const hovPos = (e) => {   // najviac raz za 50 ms; posledná poloha sa vyhodnotí vždy, aj keď myš zastala hneď po predchádzajúcej
+    clearTimeout(hovT); if (e.buttons || !phOn() || mode !== 'map' || solo || PH.moving) { hov(false); return; }
+    const t = performance.now(); if (t - hovAt < 50) { const p = { clientX: e.clientX, clientY: e.clientY, pointerType: 'mouse' }; hovT = setTimeout(() => hovPos(p), 55); return; } hovAt = t;
     if (api.tap && api.tap(e.clientX, e.clientY, true)) { hov(true); return; } if (api.pickable && !api.pickable()) { hov(false); return; }
     const q = photoPick(e); hov(!!(q && q[1]));
-  });
-  renderer.domElement.addEventListener('pointerleave', () => hov(false));
+  };
+  renderer.domElement.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && NOCARD) hovPos(e); });
+  renderer.domElement.addEventListener('pointerleave', () => { clearTimeout(hovT); hov(false); });
   const KEY = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' };
   const onKey = (e, v) => {
     if (!KEY[e.code]) return;
