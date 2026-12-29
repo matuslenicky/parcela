@@ -13,9 +13,9 @@ def rohy(q):
 OBR = {q['id']: rohy(q) for q in C['parcels']}
 W, H, K = 480, 360, 3
 for mid, m in F['miesta'].items():
-    q = OBR[mid]; m['c'] = [m['c'][0], -m['c'][1]]; m['eye'] = [[e[0], -e[2], e[1]] for e in m['eye']]; c = [*m['c'], 0]; best = None   # fotky.json má osi prehliadky (x, výška, juh)
+    q = OBR.get(mid); chata = mid in p.CHATKY; m['c'] = [m['c'][0], -m['c'][1]]; m['eye'] = [[e[0], -e[2], e[1]] for e in m['eye']]; c = [*m['c'], 0]; best = None   # fotky.json má osi prehliadky (x, výška, juh)
     if len(mid) == 1: q = None                                                                                   # plocha bez čísla: miesto určí recepcia, preto bez obrysu
-    for k in m['have'][:8]:
+    for k in m['have'][:1 if chata else 8]:                                                                      # chatka: záber spredu na terasu
         v = np.asarray(Image.open(os.path.join(REZ, '%s-%d.v.png' % (mid.lower(), k))).convert('L'), np.float32); n = v.shape[0]
         uv = [p.premietni(m['eye'][k], c, F['tan'], (*a, 0)) for a in (q or [(m['c'][0] + dx, m['c'][1] + dy) for dx, dy in ((-5, -5), (5, -5), (5, 5), (-5, 5))])]
         maska = Image.new('L', (n, n)); ImageDraw.Draw(maska).polygon([(u * n, (1 - w) * n) for u, w in uv], fill=1); M = np.asarray(maska, bool)
@@ -24,7 +24,7 @@ for mid, m in F['miesta'].items():
     s, k, uv, vid = best; im = Image.open(os.path.join(REZ, '%s-%d.jpg' % (mid.lower(), k))).convert('RGB'); n = im.width
     P = [(u * n, (1 - w) * n) for u, w in uv]; x0, x1, y0, y1 = min(a[0] for a in P), max(a[0] for a in P), min(a[1] for a in P), max(a[1] for a in P)
     if q: w = max((x1 - x0) * 1.35, (y1 - y0) * 1.5 * W / H)
-    else: w = n * .98
+    else: w = n * (.72 if chata else .98)
     w = min(w, n); h = w * H / W; cx, cy = min(max((x0 + x1) / 2, w / 2), n - w / 2), min(max((y0 + y1) / 2 - h * .04, h / 2), n - h / 2)
     b = im.crop((int(cx - w / 2), int(cy - h / 2), int(cx + w / 2), int(cy + h / 2))).resize((W * K, H * K), Image.LANCZOS)
     if q:

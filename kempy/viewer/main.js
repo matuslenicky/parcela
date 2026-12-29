@@ -470,7 +470,8 @@ function mount(host, api) {
       const u = byId[s.id]; if (!u) return;
       const m = u.fill.material, r = u.ring.material;
       if (CATS) {                          // len zvolená kategória: voľné výrazne žlté, obsadené červené, ostatné miesta bez farby
-        if (s.sel) { const kit = solo === s.id && KITS && crowd.has(s.id); m.color.set(0x0a5bab); m.opacity = mode === 'room' ? 0.14 : kit ? 0 : solo ? 0.36 : 0.72; r.color.set(0x0a5bab); u.ring.visible = !kit; if (kit) edgeOf(u).visible = true; }   // pri žiadosti musí byť parcela hosťa zreteľná aj medzi susednými; keď na nej stoja jeho veci, stačí biely obrys (farebná plocha by presvitala cez ne)
+        if (s.sel) { const kit = solo === s.id && KITS && crowd.has(s.id); m.color.set(0x0a5bab); m.opacity = mode === 'room' ? 0.14 : kit ? 0 : solo ? 0.36 : 0.72; r.color.set(0x0a5bab); u.ring.visible = !kit; if (kit) edgeOf(u).visible = true;
+          if (u.lodge && solo === s.id && phOn() && PH.has(s.id)) { m.opacity = 0; u.ring.visible = false; } }   // chatka zblízka: na streche nič neprekáža   // pri žiadosti musí byť parcela hosťa zreteľná aj medzi susednými; keď na nej stoja jeho veci, stačí biely obrys (farebná plocha by presvitala cez ne)
         else if (!s.on || mode === 'room' || solo) { m.opacity = 0; u.ring.visible = false; }
         else if (s.color != null) { m.color.set(s.color); m.opacity = s.alpha != null ? s.alpha : 0.8; u.ring.visible = s.ring !== false; if (u.ring.visible) r.color.set(s.ring != null ? s.ring : 0xffffff); }
         else if (s.taken) { m.color.set(0xd93025); m.opacity = 0.66; r.color.set(0x7d130b); u.ring.visible = true; }

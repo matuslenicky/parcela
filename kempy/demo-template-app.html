@@ -1469,7 +1469,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   }
   /* obrázok miesta: so zostavou hosťa, ak je hotový, inak prázdne miesto; chatka a ubytovňa majú ikonu */
   function pic(p, small, now) {
-    var z = hasPic(p); if (p.unit === 'lodge') return ico(lodgingOf(p).beds ? 'hostel' : 'cabin');
+    var z = hasPic(p); if (p.unit === 'lodge' && !p.raw.foto) return ico(lodgingOf(p).beds ? 'hostel' : 'cabin');   // foto: build-demo.js, keď je hotový náhľad fotky/n
     return '<img src="' + esc(picOf(p, small)) + '" width="' + (z ? small ? 240 : 720 : 480) + '" height="' + (z ? small ? 160 : 480 : 360) + '" alt="' + esc(picAlt(p)) + '"' + (now ? '' : ' loading="lazy"') + ' decoding="async">';
   }
   function thumb(p, small) { return '<span class="pl-i' + (hasPic(p) ? ' z' : '') + '">' + pic(p, small) + '</span>'; }
@@ -2016,7 +2016,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   function goForm(p) {
     if (!p || blockOf(p) || sentFor(p)) return; if (!state.need && veh && p.allow && p.allow.indexOf(veh) < 0) veh = '';   // na plochu len pre stany sa neprenesie karavan z iného miesta
     state.step = 'form'; sheetOpen(); update(); loadPlan().catch(function () { /* mapka po odoslaní nebude, súhrn áno */ });   // 3 kB dopredu, aby bola po odoslaní hneď
-    if (p.unit !== 'lodge' && !sheetOn()) place3d();   // na telefóne je mapa pod žiadosťou, záber miesta sa nesťahuje
+    if ((p.unit !== 'lodge' || closeUp(p)) && !sheetOn()) place3d();   // na telefóne je mapa pod žiadosťou, záber miesta sa nesťahuje
   }
   function backTo() {   // kam vedie Späť z detailu miesta
     var c = state.came; if (c && (c.s || c.alt)) return c.step; if (c) return c.step === 'pick' && state.dated ? 'pick' : 'kind';
@@ -2561,7 +2561,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   };
   /* značka s cenou nad miestom, o ktorom panel práve hovorí (najlepšie v ponuke, vybrané v detaile); drží sa mapy pri posúvaní aj otáčaní */
   var pinEl = document.getElementById('pin'), pinId = null, pinTxt = '', pinXY = '';
-  function pinOf() { if (state.step === 'pick') return offer().lead; var p = byId(state.sel); return p && ((state.step === 'unit' && p.unit === 'lodge' && !p.taken) || state.step === 'stay' && p.unit === 'lodge' || state.where) ? p : null; }
+  function pinOf() { if (state.step === 'pick') return offer().lead; var p = byId(state.sel); return p && ((p.unit === 'lodge' && !closeUp(p) && (state.step === 'unit' && !p.taken || state.step === 'stay')) || state.where) ? p : null; }
   function pinPaint() { var p = ready3d ? pinOf() : null; pinId = p ? p.id : null; var t = p ? '<b>' + esc(p.unit === 'lodge' ? L(T[p.t].short || p.id) : p.id) + '</b>' + (state.step === 'stay' ? '' : ' ' + (blockOf(p) && state.booked !== p.id ? LC(chipOf(p)[0]) : state.dated ? sumOf(p) : nightTxt(quote(p, true).sum / NIGHTS))) : ''; pinEl.classList.toggle('plain', !(state.step === 'pick' || state.where)); if (t !== pinTxt) { pinTxt = t; pinEl.innerHTML = t; pinXY = ''; if (p && view3d.reach) view3d.reach(p.id); } }
   function pinMove() {
     requestAnimationFrame(pinMove); if (sheetOn()) paintVis();

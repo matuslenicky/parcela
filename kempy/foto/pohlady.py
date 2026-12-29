@@ -57,17 +57,23 @@ def obrys(p):
     if p.get('pts') and not p.get('w'): return [P(q) for q in p['pts']]
     a = math.radians(p.get('ang') or 0); w, h = p['w'] / 2, p['h'] / 2
     return [P((p['c'][0] + x * math.cos(a) - y * math.sin(a), p['c'][1] + x * math.sin(a) + y * math.cos(a))) for x, y in ((-w, -h), (w, -h), (w, h), (-w, h))]
-def miesta():                                  # id, stred, uhol, polomer, obrys (chatka a ubytovňa sa vyberajú v prehľade, pohľady nemajú)
+# chatka (29. 12. 2026): ťuk na ňu v prehľade ukáže pohľad zblízka ako pri parcele. Kamera je nižšie než pri parcelách, aby bolo vidieť terasu a stenu, nie len strechu;
+# ang = natočenie prvého záberu (spredu a z boku, na terasu), sklon v stupňoch, odstup v metroch
+CHATKY = {'Chatka': {'ang': -62, 'sklon': 36, 'odstup': 15.5}}
+def miesta():                                  # id, stred, uhol, polomer, obrys (ubytovňa sa vyberá v prehľade, pohľady nemá)
     out = []
     for p in D['parcels']:
         t = D['types'].get(p['t'], {})
         q = {**p, 'w': 10 * S, 'h': 10 * S, 'ang': 0} if t.get('unit') == 'zone' else p        # plocha bez čísla: vzorové miesto 10 × 10 m v strede (ZONE_SPOT v main.js)
         out.append((p['id'], P(q['c']), q.get('ang') or 0, math.hypot(q['w'], q['h']) / 2 / S, obrys(q)))
+    for l in D.get('lodges', []):
+        if l['id'] in CHATKY: c = P(l['c']); out.append((l['id'], c, CHATKY[l['id']]['ang'], 4.0, [[c[0] + (P(q)[0] - c[0]) * 1.35, c[1] + (P(q)[1] - c[1]) * 1.35] for q in l['pts']]))
     return out
-def vzdial(m): return max(14.0, m[3] * 2.75)
+def vzdial(m): return CHATKY[m[0]]['odstup'] if m[0] in CHATKY else max(14.0, m[3] * 2.75)
+def sklon(m): return CHATKY[m[0]]['sklon'] if m[0] in CHATKY else SKLON
 def kamera(m, k):                             # k = 8: zhora z tej istej vzdialenosti (hore na obraze je smer, kam sa pozerá k = 0)
     i, c, ang, r, ob = m; d = vzdial(m)
-    return {'meno': '%s-%d' % (i.lower(), k), 'oko': oko(c, 180 + ang, ZSKLON, d) if k == 8 else oko(c, 180 + ang + 45 * k, SKLON, d), 'ciel': [*c, 0], 'fov': round(2 * math.degrees(math.atan(MTAN)), 4), 'res': [MRES, MRES], 'samples': MSAMP,
+    return {'meno': '%s-%d' % (i.lower(), k), 'oko': oko(c, 180 + ang, ZSKLON, d) if k == 8 else oko(c, 180 + ang + 45 * k, sklon(m), d), 'ciel': [*c, 0], 'fov': round(2 * math.degrees(math.atan(MTAN)), 4), 'res': [MRES, MRES], 'samples': MSAMP,
             'near': round(d * .25, 2), 'far': round(d * 12, 1), 'volne': [[round(v, 2) for v in q] for q in ob]}
 if __name__ == '__main__':
     M = miesta(); V = lambda e: [round(e[0], 3), round(e[2], 3), round(-e[1], 3)]                  # scéna -> prehliadka

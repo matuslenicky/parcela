@@ -87,6 +87,7 @@ if (FLOWAPP) {   // stránka s ponukou: geometriu kempu má mapa (camp3d.js), st
     data.veci = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(__dirname, 'viewer', 'catalog.json'), 'utf8')).map((e) => [e.id, [e.n, /^(pristresok|vybava)$/.test(e.tab) ? 'doplnky' : e.tab, e.cat, e.L]]));
   }
   if (fs.existsSync(zf)) data.zostavy = JSON.parse(fs.readFileSync(zf, 'utf8'));
+  if (data.lodges) data.lodges = data.lodges.map((q) => (fs.existsSync(path.join(dir, 'fotky', 'n', q.id.toLowerCase() + '.webp')) ? { ...q, foto: true } : q));   // chatka so zábermi zblízka má v zozname fotku
   const vf = path.join(dir, 'fotky', 'z', 'vybava.json'); if (fs.existsSync(vf)) data.vybava = JSON.parse(fs.readFileSync(vf, 'utf8'));   // čo sa k vzorovej zostave na ktoré miesto už nezmestí (kempy/foto/vybava.cjs)
   if (WEB) data.web = { cesta: WEB.cesta, jazyky: ['en', 'de', 'pl', 'cs'].filter((l) => fs.existsSync(path.join(dir, WEB.cesta, l, 'index.html'))) };
   // obsadenosť po nociach zhodná s ukážkou Recepcie (súbor vyrába Recepcia); keď chýba, stránka si vzorovú obsadenosť dopočíta
