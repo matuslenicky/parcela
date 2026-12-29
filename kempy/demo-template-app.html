@@ -1485,7 +1485,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
   /* ---------- čo platí: nič vopred, storno zadarmo, kedy je miesto hosťa ---------- */
   function stornoDay(p) { var d = CAMP.storno && p.unit !== 'lodge' && !zoneFull(p) ? addDays(state.from, -CAMP.storno) : ''; return d > todayIso ? d : ''; }
   function plusTxt(p) {   // čo je v cene navyše, aby zapnutý doplnok nikoho neprekvapil
-    var e = state.elec && ELEC && powerOk(p), z = state.pet && PET; if (p.unit === 'lodge') return PARK && Math.min(state.cars, carsMax(p)) ? ', ' + L('aj s parkovaním') : '';
+    var e = state.elec && ELEC && powerOk(p), z = state.pet && PET; if (p.unit === 'lodge') return PARK && Math.min(state.cars, carsMax(p)) ? ', ' + L('aj s parkovaním') : TAX && !state.dated ? ', ' + L('aj s daňou') : '';   // cenník hovorí 69 €, s daňou za dvoch je to 70 €
     return e || z ? ', ' + L(e && z ? 'aj s elektrinou a zvieraťom' : e ? 'aj s elektrinou' : 'aj so zvieraťom') : '';
   }
   function trustTxt(p) { var d = stornoDay(p); return d ? L('Bez registrácie a platby vopred, zadarmo zrušíte do {d}.', { d: fmtDay(d) }) : L('Bez registrácie, teraz nič neplatíte.'); }

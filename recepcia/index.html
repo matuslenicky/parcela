@@ -386,7 +386,7 @@ svg { display: block; flex: none; }
 .field [aria-invalid="true"] { border-color: var(--bad); border-width: 2px; }
 .err { font-size: var(--fs-text); font-weight: 650; color: var(--bad); scroll-margin-bottom: 92px; }
 .hint, .sk-sub { font-size: var(--fs-text); line-height: 1.4; color: var(--muted); }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 
 /* PANEL (odpoveď, nová rezervácia, prijatie platby): na počítači príde sprava, na telefóne zdola a dá sa ťahať */
 .sheet { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(580px, 100vw); max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: var(--card); color: var(--ink); box-shadow: var(--sh-3); border-radius: 26px 0 0 26px; overflow: hidden; --p: 0; }
@@ -2730,9 +2730,10 @@ function openSheet(html, from) {
   if (job) { const v = job.get(); putDraft(job.key, v); job = null; }   // z rozpísanej rezervácie sa prešlo na zatvorenie miesta: rozpísané ostane odložené
   sheetIn.style.pointerEvents = ''; errEl = null;
   opener = from || document.activeElement; openKey = dataKey(opener);
-  sheetIn.innerHTML = html; nbs(sheetIn); sheetIn.scrollTop = 0;
+  sheetIn.innerHTML = html; nbs(sheetIn);
   if (!sheet.open) { sheet.showModal(); sheetAt = performance.now(); if (!sS.moving()) sS.set(1); }
   if (!inSheet()) { sheetId = Date.now(); history.pushState({ sheet: sheetId }, ''); }   // aj panel otvorený počas zatvárania predošlého má vlastný krok
+  sheet.scrollTop = sheetIn.scrollTop = 0;   // až po otvorení: skrytý panel posun nenuluje a ostal by odrolovaný z minula
   sS.to(0, { response: 0.34, damping: 1 });
   dressSegs(sheetIn);
   const f = $('[data-focus]', sheetIn) || $('h2', sheetIn); if (f) f.focus({ preventScroll: true });
