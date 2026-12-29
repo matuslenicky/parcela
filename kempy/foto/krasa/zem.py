@@ -71,7 +71,8 @@ def zm_dlazby(PR, T, mats, lemy, kol, z=.045):
             if fa < 0: p.append((X[a[1]], Y[a[0]]))
             if (fa < 0) != (fb < 0): t = fa / (fa - fb); p.append((X[a[1]] + t * (X[b[1]] - X[a[1]]), Y[a[0]] + t * (Y[b[0]] - Y[a[0]])))
         if len(p) > 2: POL.append(p)
-    C = np.array([np.mean(p, 0) for p in POL]); vlast = np.full(len(POL), -1); naj = np.full(len(POL), 9e9); pl = []
+    C = np.array([np.mean(p, 0) for p in POL]); w = zm_z(C[:, 0], C[:, 1], False) > -.08; POL = [p for p, a in zip(POL, w) if a]; C = C[w]      # v priehlbine pred hrádzou by rovná dlažba visela nad svahom, tam chodník maľuje zem
+    vlast = np.full(len(POL), -1); naj = np.full(len(POL), 9e9); pl = []
     for ip, pts in enumerate(T['plochy']):
         P_ = np.array(pts); q = np.roll(P_, -1, 0); e = int(np.argmax(np.hypot(*(q - P_).T))); an = math.atan2(*(q[e] - P_[e])[::-1]); pl.append((math.cos(an), math.sin(an))); vn = np.zeros(len(C), bool); od = np.full(len(C), 9e9)
         for a, b in zip(P_, q):
@@ -88,7 +89,7 @@ def zm_dlazby(PR, T, mats, lemy, kol, z=.045):
         w = W == len(pl) + ic
         if w.any(): U[w, 0], U[w, 1], _ = na_osi(q, B[w])
     zm_siet('dlazby', V, Q, mats, kol, mi=(vlast >= len(pl)).astype(int), atr={'dl': U}); asf = PR[1].astype(np.float32)
-    zm_lem(F, lambda x, y: zm_v(asf, x, y) > .55, [(0, z), (0, z + .006), (.06, z + .006), (.07, z), (.07, .0)], 'dlazby obruba', lemy, kol, skos=.01); zm_lem(F, lambda x, y: zm_v(asf, x, y) <= .55, [(0, z), (.004, .0)], 'dlazby hrana', lemy, kol, skos=.01)
+    zm_lem(F, lambda x, y: (zm_v(asf, x, y) > .55) & (zm_z(x, y, False) > -.08), [(0, z), (0, z + .006), (.06, z + .006), (.07, z), (.07, .0)], 'dlazby obruba', lemy, kol, skos=.01); zm_lem(F, lambda x, y: (zm_v(asf, x, y) <= .55) & (zm_z(x, y, False) > -.08), [(0, z), (.004, .0)], 'dlazby hrana', lemy, kol, skos=.01)
 def zm_obrubniky(PR, T, mat, kol):
     """Nízky nájazdový obrubník pozdĺž asfaltu, len kde za ním je tráva; pri štrku a dlažbe je pás kociek v rovine (maľuje ho zem)."""
     asf, ost = PR[1].astype(np.float32), np.minimum(np.minimum(PR[0], PR[2]), PR[3] - 1.35).astype(np.float32); MK = ZMA.Mapa(ZMA.KX0, ZMA.KY1, ZMA.KROZ / ZMA.KN, ZMA.KN, ZMA.KN); h = MK.prazdna(); MK.poly(h, T['kemp'])

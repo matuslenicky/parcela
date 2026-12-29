@@ -130,3 +130,19 @@ for s in D['saplings']:
 # ranný tieň stromov pri recepcii a pri potoku na M21 – M23 v skutočnosti nedosiahne: na záberoch ostávajú skutočne vysoké (borovice 15 – 16 m, fotky A/01, A/07),
 # len mapy tieňov im pre dané hodiny dajú strop, aby sa tieň zastavil pred parcelou (tiene.py). Zo skenu z marca 2023 by na M23 a M22 medzi 7:30 a 9:30 dopadol.
 D['tien_strop'] = {'miesta': ['M21', 'M22', 'M23'], 'do': 11.0}
+# ---- 29. 12. 2026: úpravy používateľa nad hotovým kempom (rovnaké sú v camp.json)
+# štyri červené kríky stoja v jednom rade tesne pri M19, nie na nej; workoutové ihrisko je kvôli nim o 0,9 m západnejšie
+_m19 = [[2442, 1282], [2437, 1267], [2432, 1249], [2427, 1233]]
+D['shrubs'] = [s for s in D['shrubs'] if list(s[:2]) not in _m19] + [[round(2429.2 + (y - 1233) * .0627 - 6.6, 1), y, 4.6, 'r'] for y in (1282.5, 1266, 1249.5, 1233)]
+for a in D['areas']:
+    if a['name'] == 'Workoutové ihrisko': a['pts'] = [[x - 9, y] for x, y in a['pts']]
+# bazén: v strede plota pri chodníku je vchod široký 2,5 m, dláždený od chodníka po terasu
+for f in D['fences']:
+    if f['name'] == 'plot okolo bazéna':
+        i = next(k for k, p in enumerate(f['pts']) if p == [1785, 1407]); f['pts'], _z = f['pts'][:i + 1] + [[1773.8, 1413.4]], [[1752.2, 1425.8]] + f['pts'][i + 1:]
+        D['fences'].append({**f, 'name': 'plot okolo bazéna, západ', 'pts': _z}); break
+D['roads'].append({'name': 'vchod k bazénu', 'kind': 'paved', 'w': 25, 'lamps': False, 'pts': [[1753, 1402], [1763, 1419.6], [1773.5, 1437.8]]})
+# od terasy reštaurácie ide kolmo na hrádzu chodník k cyklotrase, vedie medzi kmeňmi; koruna nad ním je užšia, aby ho bolo vidieť
+D['roads'].append({'name': 'chodník na cyklotrasu', 'kind': 'paved', 'w': 20, 'lamps': False, 'pts': [[1508, 1581.6], [1498, 1576], [1424, 1534.6], [1364, 1501.1]]})
+for t in D['trees']:
+    if t[:2] == [1468, 1604]: t[2] = 36

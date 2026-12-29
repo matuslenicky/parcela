@@ -592,6 +592,7 @@ def _okolie():
         cesty_ = lambda y, d, s: (lo(y) + d, y, math.degrees(math.atan2(-10.0 * s, (lo(y + 5) - lo(y - 5)) * s)), 'c')
         MIESTA = [cesty_(620, 76, -1), cesty_(1545, 43, 1), cesty_(2075, 74, -1), cesty_(150, 46, 1), cesty_(2640, 78, -1)] + [(ph_(3985.9 + 24.8 * t) - 27, 3985.9 + 24.8 * t, a, 't') for t, a in ((5, 194), (6, 14), (10, 194), (11, 14))] + [(1412 + 25 * k, 2668, 92, 't') for k in (1, 3, 6, 7, 9, 11)] + [(2424, 2872, 8, 't'), (1944, 2800, 95, 't'), (3206, 2690, 60, 't'), (3830, 185, 0, 't'), (2010, 3422, 95, 't'), (3096, 1960, 140, 't'), (2322, 560, 85, 't'), (3946, 408, 120, 't')]
         for i, (x, y, a, t) in enumerate(MIESTA):
+            if t == 'c': continue                 # 29. 12. 2026: hlavná cesta je bez áut, ostávajú len zaparkované (poradie farieb sa nemení)
             o = bpy.data.objects.new('okolie auto %d' % i, AUTA[i % len(AUTA)]); KOL.objects.link(o); o.location = (*P((x, y)), zr(y, x) + .01 if t == 'c' else float(vys(x, y)) + .085); o.rotation_euler = (0, 0, rad(a + AUTO_SMER))
             for s in o.material_slots:
                 if s.material and s.material.name.startswith('okolie lak #ffffff'): s.link = 'OBJECT'; s.material = LAK(FA[(i * 3 + 1) % len(FA)], .22)
@@ -633,7 +634,11 @@ def _okolie():
         if m is None or m.name in RIEKY: ME.materials[i] = VODA(); continue
         nt = m.node_tree; v = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.inputs['Surface'].is_linked), None)
         if v is None: continue
-        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'von'; nt.links.new(mixs(nt, K.rozsah(nt, a.outputs['Fac'], .15, .85, 0, 1, True), v.inputs['Surface'].links[0].from_socket, vonku(nt)), v.inputs['Surface']); von_ok += 1
+        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'von'; kv_ = K.rozsah(nt, a.outputs['Fac'], .15, .85, 0, 1, True)
+        if 'ZU' in globals() and 'okolie' in ZU.OBR:         # chodník od reštaurácie na cyklotrasu vedie aj po svahu za hranicou kempu: kde je v mape dlažba, farba okolia ju neprekryje
+            dl_ = ZU.rgb(nt, ZU.obr(nt, ZU.OBR['okolie'], ZU.uvo(nt, svet(nt))).outputs['Color'])[2]; x_, y_, _z = sep(nt, svet(nt)); tu = MO(nt, 'MULTIPLY', MO(nt, 'MULTIPLY', MO(nt, 'GREATER_THAN', x_, -84.0), MO(nt, 'LESS_THAN', x_, -60.0)), MO(nt, 'MULTIPLY', MO(nt, 'GREATER_THAN', y_, 18.0), MO(nt, 'LESS_THAN', y_, 36.0)))
+            kv_ = MO(nt, 'MULTIPLY', kv_, MO(nt, 'SUBTRACT', 1.0, MO(nt, 'MULTIPLY', tu, K.rozsah(nt, MO(nt, 'MULTIPLY_ADD', dl_, 4.0, -2.0), -.02, .02, 1, 0))))
+        nt.links.new(mixs(nt, kv_, v.inputs['Surface'].links[0].from_socket, vonku(nt)), v.inputs['Surface']); von_ok += 1
     # päta múrika: chodník, úzky obrubník, pás trávy, múrik; za múrikom zásyp až po pôvodný svah
     def TRAVA_V():
         def f(): m, nt, b = K.novy('okolie trava'); nt.links.new(vonku(nt), next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface']); return m

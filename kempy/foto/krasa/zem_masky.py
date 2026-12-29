@@ -97,10 +97,13 @@ def tvary(D, osm):
     # dlažba: plochy majú len mäkké rohy, chodníky sa ku každej ceste lievikovito otvoria
     SERVIS = [m_(p) for p in ((2288, 2134), (2303, 2110), (2334, 2097), (2370, 2080), (2394, 2080), (2420, 2114), (2428, 2165), (2342, 2196), (2328, 2199), (2314, 2180))]
     T['dlaz'].append((0, .35, [('p', SERVIS if n == 'Servisné miesto' else ob(n)) for n, a in PL.items() if a['kind'] == 'paved'])); T['plochy'] = [SERVIS if n == 'Servisné miesto' else ob(n) for n, a in PL.items() if a['kind'] == 'paved']
-    for n, pred, po, zac, kon in (('chodník k reštaurácii', [(1908, 1392)], [(1658, 1876)], 2.9, 2.6), ('chodník medzi M6 a M7', [], [(2391, 1489.5)], None, .5), ('chodník cez potok', [], [(2516, 1871), (2540, 1856)], 2.7, 1.6), ('chodník od recepcie cez potok', [(2306, 2318)], [], 5.2, None)): q = os_(n, 1.6, pred, po); T['cesty'].append((q, lievik(q, sir(n), zac, kon)))
+    for n, pred, po, zac, kon in (('chodník k reštaurácii', [(1908, 1392)], [(1658, 1876)], 2.9, 2.6), ('chodník medzi M6 a M7', [], [(2391, 1489.5)], None, .5), ('chodník cez potok', [], [(2516, 1871), (2540, 1856)], 2.7, 1.6), ('chodník od recepcie cez potok', [(2306, 2318)], [], 5.2, None), ('vchod k bazénu', [], [], None, 1.4), ('chodník na cyklotrasu', [], [], 1.2, 1.6)):
+        if n not in CE: continue
+        q = os_(n, 1.6, pred, po); T['cesty'].append((q, lievik(q, sir(n), zac, kon)))
     if osm:
         W = {w['id']: w for w in osm['ways']}; px = lambda i: [m_(((p[0] - 708808) * 10, (5384466 - p[1]) * 10)) for p in W[i]['xy']]
-        T['mapa'] += [('p', px(i)) for i in (840109513, 1393648352, 1451969534)] + [('c', px(i), 1.6) for i in (1466432302, 1466432303, 1466432304, 1532056813, 1532056814)] + [('c', px(i), 5.2) for i in (54510947, 781360700)]
+        # 1532056813 (chodník z mapy od grilu na hrádzu) nahradil 'chodník na cyklotrasu' z údajov kempu
+        T['mapa'] += [('p', px(i)) for i in (840109513, 1393648352, 1451969534)] + [('c', px(i), 1.6) for i in (1466432302, 1466432303, 1466432304, 1532056814)] + [('c', px(i), 5.2) for i in (54510947, 781360700)]
         T['mapa'] += [('c', px(i), 5.6 if W[i]['tags'].get('name') == 'Odborárska' else 3.8) for i in (54510925, 54510934, 54511035, 303196964, 303196984, 333237085, 333237086, 405424350, 405424352, 405424353, 781360698, 1307322832)]
         T['cyklo'] = px(430076969); T['mapa'].append(('c', T['cyklo'], 2.6)); T['kol'] += [px(i) for i in (405424354, 1393648351)]
         # hlavná cesta z mapy, posunutá na stred vozovky modelu (susedia.py ju kreslí medzi y = 80 a −49 m)

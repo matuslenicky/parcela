@@ -229,7 +229,8 @@ def male(b):                                     # prístrešky a kurín vo výb
     else: q.o[k] = [otvor(L / 2 - .45, .05, .9, min(1.9, ev - .12), 'dvere', krid=T.DREVO('#8a6242'), ram=T.DREVO('#6f4d33'))]; q.o['l' if q.d >= q.w else 'z'] = [otvor(q.d / 2 - .35, 1.0, .7, .6, ram=K.LAK('#f1efe8', .35), n=2, zaves=1)]; ste = T.OMIETKA('#f1ead9')
     q.steny(ev, ste, stz, sokel=.18); q.sedlo(ev, st.get('over', .45) if st else .45, T.PLECH('#7d766c' if dreveny else '#b06a53', .45), 'vlna' if dreveny else 'taska', cela=dr, podhlad=K.DOSKY('#a98a66', 'y' if q.d > q.w else 'x', .12, .005, .1, .1), krok=0 if dreveny else .35, zvody=(.04,), zlab=K.LAK('#5f5a52', .4), odkvap=not dreveny); q.hotovo(); DOMY[b['id']] = q
 def servis(b):                                   # servisné miesto: biele steny z troch strán, oblúková priesvitná strecha
-    q = Dom(b); g = q.g; w, d, H = q.w, q.d, q.H; bi = K.LAK('#eceae3', .4); ste = T.OMIETKA('#f2f0e9'); ob_ = K.DLAZBA
+    q = Dom(b); q.w, q.d, q.a = q.d, q.w, q.a - math.pi / 2; q.W = T.steny(-q.w / 2, q.w / 2, -q.d / 2, q.d / 2)      # 29. 12. 2026: otvorená strana je k ceste (západ), nie z boku
+    g = q.g; w, d, H = q.w, q.d, q.H; bi = K.LAK('#eceae3', .4); ste = T.OMIETKA('#f2f0e9'); ob_ = K.DLAZBA
     for x, y, sx, sy in ((-w / 2 + .1, 0, .2, d), (w / 2 - .1, 0, .2, d), (0, d / 2 - .1, w - .4, .2)): g.box((x, y), sx, sy, 0, 2.7, 0, ste); g.box((x, y), sx + .05, sy + .05, 2.7, 2.74, 0, K.LAK('#8d9296', .4)); g.box((x, y), sx + .03, sy + .03, 0, .25, 0, T.BETON('#a9aca9'))
     kl = T.TEHLA('#eef1f0', '#e6ebea', '#b9bfbe', .2, .2, .004); g.box((0, d / 2 - .205), w - .42, .012, .25, 1.7, 0, kl); [g.box((s * (w / 2 - .205), .1), .012, d - .45, .25, 1.7, 0, kl) for s in (-1, 1)]
     ex, ey = w / 2 + .25, d / 2 + .25; n = 18; pk = _polykarbonat()
