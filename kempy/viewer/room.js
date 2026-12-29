@@ -249,9 +249,9 @@ export function createRoom(o) {
   function note(t) { const h = $('.c3r-hint'); h.textContent = t; h.classList.remove('quiet'); h.classList.add('warn'); clearTimeout(noteT); noteT = setTimeout(hint, 6000); }
   /* nápoveď na dotyku je jedna krátka veta (otáčanie pohľadu ukazujú tlačidlá vpravo) a po chvíli sa rozplynie, aby neležala cez parcelu;
      upozornenie (warn) ostáva, kým ho nenahradí ďalšia zmena */
-  let quietT = 0;
-  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); if (EASY) { h.textContent = ''; return; } clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou alebo šípkami, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quiet(h); }
-  function quiet(h) { quietT = setTimeout(() => { const b = h.closest('.c3') && h.closest('.c3').querySelector('.c3-busy'); if (b && !b.hidden) { quiet(h); return; } if (!h.classList.contains('warn')) h.classList.add('quiet'); }, 4000); }   // kým sa sťahuje záber, nápoveda je skrytá pod oznamom, 4 s sa rátajú až potom
+  let quietT = 0, precitana = '';   // na PC sa nápoveda po 7 s tiež rozplynie (v nízkom okne zakrývala zadok karavanu) a pri ďalších zmenách na tej istej parcele sa už nevracia
+  function hint() { const h = $('.c3r-hint'); h.classList.remove('warn', 'quiet'); if (EASY) { h.textContent = ''; return; } clearTimeout(quietT); h.textContent = items.length ? L(touch ? 'Vec posuniete prstom.' : 'Vec posuniete myšou alebo šípkami, klávesom R ju otočíte. Ťahaním vedľa nej otočíte pohľad.') : TX.pick + (touch ? '' : ' ' + L('Ťahaním myši otočíte pohľad.')); if (touch) quiet(h); else if (items.length) { if (h.textContent === precitana) h.classList.add('quiet'); else quiet(h); } }
+  function quiet(h) { quietT = setTimeout(() => { const b = h.closest('.c3') && h.closest('.c3').querySelector('.c3-busy'); if (b && !b.hidden) { quiet(h); return; } if (!h.classList.contains('warn')) { h.classList.add('quiet'); precitana = h.textContent; } }, touch ? 4000 : 7000); }   // kým sa sťahuje záber, nápoveda je skrytá pod oznamom, 4 s sa rátajú až potom
   /* pripomienka z kempu 15. 12. 2026: na niektoré M parcely sa dlhší karavan alebo obytné auto zmestí, ale ťažko sa naň cúva (P.rvMax z camp.json) */
   const tightOf = (it) => !!(P && P.rvMax && it && it.e.tab === 'obytne' && it.e.L > P.rvMax);
   const bigOf = (it) => (P && it && typeof api.roomFits === 'function' ? api.roomFits(P.id, it.e) : '');   // stránka pozná hranicu veľkosti parcely: vozidlo sa zmestí, ale rezervovať sa s ním táto veľkosť nedá
@@ -341,10 +341,13 @@ export function createRoom(o) {
   }
   function act(a) {
     if (a === 'undo') { if (undo) { rebuild(undo); undo = null; select(null); changed(); } return; }
-    if (!sel) return; if (EASY && a === 'rotr' && sel.host) a = 'flip'; const q = { rot: sel.rot, side: sel.side, x: sel.x, z: sel.z, slide: sel.slide }, it = sel;
+    if (!sel) return; if (EASY && a === 'rotr' && sel.host) a = 'flip'; const q = { rot: sel.rot, side: sel.side, x: sel.x, z: sel.z, slide: sel.slide, os: sel.os }, it = sel;
     if (a === 'rotl' || a === 'rotr') {
-      if (sel.host) return; const s = a === 'rotr' ? 1 : -1, KROK = Math.PI / 12, otoc = () => { sel.rot = Math.round((sel.rot + s * KROK) / KROK) * KROK; keepIn(sel); };   // po 15°, vždy v násobkoch voči parcele: rovno sa vec dá vrátiť presne
-      otoc(); if (EASY) for (let i = 1; i < 12 && !validate(); i++) { sel.x = q.x; sel.z = q.z; otoc(); }   // Recepcia: šikmo sa vec nezmestí, skúsi sa najbližší uhol, v ktorom áno
+      // otáča sa okolo miesta, kde vec stála pred prvým otočením (os): šikmo ju okraj parcely odsunie, otočená späť stojí presne tam, kde predtým. Posunutím vznikne nová os
+      if (sel.host) return; const s = a === 'rotr' ? 1 : -1, KROK = Math.PI / 12, os = sel.os && Math.hypot(sel.x - sel.os.nx, sel.z - sel.os.nz) < 1e-6 ? sel.os : { x: sel.x, z: sel.z };
+      const otoc = () => { sel.rot = Math.round((sel.rot + s * KROK) / KROK) * KROK; sel.x = os.x; sel.z = os.z; keepIn(sel); };   // po 15°, vždy v násobkoch voči parcele: rovno sa vec dá vrátiť presne
+      otoc(); if (EASY) for (let i = 1; i < 12 && !validate(); i++) otoc();   // Recepcia: šikmo sa vec nezmestí, skúsi sa najbližší uhol, v ktorom áno
+      sel.os = { x: os.x, z: os.z, nx: sel.x, nz: sel.z };
     }
     else if (a === 'flip') { sel.side = -sel.side; keepIn(sel); }
     else if (a === 'bin') { const e = sel.e; undo = EASY ? pack() : null; removeItem(sel); say(L('{n} odstránené.', { n: nameOf(e) })); }
@@ -485,7 +488,7 @@ export function createRoom(o) {
     G.position.set(u.c[0], u.top + 0.004, u.c[1]); G.rotation.set(0, -ang, 0); G.updateMatrixWorld(true);
     // stromy, ktoré na parcele naozaj stoja (camp.json: trees a mladé stromčeky v shrubs): kmeň je prekážka
     trunks = trunksOf(CAMP, u.c, ang, P);
-    active = true; ui.hidden = false; deco.visible = true; decorate();
+    active = true; ui.hidden = false; deco.visible = true; precitana = ''; decorate();
     if (fresh) { sel = null; load(); } if (EXT) dirty = false;
     if (EASY) { undo = null; renderEasy(); refresh(); hint(); layout(); o.shadows(); return P; }
     const want = (!items.length && typeof api.roomTab === 'function' && api.roomTab()) || ['auto'];   // prázdna parcela: katalóg začne tým, s čím hosť príde

@@ -2418,10 +2418,10 @@ const c3api = {
 let c3Edit = false, kitWas = null;   // zmenila recepcia v otvorenej izbe zostavu? a aká bola predtým
 /* v jednom stĺpci (telefón, tablet, nízke okno) je karta miesta pod modelom: po ťuknutí na parcelu sa stránka posunie tak, aby bolo vidieť, čo je to za miesto a kto na ňom je; nad kartou ostane kus modelu */
 const c3One = () => { const k = $('.k3'); return !!k && getComputedStyle(k).gridTemplateColumns.trim().split(/\s+/).length < 2; };
-function c3Show() {
+function c3Show(model) {
   const k = $('.k3'), t = $('#c3T'), side = $('#c3side'); if (!k || !side) return;
   const over = $('#bar').offsetHeight + $('#note').offsetHeight, foot = Math.max(0, window.innerHeight - (nav.getBoundingClientRect().width > window.innerWidth * 0.8 ? nav.getBoundingClientRect().top : window.innerHeight));   // spodná lišta telefónu
-  const y = (t || side).getBoundingClientRect().top + window.scrollY, room = window.innerHeight - over - foot, top = Math.max(0, Math.round(Math.max(k.getBoundingClientRect().top + window.scrollY - over - 8, y - over - Math.max(60, room - 176))));
+  const y = (t || side).getBoundingClientRect().top + window.scrollY, room = window.innerHeight - over - foot, km = k.getBoundingClientRect().top + window.scrollY - over - 8, top = Math.max(0, Math.round(model ? km : Math.max(km, y - over - Math.max(60, room - 176))));   // model: odkaz Pozrieť v 3D ukáže celú mapu, nie kartu pod ňou
   if (Math.abs(top - window.scrollY) > 4) window.scrollTo({ top, behavior: RM() ? 'auto' : 'smooth' });
 }
 /* zostava na parcele sa upravuje cez celé okno; zvyšok aplikácie je zatiaľ nečinný */
@@ -2447,7 +2447,7 @@ function c3Fly(id, n) {
   if (ui.view !== 'kalendar' || ui.calMode !== '3d' || ui.c3Sel !== id || c3full || c3load === 'fail') return;
   if (!view3d || !view3d.state().ready) { if ((n || 0) < 150) setTimeout(() => c3Fly(id, (n || 0) + 1), 200); return; }
   if (view3d.focusUnit) view3d.focusUnit(id);
-  if (c3One()) c3Show();
+  if (c3One()) c3Show(true);
 }
 function c3Mount() {
   const slot = $('#c3slot'); if (!slot) return;
