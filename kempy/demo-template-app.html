@@ -1669,7 +1669,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     h += extrasHtml(p) + kitHtml(kitOf(p), p);
     h += fld('rName', L('Meno a priezvisko'), '<input id="rName" name="name" autocomplete="name" maxlength="80" required>');
     h += fld('rMail', L('E-mail'), '<input id="rMail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required>');
-    h += fld('rTel', L('Telefón') + OPT, '<input id="rTel" name="tel" type="tel" autocomplete="tel" maxlength="30">');
+    h += fld('rTel', L('Telefón'), '<input id="rTel" name="tel" type="tel" autocomplete="tel" maxlength="30" required>');
     if (!lodge && !state.need && !ownKind(p)) {
       h += fld('rVeh', L('S čím prídete'), '<select id="rVeh" name="vehicle" required><option value="">' + L('Vyberte…') + '</option>' + ['stan', 'autostan', 'obytne', 'karavan'].filter(function (v) { return !p.allow || p.allow.indexOf(v) > -1; }).map(function (v) { return '<option value="' + v + '">' + esc(L(NEEDS[v])) + '</option>'; }).join('') + '</select>');
       h += '<div id="lenWrap" hidden>' + lenFld(L('Dĺžka vozidla') + OPT) + '<p class="fine hint" data-lensay aria-live="polite"></p></div>';
@@ -2156,7 +2156,7 @@ var I18N = /*I18N_DATA*/null;   // preklady: kľúč je slovenský text (kempy/i
     var v = el.value.trim(), n = v.replace(/\D/g, '').length;
     if (el.id === 'rName') return v.length < 3 ? L('Napíšte meno a priezvisko.') : '';
     if (el.id === 'rMail') return !v ? L('Napíšte e-mail, na ktorý má prísť potvrdenie.') : MAILOK.test(v) && v.indexOf('..') < 0 ? '' : L('V e-maile je chyba, skontrolujte ho.');
-    if (el.id === 'rTel') return !v || /^[+(]?[\d\s()\/.-]+$/.test(v) && n > 5 && n < 16 ? '' : L('Napíšte telefónne číslo, napríklad {t}.', { t: TELEX });
+    if (el.id === 'rTel') return /^[+(]?[\d\s()\/.-]+$/.test(v) && n > 5 && n < 16 ? '' : L('Napíšte telefónne číslo, napríklad {t}.', { t: TELEX });
     if (el.id === 'rVeh') return veh ? '' : L('Vyberte, s čím prídete.');
     if (el.id === 'rLen') return !v || el.closest('[hidden]') || lenNum() ? '' : L('Napíšte dĺžku v metroch, napríklad 7,4.');
     return '';
